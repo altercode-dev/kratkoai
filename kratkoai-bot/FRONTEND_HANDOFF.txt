@@ -1,0 +1,312 @@
+# Frontend Integration Spec — KratkoAI Backend
+
+## Context
+
+The backend is a Cloudflare Worker at:
+    https://kratkoai-bot.vladobot20006.workers.dev
+
+It handles incoming Telegram messages via webhook, stores chats in KV scoped per
+Clerk organization (or per user for personal accounts), and exposes a REST API
+for the dashboard. There is no WebSocket/SSE — you poll.
+
+A backend refactor was just shipped that:
+  1. Hardened tenant isolation (closed an IDOR via `?__org_id=` query param).
+  2. Fixed a webhook bug where messages were silently orphaned under a
+     "default" namespace.
+  3. Tightened body validation (invalid payloads now return 400 with a clear
+     error).
+
+Backend is confirmed end-to-end working: incoming Telegram messages are stored
+under the correct org, and `/api/history` polls return 200. If messages still
+don't render, the problem is in the frontend — see "Debugging this exact case"
+at the bottom.
+
+
+## 1. Authentication
+
+Every /api/* request must include:
+    Authorization: Bearer <Clerk session JWT>
+
+The backend extracts identity strictly from the verified JWT. Do NOT send
+?__org_id=... — that override has been removed and is now ignored.
+
+Tenant resolution
+-----------------
+The backend derives orgId from the JWT in this order:
+  1. org_id claim (Clerk's standard)
+  2. organization_id claim
+  3. orgId claim
+  4. o.id (Clerk active-organization shortcut)
+  5. Fallback: user:${sub} — a private per-user namespace
+
+Implication: if a user expects to see team-shared tickets, they must be inside
+a Clerk organization and have it set as active before the token is minted. Use:
+
+    await clerk.setActive({ organization: orgId });
+    await clerk.session.getToken();   // re-mint so JWT carries org_id
+
+Without an active org, the user lands in a private user:<id> workspace and
+sees only their own data — which is by design.
+
+
+## 2. API Reference
+
+Base URL: https://kratkoai-bot.vladobot20006.workers.dev
+
+All responses are JSON. Errors look like { "error": "<message>" }. Success on
+mutations looks like { "ok": true, "chat": <Chat>, "ticket": <Chat> }
+(`ticket` is a legacy alias for `chat`).
+
+------------------------------------------------------------------------------
+GET /api/history
+------------------------------------------------------------------------------
+List the org's chats, newest first.
+
+Query params (all optional):
+  - limit    — int, default 500, capped at 500
+  - since    — int (epoch ms); only chats with updatedAt > since
+  - status   — one of: new | processing | resolved | closed | escalated
+  - chatId   — filter to a single Telegram chat id
+
+Response:
+{
+  "chats":   [Chat, Chat, ...],
+  "tickets": [Chat, Chat, ...],   // alias of chats
+  "total": 42,
+  "limit": 500
+}
+
+------------------------------------------------------------------------------
+GET /api/stream
+------------------------------------------------------------------------------
+Polling signal for change detection.
+
+    { "lastUpdate": 1730000000000 }
+
+Bumped whenever any webhook stores a message, a manager replies, a status
+changes, or knowledge is updated. Poll every 3s. When lastUpdate increases vs.
+last seen, refetch /api/history.
+
+------------------------------------------------------------------------------
+GET /api/stats
+------------------------------------------------------------------------------
+Dashboard aggregate. Shape:
+
+{
+  "today": 5, "week": 28, "month": 110, "total": 230,
+  "byStatus":   { "new": 3, "processing": 1, "resolved": 200, "closed": 20, "escalated": 6 },
+  "byCategory": { "Return": 12, "Shipping": 30, "Other": 40, ... },
+  "byPriority": { "P1": 5, "P2": 180, "P3": 45 },
+  "slaRisk": [ { "id": "660067959", "minutesLeft": -10, "priority": "P1" } ],
+  "avgResponseTimeMinutes": 47,
+  "avgResponseTimeLabel": "47m"
+}
+
+------------------------------------------------------------------------------
+POST /api/send
+------------------------------------------------------------------------------
+Send a manager reply into Telegram and persist as a `manager` turn.
+
+Body:
+    { "chatId": 660067959, "text": "Здравствуйте, отправили вам трек-номер." }
+
+  - chatId may be number or numeric string. ticketId is accepted as an alias.
+  - text must be a non-empty string after trim.
+
+Returns { ok: true, chat, ticket } (the updated chat). On Telegram failure: 502.
+
+------------------------------------------------------------------------------
+POST /api/ticket/:id/status   (alias: POST /api/chat/:id/status)
+------------------------------------------------------------------------------
+Body:
+    { "status": "resolved" }
+
+Status must be exactly one of: new | processing | resolved | closed | escalated.
+Anything else returns 400.
+
+------------------------------------------------------------------------------
+POST /api/ticket/:id/regenerate   (alias: POST /api/chat/:id/regenerate)
+------------------------------------------------------------------------------
+Re-runs AI on the latest user message and updates aiSuggestion / aiConfidence /
+priority / category. No body.
+
+------------------------------------------------------------------------------
+GET /api/knowledge
+------------------------------------------------------------------------------
+{ "content": "<full text>", "size": 12345, "updatedAt": 1730000000000, "hasKnowledge": true }
+
+------------------------------------------------------------------------------
+POST /api/knowledge
+------------------------------------------------------------------------------
+Body: { "content": "<plain text up to 200_000 chars>" }
+
+------------------------------------------------------------------------------
+POST /api/bot/connect
+------------------------------------------------------------------------------
+Body: { "botToken": "123456:ABC...", "webhookUrl"?: "<custom>" }
+
+  - Validates the token via Telegram getMe.
+  - Conflict (409) if the token is already bound to another org.
+  - Sets the Telegram webhook for incoming updates.
+  - Returns { ok: true, bot: { id, username, ... }, webhookUrl }.
+
+------------------------------------------------------------------------------
+POST /api/bot/disconnect
+------------------------------------------------------------------------------
+No body. Returns { ok: true }.
+
+------------------------------------------------------------------------------
+GET /api/bot/status
+------------------------------------------------------------------------------
+{ "connected": true, "bot": { "id": 123, "username": "support_bot", ... }, "orgId": "org_..." }
+or
+{ "connected": false }
+
+
+## 3. Canonical Chat shape
+
+interface ChatMessage {
+  role: "user" | "manager";
+  text: string;
+  aiSuggestion?: string;     // present on user turns
+  aiConfidence?: number;     // 0..100
+  timestamp: number;         // epoch ms
+}
+
+interface Chat {
+  id: string;                // String(chatId) — use this as React key
+  chatId: number;            // Telegram chat id
+  orgId: string;             // tenant ns; do not display
+  senderName: string;        // "First Last" or "Unknown"
+  senderUsername: string;    // Telegram @username, may be ""
+  status: "new" | "processing" | "resolved" | "closed" | "escalated";
+  priority: "P1" | "P2" | "P3";
+  category: string;          // free-form, e.g. "Return" | "Shipping" | "Other"
+  messages: ChatMessage[];   // ordered chronologically, append-only
+  createdAt: number;
+  updatedAt: number;
+  slaMinutes: number;
+}
+
+Sort messages by timestamp if you ever need to render them in a particular
+order (they're already in arrival order, but be defensive).
+
+
+## 4. Polling pattern (the recommended loop)
+
+let lastSeen = 0;
+
+async function tick() {
+  const { lastUpdate } = await api.get("/api/stream");
+  if (lastUpdate > lastSeen) {
+    lastSeen = lastUpdate;
+    const { chats } = await api.get("/api/history?limit=500");
+    store.setChats(chats);
+  }
+}
+setInterval(tick, 3_000);
+
+For initial mount: just call /api/history once and seed lastSeen from the
+highest updatedAt you receive (or call /api/stream first).
+
+
+## 5. Error handling
+
+Status | Meaning                                       | Action
+-------|-----------------------------------------------|----------------------------------
+200    | OK                                            | —
+400    | Validation error — payload is wrong shape     | Fix payload; surface error to user
+401    | JWT missing / invalid / expired               | Refresh Clerk token, retry once
+404    | Chat not found, OR belongs to another tenant  | Treat both as "not in your workspace"
+409    | Bot token claimed by another org              | Surface conflict to user
+413    | Knowledge too large (>200k chars)             | Surface to user
+502    | Telegram upstream blip                        | Retry with exponential backoff (1s, 2s, 4s)
+503    | KV propagation race right after bot connect   | Wait 2s, retry
+
+Always parse { error: "..." } from the body when status is non-2xx.
+
+
+## 6. CORS
+
+The backend reflects the request Origin and allows GET, POST, OPTIONS, HEAD
+with Authorization, Content-Type, X-Requested-With headers. No cookies. If you
+ever switch to a stricter CORS policy on the backend, the frontend origin will
+need to be allow-listed — for now any origin works.
+
+
+## 7. Things that changed recently — adapt if not already done
+
+  1. Stop sending ?__org_id=... anywhere. It's ignored.
+  2. status query param on /api/history is now strictly validated against the
+     5 enum values; typos no longer silently apply a wrong filter.
+  3. limit and since query params must be valid non-negative integers;
+     non-numeric falls back to defaults.
+  4. POST /api/ticket/:id/status body is now strictly { status: <enum> }.
+     Anything else -> 400.
+  5. Cross-tenant access returns 404, not 403 — collapse both in your error UI.
+  6. Personal accounts no longer share a global default workspace. Each gets a
+     private namespace. Make sure your onboarding puts users into a Clerk org
+     if team collaboration is expected.
+
+
+## 8. Debugging this exact case ("bot connects but messages don't show")
+
+Backend logs (verified via wrangler tail) confirm:
+  - Telegram webhook fires correctly
+  - Message is persisted under the right orgId
+    (e.g. org_3C7P1CH39gYh0x15vIDyjqu0R1m)
+  - Frontend successfully calls /api/history?limit=50 and gets 200 OK ~17s later
+
+So data IS reaching the frontend. Run these checks:
+
+1) Inspect the actual /api/history response in DevTools Network tab.
+   - Is chats[] non-empty?
+   - Does each chat's orgId match the orgId you'd expect for the logged-in
+     user? (Compare with /api/bot/status which echoes the org.)
+   - If chats[] is empty but the bot connected successfully -> the user's
+     current Clerk active org doesn't match the org under which the bot was
+     connected. Call clerk.setActive(...) to the right org and re-mint the
+     token.
+
+2) Verify the JWT actually contains org_id.
+   - Decode the bearer token (jwt.io) and confirm org_id is present and
+     matches what GET /api/bot/status returns.
+   - If org_id is missing, the user is in a personal-account namespace —
+     connect the bot from inside that same context, or switch them to an
+     organization.
+
+3) Check your local store/state mutation.
+   - Are you replacing the chat list with the response, or merging? A merge
+     that keys on the wrong field (e.g. id vs chatId) can drop new entries
+     silently.
+   - Are you filtering by status === "new" somewhere in the rendering path?
+     Newly-arrived chats do have status: "new", but if you defaulted to a
+     "resolved" filter, they'll be hidden.
+
+4) Confirm you're polling /api/stream and reacting to it.
+   - In our log capture, /api/stream was hit every ~3s, which is correct.
+   - But the dashboard re-fetched /api/history only after a webhook arrived.
+     Confirm your "lastUpdate changed -> refetch" logic actually runs.
+
+5) Check timezone/ordering bugs.
+   - The list endpoint already sorts newest-first (updatedAt descending). If
+     you're re-sorting by createdAt or by string id, ordering may look wrong.
+
+6) Send a manual test from curl (replace <JWT>):
+       curl -H "Authorization: Bearer <JWT>" \
+            https://kratkoai-bot.vladobot20006.workers.dev/api/history?limit=5 | jq
+   If this returns the chat and the dashboard does not display it -> it's
+   purely a rendering/state bug, no backend involvement.
+
+
+## 9. Out of scope (do not implement)
+
+  - Calling /webhook or /api/webhook — that's Telegram's endpoint, not yours.
+  - Sending bot tokens or Clerk JWTs anywhere outside this backend.
+  - Storing the bot token client-side after /api/bot/connect — the backend
+    retains it.
+
+
+That's the full contract. If anything in /api/history or /api/bot/status looks
+off, paste the raw response back and the backend dev can investigate from logs.
+Otherwise the rendering layer is the next place to look.

@@ -1,0 +1,114 @@
+import { Env } from "../types/env";
+
+export interface TelegramApiResponse<T> {
+  ok: boolean;
+  description?: string;
+  result?: T;
+}
+
+export interface TelegramBotInfo {
+  id: number;
+  is_bot: boolean;
+  first_name: string;
+  username?: string;
+}
+
+export interface TelegramFrom {
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+}
+
+export interface TelegramMessage {
+  chat?: { id?: number };
+  from?: TelegramFrom;
+  text?: string;
+  caption?: string;
+}
+
+export interface TelegramUpdate {
+  message?: TelegramMessage;
+  edited_message?: TelegramMessage;
+  channel_post?: TelegramMessage;
+  callback_query?: { message?: TelegramMessage };
+}
+
+export interface NormalizedUpdate {
+  chatId: number;
+  text: string;
+  from: TelegramFrom;
+  kind: "message" | "edited_message" | "channel_post";
+}
+
+export function normalizeUpdate(update: TelegramUpdate): NormalizedUpdate | { skip: string } {
+  if (update.callback_query) {
+    return { skip: `callback_query (chat=${update.callback_query.message?.chat?.id ?? "?"})` };
+  }
+
+  let kind: NormalizedUpdate["kind"] | null = null;
+  let msg: TelegramMessage | undefined;
+  if (update.message) { msg = update.message; kind = "message"; }
+  else if (update.edited_message) { msg = update.edited_message; kind = "edited_message"; }
+  else if (update.channel_post) { msg = update.channel_post; kind = "channel_post"; }
+
+  if (!msg || !kind) return { skip: "no_supported_payload" };
+  const chatId = msg.chat?.id;
+  if (typeof chatId !== "number" || !Number.isFinite(chatId)) return { skip: "no_chat_id" };
+
+  const text = (typeof msg.text === "string" && msg.text.length > 0)
+    ? msg.text
+    : (typeof msg.caption === "string" && msg.caption.length > 0 ? msg.caption : "");
+  if (!text) return { skip: `non_text (kind=${kind})` };
+
+  return { chatId, text, from: msg.from ?? {}, kind };
+}
+
+export async function sendMessage(
+  botToken: string,
+  chatId: number,
+  text: string,
+): Promise<TelegramApiResponse<unknown>> {
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  return (await res.json()) as TelegramApiResponse<unknown>;
+}
+
+export async function getBotInfo(
+  botToken: string,
+): Promise<TelegramApiResponse<TelegramBotInfo>> {
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/getMe`, {
+    signal: AbortSignal.timeout(15_000),
+  });
+  return (await res.json()) as TelegramApiResponse<TelegramBotInfo>;
+}
+
+export async function setWebhook(
+  botToken: string,
+  url: string,
+): Promise<TelegramApiResponse<unknown>> {
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      url,
+      drop_pending_updates: false,
+      allowed_updates: ["message", "edited_message", "channel_post", "callback_query"],
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  return (await res.json()) as TelegramApiResponse<unknown>;
+}
+
+export async function deleteWebhook(botToken: string): Promise<void> {
+  try {
+    await fetch(`https://api.telegram.org/bot${botToken}/deleteWebhook`, {
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    console.error("[telegram] deleteWebhook failed:", error);
+  }
+}

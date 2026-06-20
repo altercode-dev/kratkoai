@@ -377,6 +377,8 @@ svg.donut{transform:rotate(-90deg);}
 .btn-outline:hover{color:var(--text);border-color:var(--border2);}
 .btn-primary{background:var(--accent);color:var(--bg);font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;padding:8px 18px;border-radius:8px;cursor:pointer;transition:all 0.15s;border:none;font-weight:600;}
 .btn-primary:hover{background:#33ecff;box-shadow:0 0 20px rgba(0,229,255,0.25);}
+.btn-danger{background:none;border:1px solid rgba(255,77,106,0.35);color:var(--red);font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;padding:8px 16px;border-radius:8px;cursor:pointer;transition:all 0.15s;}
+.btn-danger:hover{background:rgba(255,77,106,0.08);border-color:var(--red);}
 
 /* ─── AUTH OVERLAY ──────────────────────────────── */
 #authOverlay{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;opacity:0;pointer-events:none;transition:opacity 0.3s;}
@@ -1998,7 +2000,7 @@ async function sendResponse() {
   } finally {
     panel.style.opacity = '1';
     const sendBtn = document.getElementById('sendBtn');
-    if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '↑ Send Response'; }
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Send via Telegram'; }
   }
 }
 
@@ -2243,7 +2245,7 @@ function setBotUI(state, data) {
         + '</div>'
         + '<div style="display:flex;gap:6px;flex-shrink:0;">'
         +   '<span style="font-family:var(--mono);font-size:9px;color:var(--green);background:rgba(0,196,140,0.1);padding:3px 10px;border-radius:4px;">● Active</span>'
-        +   '<button class="btn-outline" style="font-size:9px;padding:5px 12px;color:var(--red);border-color:rgba(255,77,106,0.3);" onclick="handleBotDisconnect()">Disconnect</button>'
+        +   '<button class="btn-danger" style="font-size:9px;padding:5px 12px;" onclick="handleBotDisconnect()">Disconnect</button>'
         + '</div>'
         + '</div>';
       break;

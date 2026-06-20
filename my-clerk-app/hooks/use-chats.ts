@@ -1,0 +1,41 @@
+'use client'
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@clerk/nextjs'
+import { createApi } from '@/lib/api'
+import type { ChatStatus } from '@/types'
+
+function useApi() {
+  const { getToken } = useAuth()
+  return createApi(getToken)
+}
+
+export function useChats(filter: 'all' | ChatStatus = 'all') {
+  const api = useApi()
+  return useQuery({
+    queryKey: ['chats', filter],
+    queryFn: () => api.getChats(filter !== 'all' ? { status: filter } : undefined),
+    refetchInterval: 30_000,
+    staleTime: 10_000,
+  })
+}
+
+export function useSendReply() {
+  const api = useApi()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ chatId, text }: { chatId: string | number; text: string }) =>
+      api.sendReply(chatId, text),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['chats'] }),
+  })
+}
+
+export function useUpdateStatus() {
+  const api = useApi()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ chatId, status }: { chatId: string; status: string }) =>
+      api.updateStatus(chatId, status),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['chats'] }),
+  })
+}

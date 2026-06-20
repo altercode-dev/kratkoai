@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KratkoAI — Support Dashboard</title>
 <!-- Clerk Auth SDK — try jsdelivr first, fallback to unpkg (jsdelivr blocked in Russia) -->
+<script src="/config.js"></script>
 <script
   id="clerk-sdk"
   src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js"
   crossorigin="anonymous"
-  data-clerk-publishable-key="pk_test_YWJvdmUtbWVlcmthdC0yNy5jbGVyay5hY2NvdW50cy5kZXYk"
   onerror="this.onerror=null;this.src='https://unpkg.com/@clerk/clerk-js@5/dist/clerk.browser.js';console.warn('[Clerk] jsdelivr failed, trying unpkg…');">
 </script>
 <script>
@@ -876,14 +876,11 @@ function toggleStatsSidebar(){
 <script>
 // ─────────────────────────────────────────────────────
 // KratkoAI Dashboard — API-Integrated Controller
-// Worker: https://kratkoai-bot.vladobot20006.workers.dev
 // ─────────────────────────────────────────────────────
 
-const WORKER_URL = 'https://kratkoai-bot.vladobot20006.workers.dev';
+const WORKER_URL = window.location.origin;
 
-// ─── CLERK AUTH CONFIGURATION ──────────────────────
-// ⚠️ REPLACE THIS with your Clerk Publishable Key from Clerk Dashboard → API Keys
-const CLERK_PUBLISHABLE_KEY = 'pk_test_YWJvdmUtbWVlcmthdC0yNy5jbGVyay5hY2NvdW50cy5kZXYk';
+const CLERK_PUBLISHABLE_KEY = window.KRATKOAI_CONFIG.clerkPublishableKey;
 let clerkInstance = null;  // Clerk SDK instance
 let clerkLoaded = false;
 let isSignedIn = false;

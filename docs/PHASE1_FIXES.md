@@ -277,7 +277,7 @@ function initSettings() {
 
 ---
 
-## F7 — Skeleton loading ⬜ TODO
+## F7 — Skeleton loading ✅ DONE
 
 **Проблема:** При загрузке списка чатов показывается "Loading..." — плохой UX.
 

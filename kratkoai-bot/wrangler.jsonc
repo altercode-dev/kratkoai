@@ -18,7 +18,7 @@
 			"binding": "MESSAGES_DB",
 			"id": "f46ce94e24ba4295a15e3097571fe3c0"
 		}
-	]
+	],
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

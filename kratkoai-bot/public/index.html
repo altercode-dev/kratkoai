@@ -668,14 +668,14 @@ svg.donut{transform:rotate(-90deg);}
         <div id="tab-general" class="settings-panel">
           <div class="settings-section">
             <div class="settings-section-title">Workspace</div>
-            <div class="setting-row"><div><div class="setting-label">Workspace Name</div><div class="setting-desc">Displayed in the nav and reports</div></div><input class="input-field" value="KratkoAI · Main Workspace"/></div>
-            <div class="setting-row"><div><div class="setting-label">Timezone</div><div class="setting-desc">Used for reports and time display</div></div><input class="input-field" value="Europe/Moscow (UTC+3)"/></div>
-            <div class="setting-row"><div><div class="setting-label">Default Language</div><div class="setting-desc">Fallback language for AI responses</div></div><input class="input-field" value="Russian (RU)"/></div>
+            <div class="setting-row"><div><div class="setting-label">Workspace Name</div><div class="setting-desc">Displayed in the nav and reports</div></div><input class="input-field" data-setting-input="workspaceName" value="KratkoAI · Main Workspace" onchange="Settings.set('workspaceName',this.value)"/></div>
+            <div class="setting-row"><div><div class="setting-label">Timezone</div><div class="setting-desc">Used for reports and time display</div></div><input class="input-field" data-setting-input="timezone" value="Europe/Moscow (UTC+3)" onchange="Settings.set('timezone',this.value)"/></div>
+            <div class="setting-row"><div><div class="setting-label">Default Language</div><div class="setting-desc">Fallback language for AI responses</div></div><input class="input-field" data-setting-input="defaultLanguage" value="Russian (RU)" onchange="Settings.set('defaultLanguage',this.value)"/></div>
           </div>
           <div class="settings-section">
             <div class="settings-section-title">Display</div>
-            <div class="setting-row"><div><div class="setting-label">Auto-refresh Queue</div><div class="setting-desc">Refresh ticket list every 30 seconds</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="setting-row"><div><div class="setting-label">Compact Ticket Cards</div><div class="setting-desc">Show 1-line preview instead of 2-line</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Auto-refresh Queue</div><div class="setting-desc">Refresh ticket list every 30 seconds</div></div><button class="toggle on" data-setting="autoRefreshQueue" onclick="toggleSetting(this,'autoRefreshQueue')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Compact Ticket Cards</div><div class="setting-desc">Show 1-line preview instead of 2-line</div></div><button class="toggle" data-setting="compactTicketCards" onclick="toggleSetting(this,'compactTicketCards')"></button></div>
           </div>
         </div>
         <!-- TEAM -->
@@ -717,9 +717,9 @@ svg.donut{transform:rotate(-90deg);}
         <div id="tab-notifications" class="settings-panel" style="display:none;">
           <div class="settings-section">
             <div class="settings-section-title">Alerts</div>
-            <div class="setting-row"><div><div class="setting-label">P1 Instant Alert</div><div class="setting-desc">Push notification immediately on new P1 ticket</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="setting-row"><div><div class="setting-label">Low Confidence Draft</div><div class="setting-desc">Alert when AI confidence drops below 70%</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="setting-row"><div><div class="setting-label">Daily Summary Email</div><div class="setting-desc">Send performance digest each morning at 09:00</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">P1 Instant Alert</div><div class="setting-desc">Push notification immediately on new P1 ticket</div></div><button class="toggle on" data-setting="p1Alert" onclick="toggleSetting(this,'p1Alert')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Low Confidence Draft</div><div class="setting-desc">Alert when AI confidence drops below 70%</div></div><button class="toggle on" data-setting="lowConfidenceAlert" onclick="toggleSetting(this,'lowConfidenceAlert')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Daily Summary Email</div><div class="setting-desc">Send performance digest each morning at 09:00</div></div><button class="toggle" data-setting="dailySummaryEmail" onclick="toggleSetting(this,'dailySummaryEmail')"></button></div>
           </div>
         </div>
         <!-- INTEGRATIONS -->
@@ -805,9 +805,9 @@ svg.donut{transform:rotate(-90deg);}
           </div>
           <div class="settings-section">
             <div class="settings-section-title">AI Behaviour</div>
-            <div class="setting-row"><div><div class="setting-label">Auto-Draft on New Ticket</div><div class="setting-desc">AI prepares a reply as soon as a ticket arrives</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="setting-row"><div><div class="setting-label">Confidence Threshold</div><div class="setting-desc">Only show drafts above this confidence level</div></div><input class="input-field" value="70%" style="min-width:80px;width:80px;"/></div>
-            <div class="setting-row"><div><div class="setting-label">Tone</div><div class="setting-desc">Default writing style for AI responses</div></div><input class="input-field" value="Friendly & Professional" style="min-width:180px;"/></div>
+            <div class="setting-row"><div><div class="setting-label">Auto-Draft on New Ticket</div><div class="setting-desc">AI prepares a reply as soon as a ticket arrives</div></div><button class="toggle on" data-setting="autoDraft" onclick="toggleSetting(this,'autoDraft')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Confidence Threshold</div><div class="setting-desc">Only show drafts above this confidence level</div></div><input class="input-field" data-setting-input="confidenceThreshold" value="70%" style="min-width:80px;width:80px;" onchange="Settings.set('confidenceThreshold',this.value)"/></div>
+            <div class="setting-row"><div><div class="setting-label">Tone</div><div class="setting-desc">Default writing style for AI responses</div></div><input class="input-field" data-setting-input="aiTone" value="Friendly & Professional" style="min-width:180px;" onchange="Settings.set('aiTone',this.value)"/></div>
           </div>
           <!-- Guardrails removed — handled by system prompt + SOP + human review -->
         </div>
@@ -886,6 +886,56 @@ function toggleStatsSidebar(){
 // ─────────────────────────────────────────────────────
 
 const WORKER_URL = window.location.origin;
+
+// ─── SETTINGS (localStorage) ──────────────────────────
+const Settings = {
+  DEFAULTS: {
+    autoRefreshQueue:   true,
+    compactTicketCards: false,
+    p1Alert:            true,
+    lowConfidenceAlert: true,
+    dailySummaryEmail:  false,
+    autoDraft:          true,
+    workspaceName:      'KratkoAI · Main Workspace',
+    timezone:           'Europe/Moscow (UTC+3)',
+    defaultLanguage:    'Russian (RU)',
+    confidenceThreshold:'70%',
+    aiTone:             'Friendly & Professional',
+  },
+  load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('kratkoai_settings') || '{}');
+      return { ...this.DEFAULTS, ...saved };
+    } catch { return { ...this.DEFAULTS }; }
+  },
+  save(settings) {
+    localStorage.setItem('kratkoai_settings', JSON.stringify(settings));
+  },
+  get(key) { return this.load()[key]; },
+  set(key, value) {
+    const s = this.load();
+    s[key] = value;
+    this.save(s);
+  }
+};
+
+function toggleSetting(el, key) {
+  const isOn = el.classList.toggle('on');
+  Settings.set(key, isOn);
+}
+
+function initSettings() {
+  const s = Settings.load();
+  document.querySelectorAll('[data-setting]').forEach(el => {
+    const key = el.dataset.setting;
+    if (s[key]) el.classList.add('on');
+    else el.classList.remove('on');
+  });
+  document.querySelectorAll('[data-setting-input]').forEach(el => {
+    const key = el.dataset.settingInput;
+    if (s[key] !== undefined) el.value = s[key];
+  });
+}
 
 const CLERK_PUBLISHABLE_KEY = window.KRATKOAI_CONFIG.clerkPublishableKey;
 let clerkInstance = null;  // Clerk SDK instance
@@ -1414,6 +1464,7 @@ async function loadAndRenderTeam() {
 
 // Allow Enter key in invite email field
 document.addEventListener('DOMContentLoaded', () => {
+  initSettings();
   const emailField = document.getElementById('invite-email');
   if (emailField) {
     emailField.addEventListener('keydown', (e) => {

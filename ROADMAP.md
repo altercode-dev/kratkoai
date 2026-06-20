@@ -45,7 +45,7 @@
 | F5 | Auto-scroll к последнему сообщению | ✅ DONE | — |
 | F4 | Confirmation перед отправкой | ✅ DONE | — |
 | F6 | Toast: очередь + иконки + close | ✅ DONE | — |
-| F1 | Настройки: localStorage + backend sync | ⬜ TODO | 2-3 ч |
+| F1 | Настройки: localStorage + backend sync | ✅ DONE | — |
 
 ### P1 — Важно, следующий шаг
 

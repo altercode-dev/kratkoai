@@ -186,7 +186,7 @@ function showToast(message, type = 'info', duration = 4000) {
 
 ---
 
-## F1 — Настройки: localStorage + backend sync ⬜ TODO
+## F1 — Настройки: localStorage + backend sync ✅ DONE
 
 **Проблема:** Все тоглы и инпуты в Settings — косметические. При перезагрузке сбрасываются. Нет сохранения.
 

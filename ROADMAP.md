@@ -54,7 +54,7 @@
 | F7 | Skeleton loading (shimmer) | ✅ DONE | — |
 | F8 | Loading spinner при отправке | ✅ DONE | — |
 | F9 | Стандартизировать кнопки (5→3 стиля) | ✅ DONE | — |
-| F10 | ARIA + keyboard navigation | ⬜ TODO | 2-3 ч |
+| F10 | ARIA + keyboard navigation | ✅ DONE | — |
 | F11 | Адаптивность (@media breakpoints) | ⬜ TODO | 3-4 ч |
 
 ---

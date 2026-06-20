@@ -353,7 +353,7 @@ sendBtn.innerHTML = 'Отправить';
 
 ---
 
-## F10 — ARIA + keyboard navigation ⬜ TODO
+## F10 — ARIA + keyboard navigation ✅ DONE
 
 **Минимальный набор:**
 - Все кнопки: `<button>` вместо `<div onclick>`

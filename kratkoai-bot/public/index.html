@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -324,7 +324,7 @@ svg.donut{transform:rotate(-90deg);}
 @keyframes modalIn{from{opacity:0;transform:scale(0.96);}to{opacity:1;transform:scale(1);}}
 .modal-title{font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:6px;}
 .modal-sub{font-size:11px;color:var(--text2);margin-bottom:20px;}
-.agent-option{display:flex;align-items:center;gap:12px;padding:12px;border-radius:9px;border:1px solid var(--border);cursor:pointer;margin-bottom:8px;transition:all 0.15s;}
+.agent-option{display:flex;align-items:center;gap:12px;padding:12px;border-radius:9px;border:1px solid var(--border);cursor:pointer;margin-bottom:8px;transition:all 0.15s;width:100%;background:none;text-align:left;font-family:inherit;}
 .agent-option:hover{background:var(--surface2);border-color:var(--border2);}
 .agent-option.selected{border-color:rgba(0,229,255,0.35);background:rgba(0,229,255,0.05);}
 .agent-online{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
@@ -434,28 +434,28 @@ svg.donut{transform:rotate(-90deg);}
          onmouseover="this.style.filter='drop-shadow(0 0 16px rgba(0,200,255,0.7))'"
          onmouseout="this.style.filter='drop-shadow(0 0 8px rgba(0,200,255,0.3))'"/>
   </div>
-  <div class="nav-center">
-    <button class="nav-tab active" onclick="showPage('dashboard',this)">Dashboard</button>
-    <button class="nav-tab" onclick="showPage('analytics',this)">Analytics</button>
-    <button class="nav-tab" onclick="showPage('knowledge',this)">Knowledge Base</button>
-    <button class="nav-tab" data-role-admin onclick="showPage('clients',this)">Clients <span id="clientsBadge" style="background:rgba(123,94,167,0.3);color:var(--accent2);font-size:8px;padding:1px 5px;border-radius:8px;margin-left:3px;">0</span></button>
-    <button class="nav-tab" data-role-admin onclick="showPage('settings',this)">Settings</button>
+  <div class="nav-center" role="tablist" aria-label="Main navigation">
+    <button class="nav-tab active" role="tab" aria-selected="true" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="nav-tab" role="tab" aria-selected="false" onclick="showPage('analytics',this)">Analytics</button>
+    <button class="nav-tab" role="tab" aria-selected="false" onclick="showPage('knowledge',this)">Knowledge Base</button>
+    <button class="nav-tab" role="tab" aria-selected="false" data-role-admin onclick="showPage('clients',this)">Clients <span id="clientsBadge" style="background:rgba(123,94,167,0.3);color:var(--accent2);font-size:8px;padding:1px 5px;border-radius:8px;margin-left:3px;">0</span></button>
+    <button class="nav-tab" role="tab" aria-selected="false" data-role-admin onclick="showPage('settings',this)">Settings</button>
   </div>
   <div class="nav-right">
     <div class="live-badge"><div class="live-dot"></div> Live</div>
-    <div class="user-nav" id="userNav" onclick="toggleUserDropdown(event)" style="display:none;">
+    <div class="user-nav" id="userNav" role="button" tabindex="0" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" onclick="toggleUserDropdown(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUserDropdown(event);}" style="display:none;">
       <div class="user-avatar" id="userAvatar">?</div>
       <div class="user-info">
         <div class="user-name" id="userName">Loading...</div>
         <div class="user-email" id="userEmail"></div>
       </div>
       <span class="role-badge" id="roleBadge"></span>
-      <div class="user-dropdown" id="userDropdown">
-        <div class="user-dropdown-item" onclick="showPage('settings',document.querySelectorAll('.nav-tab')[4])">⚙ Settings</div>
-        <div class="user-dropdown-item danger" onclick="signOutClerk()">↗ Sign Out</div>
+      <div class="user-dropdown" id="userDropdown" role="menu">
+        <button class="user-dropdown-item" role="menuitem" onclick="showPage('settings',document.querySelectorAll('.nav-tab')[4])">⚙ Settings</button>
+        <button class="user-dropdown-item danger" role="menuitem" onclick="signOutClerk()">↗ Sign Out</button>
       </div>
     </div>
-    <div class="avatar" id="fallbackAvatar" onclick="showPage('settings',document.querySelectorAll('.nav-tab')[4])" title="Account Settings" style="display:none;">AK</div>
+    <button class="avatar" id="fallbackAvatar" onclick="showPage('settings',document.querySelectorAll('.nav-tab')[4])" aria-label="Account Settings" style="display:none;background:none;border:none;cursor:pointer;">AK</button>
   </div>
 </nav>
 
@@ -503,7 +503,7 @@ svg.donut{transform:rotate(-90deg);}
         <button onclick="clearClientFilter()" style="background:none;border:1px solid var(--border);border-radius:5px;color:var(--text2);cursor:pointer;padding:2px 8px;font-size:10px;font-family:var(--mono);transition:all 0.15s;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">✕ Clear</button>
       </div>
       <!-- Tickets loaded dynamically from API -->
-      <div id="ticketList"></div>
+      <div id="ticketList" role="list" aria-label="Chat list"></div>
       <div id="noTicketsMsg" style="padding:40px 20px;text-align:center;color:var(--text3);font-size:12px;">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" style="margin-bottom:10px;opacity:0.4;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <div>No chats yet. Send a message to your Telegram bot to start a conversation.</div>
@@ -516,7 +516,7 @@ svg.donut{transform:rotate(-90deg);}
         <div class="ticket-title" id="ticketDetailTitle">Select a chat from the left</div>
         <div class="ticket-detail-meta" id="ticketDetailMeta"></div>
       </div>
-      <div class="conversation" id="conversation">
+      <div class="conversation" id="conversation" aria-live="polite" aria-label="Chat messages">
         <div id="noTicketSelected" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;">
           <div style="text-align:center;">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.2" style="margin-bottom:12px;opacity:0.3;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -537,7 +537,7 @@ svg.donut{transform:rotate(-90deg);}
           <button class="btn btn-save" onclick="saveEdit()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Save & Send</button>
           <button class="btn btn-edit" id="editBtn" onclick="toggleEdit()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</button>
           <button class="btn btn-regen" onclick="regenResponse()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Regenerate</button>
-          <button class="btn btn-delete" onclick="deleteResponse()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+          <button class="btn btn-delete" aria-label="Delete AI response" onclick="deleteResponse()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
         </div>
       </div>
     </div>
@@ -660,12 +660,12 @@ svg.donut{transform:rotate(-90deg);}
   </div>
   <div style="padding:24px;overflow-y:auto;height:calc(100vh - 56px - 73px);">
     <div class="settings-layout">
-      <div class="settings-nav">
-        <button class="settings-nav-item active" onclick="showSettingsTab(this,'tab-general')">General</button>
-        <button class="settings-nav-item" onclick="showSettingsTab(this,'tab-team')">Team</button>
-        <button class="settings-nav-item" onclick="showSettingsTab(this,'tab-notifications')">Notifications</button>
-        <button class="settings-nav-item" onclick="showSettingsTab(this,'tab-integrations')">Integrations</button>
-        <button class="settings-nav-item" onclick="showSettingsTab(this,'tab-ai')" data-role-admin>AI Config</button>
+      <div class="settings-nav" role="tablist" aria-label="Settings sections">
+        <button class="settings-nav-item active" role="tab" aria-selected="true" aria-controls="tab-general" onclick="showSettingsTab(this,'tab-general')">General</button>
+        <button class="settings-nav-item" role="tab" aria-selected="false" aria-controls="tab-team" onclick="showSettingsTab(this,'tab-team')">Team</button>
+        <button class="settings-nav-item" role="tab" aria-selected="false" aria-controls="tab-notifications" onclick="showSettingsTab(this,'tab-notifications')">Notifications</button>
+        <button class="settings-nav-item" role="tab" aria-selected="false" aria-controls="tab-integrations" onclick="showSettingsTab(this,'tab-integrations')">Integrations</button>
+        <button class="settings-nav-item" role="tab" aria-selected="false" aria-controls="tab-ai" data-role-admin onclick="showSettingsTab(this,'tab-ai')">AI Config</button>
       </div>
       <div>
         <!-- GENERAL -->
@@ -822,27 +822,27 @@ svg.donut{transform:rotate(-90deg);}
 
 <!-- ASSIGN MODAL -->
 <div class="modal-overlay" id="assignModal">
-  <div class="modal">
-    <div class="modal-title">Assign Ticket #TK-0471</div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assignModalTitle">
+    <div class="modal-title" id="assignModalTitle">Assign Ticket #TK-0471</div>
     <div class="modal-sub">Choose an agent to handle Mikhail V.'s refund request. The agent will be notified via Telegram.</div>
-    <div class="agent-option selected" onclick="selectAgent(this)">
+    <button class="agent-option selected" onclick="selectAgent(this)">
       <div class="agent-online" style="background:var(--green);"></div>
       <div class="team-avatar" style="width:34px;height:34px;font-size:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));">AK</div>
       <div style="flex:1;"><div class="agent-name">Anna Kuznetsova</div><div class="agent-load">3 active tickets · Support Lead</div></div>
       <span style="font-family:var(--mono);font-size:8px;color:var(--green);">● Online</span>
-    </div>
-    <div class="agent-option" onclick="selectAgent(this)">
+    </button>
+    <button class="agent-option" onclick="selectAgent(this)">
       <div class="agent-online" style="background:var(--green);"></div>
       <div class="team-avatar" style="width:34px;height:34px;font-size:12px;background:linear-gradient(135deg,var(--green),var(--accent));">MV</div>
       <div style="flex:1;"><div class="agent-name">Mikhail Voronov</div><div class="agent-load">1 active ticket · Agent</div></div>
       <span style="font-family:var(--mono);font-size:8px;color:var(--green);">● Online</span>
-    </div>
-    <div class="agent-option" onclick="selectAgent(this)">
+    </button>
+    <button class="agent-option" onclick="selectAgent(this)">
       <div class="agent-online" style="background:var(--yellow);"></div>
       <div class="team-avatar" style="width:34px;height:34px;font-size:12px;background:linear-gradient(135deg,var(--yellow),var(--orange));">EL</div>
       <div style="flex:1;"><div class="agent-name">Elena Lebedeva</div><div class="agent-load">5 active tickets · Agent</div></div>
       <span style="font-family:var(--mono);font-size:8px;color:var(--yellow);">● Busy</span>
-    </div>
+    </button>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeAssignModal()">Cancel</button>
       <button class="modal-btn confirm" onclick="confirmAssign()">Assign & Notify →</button>
@@ -1850,7 +1850,7 @@ function rebuildTicketList() {
   container.innerHTML = allTickets.map(ticket => {
     const ui = KratkoAPI.formatTicketForUI(ticket);
     const isSelected = currentTicket && currentTicket.id === ticket.id ? ' selected' : '';
-    return `<div class="ticket-item${isSelected}" onclick="selectTicketById('${ui.id}')" data-ticket-id="${ui.id}">
+    return `<div class="ticket-item${isSelected}" role="listitem" onclick="selectTicketById('${ui.id}')" data-ticket-id="${ui.id}">
       <div class="ticket-top"><span class="ticket-id">#${ui.id}</span><span class="ticket-time">${ui.timeLabel}</span></div>
       <div class="ticket-user"><span class="priority-dot ${ui.priorityClass}"></span>${KratkoAPI.escHtml(ui.senderName)}<span class="tg-icon">✈</span></div>
       <div class="ticket-preview">${KratkoAPI.escHtml(ui.text)}</div>
@@ -2179,8 +2179,8 @@ async function handleKBFileUpload() {
 function showPage(name, tabEl) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-  if(tabEl) tabEl.classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
+  if(tabEl) { tabEl.classList.add('active'); tabEl.setAttribute('aria-selected','true'); }
   // Show/hide stats toggle button (only on dashboard)
   var stb = window._statsToggleBtn;
   if (stb) {
@@ -2204,8 +2204,8 @@ function showPage(name, tabEl) {
 }
 
 function showSettingsTab(btn, tabId) {
-  document.querySelectorAll('.settings-nav-item').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  document.querySelectorAll('.settings-nav-item').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+  btn.classList.add('active'); btn.setAttribute('aria-selected','true');
   document.querySelectorAll('.settings-panel').forEach(p => p.style.display='none');
   document.getElementById(tabId).style.display='block';
   // Always update org status when switching settings tabs
@@ -2868,8 +2868,8 @@ async function loadClientsPage() {
         '</div>' +
         '<div style="font-size:10px;color:var(--text2);margin-bottom:10px;padding:8px 10px;background:var(--surface2);border-radius:7px;border:1px solid var(--border);">Last activity: ' + lastTime + '</div>' +
         '<div class="client-actions">' +
-          '<div class="client-btn primary" onclick="viewClientTickets(' + s.chatId + ',\'' + KratkoAPI.escHtml(s.name).replace(/'/g, "\\'") + '\')">View Tickets</div>' +
-          '<div class="client-btn" onclick="showToast(\'Settings for ' + KratkoAPI.escHtml(s.name) + ' — not available yet\',\'var(--accent2)\')">Settings</div>' +
+          '<button class="client-btn primary" onclick="viewClientTickets(' + s.chatId + ',\'' + KratkoAPI.escHtml(s.name).replace(/'/g, "\\'") + '\')">View Tickets</button>' +
+          '<button class="client-btn" onclick="showToast(\'Settings for ' + KratkoAPI.escHtml(s.name) + ' — not available yet\',\'var(--accent2)\')">Settings</button>' +
         '</div>' +
       '</div>';
     }).join('');

@@ -51,7 +51,7 @@
   --border: #1f2533; --border2: #2a3347;
   --accent: #00e5ff; --accent2: #7b5ea7;
   --green: #00c48c; --yellow: #f5c542; --red: #ff4d6a; --orange: #ff8c42;
-  --text: #e8eaf2; --text2: #8892a4; --text3: #4a5568;
+  --text: #e8eaf2; --text2: #8892a4; --text3: #6b7a90;
   --mono: 'JetBrains Mono', monospace;
   --display: 'Unbounded', sans-serif;
   --body: 'Manrope', sans-serif;
@@ -338,8 +338,20 @@ svg.donut{transform:rotate(-90deg);}
 .modal-btn.cancel:hover{color:var(--text);}
 
 /* TOAST */
-.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:var(--bg);font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:0.3px;padding:12px 20px;border-radius:10px;z-index:999;transform:translateY(60px);opacity:0;transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);display:flex;align-items:center;gap:8px;}
-.toast.show{transform:translateY(0);opacity:1;}
+#toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none;}
+.toast-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:8px;background:var(--surface);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;font-weight:500;min-width:240px;max-width:360px;pointer-events:all;box-shadow:0 4px 20px rgba(0,0,0,0.5);animation:toastIn 0.25s cubic-bezier(0.34,1.56,0.64,1);}
+.toast-item.out{animation:toastOut 0.2s ease forwards;}
+.toast-item.success{border-left:3px solid var(--green);}
+.toast-item.error{border-left:3px solid var(--red);}
+.toast-item.warning{border-left:3px solid var(--yellow);}
+.toast-item.info{border-left:3px solid var(--accent);}
+.toast-icon{font-size:14px;flex-shrink:0;}
+.toast-close{margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;line-height:1;padding:0 2px;flex-shrink:0;}
+.toast-close:hover{color:var(--text);}
+@keyframes toastIn{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0);}to{opacity:0;transform:translateX(16px);}}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,0.25);border-top-color:currentColor;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg);}}
 
 /* COLLAPSIBLE RIGHT SIDEBAR */
 .sidebar-right{transition:width 0.3s cubic-bezier(0.4,0,0.2,1),opacity 0.2s;}
@@ -517,7 +529,7 @@ svg.donut{transform:rotate(-90deg);}
         <div class="ai-response-text" id="aiResponseText">No chat selected. Click a chat to see the AI-suggested response.</div>
         <textarea class="edit-area" id="editArea" data-role-agent></textarea>
         <div class="action-row" data-role-agent>
-          <button class="btn btn-send" onclick="sendResponse()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Send via Telegram</button>
+          <button id="sendBtn" class="btn btn-send" onclick="sendResponse()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Send via Telegram</button>
           <button class="btn btn-save" onclick="saveEdit()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Save & Send</button>
           <button class="btn btn-edit" id="editBtn" onclick="toggleEdit()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</button>
           <button class="btn btn-regen" onclick="regenResponse()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Regenerate</button>
@@ -583,7 +595,6 @@ svg.donut{transform:rotate(-90deg);}
       <div class="a-kpi"><div class="a-kpi-label">Total Tickets</div><div class="a-kpi-val" style="color:var(--accent);" data-analytics="total">—</div><div class="a-kpi-delta" data-analytics="total-delta"></div></div>
       <div class="a-kpi"><div class="a-kpi-label">AI Approval Rate</div><div class="a-kpi-val" style="color:var(--green);" data-analytics="ai-approval">—</div><div class="a-kpi-delta" data-analytics="ai-approval-delta"></div></div>
       <div class="a-kpi"><div class="a-kpi-label">Avg Response Time</div><div class="a-kpi-val" style="color:var(--yellow);" data-analytics="avg-response">—</div><div class="a-kpi-delta" data-analytics="avg-response-delta"></div></div>
-      <div class="a-kpi"><div class="a-kpi-label">CSAT Score</div><div class="a-kpi-val" style="color:var(--accent2);" data-analytics="csat">N/A</div><div class="a-kpi-delta" data-analytics="csat-delta"><span style="color:var(--text3);">Not tracked yet</span></div></div>
     </div>
     <!-- Charts row -->
     <div class="charts-row">
@@ -628,7 +639,6 @@ svg.donut{transform:rotate(-90deg);}
 <div id="page-clients" class="page">
   <div style="padding:28px 28px 16px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;justify-content:space-between;align-items:center;">
     <div><div class="analytics-title">Clients</div><div class="analytics-sub" id="clientsPageSub">Loading senders...</div></div>
-    <button class="btn-primary" onclick="showToast('Not available yet','var(--yellow)')">+ Add Client</button>
   </div>
   <div style="padding:24px;overflow-y:auto;height:calc(100vh - 56px - 73px);">
     <div id="clientsPageContent" class="clients-grid">
@@ -837,10 +847,7 @@ svg.donut{transform:rotate(-90deg);}
 </div>
 
 <!-- TOAST -->
-<div class="toast" id="toast">
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-  <span id="toastMsg">Done!</span>
-</div>
+<div id="toast-container"></div>
 
 <script src="api.js"></script>
 <script>
@@ -1133,13 +1140,13 @@ async function handleCreateOrg() {
   try {
     const org = await ensureOrganization();
     if (org) {
-      showToast('Organization "' + (org.name || 'KratkoAI Team') + '" created ✓', 'var(--green)');
+      showToast('Organization "' + (org.name || 'KratkoAI Team') + '" created ✓', 'success');
       await loadAndRenderTeam();
     } else {
-      showToast('Could not create organization. Check Clerk Dashboard for Organization settings.', 'var(--yellow)');
+      showToast('Could not create organization. Check Clerk Dashboard for Organization settings.', 'warning');
     }
   } catch(e) {
-    showToast('Failed: ' + (e.message || 'Unknown error'), 'var(--red)');
+    showToast('Failed: ' + (e.message || 'Unknown error'), 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Create Organization';
@@ -1322,7 +1329,7 @@ async function handleInviteMember() {
   // ── Guard: check org FIRST ──
   if (!hasActiveOrg()) {
     setTeamStatus('⚠ No active organization. Create one first.', true);
-    showToast('No organization selected — team features require an active org', 'var(--yellow)');
+    showToast('No organization selected — team features require an active org', 'warning');
     return;
   }
 
@@ -1346,7 +1353,7 @@ async function handleInviteMember() {
     await inviteMember(email, role);
     setTeamStatus('Invitation sent to ' + email + ' ✓', false);
     emailInput.value = '';
-    showToast('Invitation sent to ' + email, 'var(--green)');
+    showToast('Invitation sent to ' + email, 'success');
     // Refresh member list
     await loadAndRenderTeam();
   } catch(e) {
@@ -1361,7 +1368,7 @@ async function handleInviteMember() {
       userMsg = 'Authentication is still loading. Please wait a moment.';
     }
     setTeamStatus('Invite failed: ' + userMsg, true);
-    showToast('Invite failed: ' + userMsg, 'var(--red)');
+    showToast('Invite failed: ' + userMsg, 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = '✉ Invite';
@@ -1373,12 +1380,12 @@ async function handleRemoveMember(userId, userName) {
 
   try {
     await removeMember(userId);
-    showToast(userName + ' removed from team', 'var(--yellow)');
+    showToast(userName + ' removed from team', 'warning');
     setTeamStatus(userName + ' has been removed.', false);
     await loadAndRenderTeam();
   } catch(e) {
     setTeamStatus('Remove failed: ' + (e.message || 'Unknown error'), true);
-    showToast('Failed to remove member', 'var(--red)');
+    showToast('Failed to remove member', 'error');
   }
 }
 
@@ -1632,14 +1639,14 @@ async function bootDashboard() {
     const uniqueSenders = new Set(allTickets.map(t => t.chatId));
     const clientsBadge = document.getElementById('clientsBadge');
     if (clientsBadge) clientsBadge.textContent = uniqueSenders.size;
-    showToast('Connected to backend' + (clerkLoaded ? ' + authenticated ✓' : ' (no auth)'), 'var(--green)');
+    showToast('Connected to backend' + (clerkLoaded ? ' + authenticated ✓' : ' (no auth)'), 'success');
   } catch(e) {
     console.error('Init failed:', e);
     if (e.message.includes('Unauthorized') || e.message.includes('401')) {
-      showToast('Sign in required to access dashboard', 'var(--red)');
+      showToast('Sign in required to access dashboard', 'error');
       onClerkSignedOut();
     } else {
-      showToast('Connection failed: ' + e.message, 'var(--red)');
+      showToast('Connection failed: ' + e.message, 'error');
     }
   }
 
@@ -1652,7 +1659,7 @@ async function bootDashboard() {
       }
     });
     rebuildTicketList();
-    showToast(`📩 ${newTickets.length} new chat(s)`, 'var(--accent)');
+    showToast(`📩 ${newTickets.length} new chat(s)`, 'info');
     KratkoAPI.getStats().then(updateStatCards).catch(() => {});
     // Refresh sidebar to show new data
     updateDashboardSidebar().catch(() => {});
@@ -1668,14 +1675,14 @@ async function bootDashboard() {
   // ── 401: session expired → show sign-in ──
   KratkoAPI.on('auth:required', () => {
     console.warn('[Auth] API returned 401 — session may have expired');
-    showToast('Session expired. Please sign in again.', 'var(--red)');
+    showToast('Session expired. Please sign in again.', 'error');
     onClerkSignedOut();
   });
 
   // ── 403: legitimate permission denial (cross-tenant access is now 404) ──
   KratkoAPI.on('forbidden', (data) => {
     console.warn('[Auth] API returned 403:', data.message);
-    showToast('⚠ ' + (data.message || 'Action not permitted for your account.'), 'var(--yellow)');
+    showToast('⚠ ' + (data.message || 'Action not permitted for your account.'), 'warning');
   });
 
   // Pause polling when tab hidden
@@ -1750,7 +1757,7 @@ async function loadTickets() {
     if (e.__auth) {
       // Already handled by auth:required listener
     } else {
-      showToast('Failed to load tickets: ' + (e.message || 'Unknown error'), 'var(--red)');
+      showToast('Failed to load tickets: ' + (e.message || 'Unknown error'), 'error');
     }
   }
 }
@@ -1861,6 +1868,11 @@ function openTicket(ticket) {
   }
 
   document.getElementById('conversation').innerHTML = conversationHtml || '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;"><div style="text-align:center;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.2" style="margin-bottom:12px;opacity:0.3;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div>No messages in this chat</div></div></div>';
+  // F5: scroll to last message
+  requestAnimationFrame(() => {
+    const msgs = document.querySelectorAll('#conversation .msg');
+    if (msgs.length > 0) msgs[msgs.length - 1].scrollIntoView({ behavior: 'smooth', block: 'end' });
+  });
 
   // AI Response panel
   const panel = document.getElementById('aiPanel');
@@ -1883,9 +1895,9 @@ async function doRefresh() {
     await loadTickets();
     const stats = await KratkoAPI.getStats();
     updateStatCards(stats);
-    showToast('Refreshed!', 'var(--accent)');
+    showToast('Refreshed!', 'info');
   } catch(e) {
-    showToast('Refresh failed: ' + e.message, 'var(--red)');
+    showToast('Refresh failed: ' + e.message, 'error');
   } finally {
     btn.classList.remove('spinning');
   }
@@ -1895,7 +1907,7 @@ async function doRefresh() {
 async function sendResponse() {
   const panel = document.getElementById('aiPanel');
   const ticketId = panel.dataset.ticketId;
-  if (!ticketId) { showToast('No chat selected', 'var(--red)'); return; }
+  if (!ticketId) { showToast('No chat selected', 'error'); return; }
 
   let text;
   if (panel.classList.contains('editing')) {
@@ -1903,23 +1915,30 @@ async function sendResponse() {
   } else {
     text = document.getElementById('aiResponseText').innerText.trim();
   }
-  if (!text) { showToast('Empty response', 'var(--red)'); return; }
+  if (!text) { showToast('Empty response', 'error'); return; }
+
+  const preview = text.length > 80 ? text.slice(0, 80) + '…' : text;
+  if (!confirm(`Send this message to the client?\n\n"${preview}"`)) return;
 
   try {
-    panel.style.opacity = '0.5';
+    const sendBtn = document.getElementById('sendBtn');
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.innerHTML = '<span class="spinner"></span> Sending…'; }
+    panel.style.opacity = '0.85';
     const chatId = Number(ticketId);
     const result = await KratkoAPI.sendReply(chatId, text);
     const updatedChat = result.chat || result.ticket;
-    showToast('✓ Response sent via Telegram!', 'var(--green)');
+    showToast('Response sent via Telegram!', 'success');
     // Update local cache
     const idx = allTickets.findIndex(t => t.id === ticketId);
     if (idx !== -1 && updatedChat) allTickets[idx] = updatedChat;
     rebuildTicketList();
     if (updatedChat) openTicket(updatedChat);
   } catch(e) {
-    showToast('Error: ' + e.message, 'var(--red)');
+    showToast('Error: ' + e.message, 'error');
   } finally {
     panel.style.opacity = '1';
+    const sendBtn = document.getElementById('sendBtn');
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '↑ Send Response'; }
   }
 }
 
@@ -1951,7 +1970,7 @@ function deleteResponse() {
   if (confirm('Delete this AI response?')) {
     document.getElementById('aiResponseText').innerHTML = '<span style="color:var(--text3);font-style:italic;">AI response deleted. Write a manual reply below.</span>';
     document.getElementById('editArea').value = '';
-    showToast('Response deleted', 'var(--red)');
+    showToast('Response deleted', 'error');
   }
 }
 
@@ -1975,9 +1994,9 @@ async function regenResponse() {
     if (idx !== -1 && updatedChat) allTickets[idx] = updatedChat;
     rebuildTicketList();
     if (updatedChat) openTicket(updatedChat);
-    showToast('New AI response generated', 'var(--accent2)');
+    showToast('New AI response generated', 'info');
   } catch(e) {
-    showToast('Error: ' + e.message, 'var(--red)');
+    showToast('Error: ' + e.message, 'error');
   }
 }
 
@@ -2057,18 +2076,18 @@ async function loadKnowledge() {
 async function saveKnowledge() {
   const content = document.getElementById('kbTextarea').value.trim();
   const status = document.getElementById('kbUploadStatus');
-  if (!content) { showToast('Cannot save empty content', 'var(--red)'); return; }
+  if (!content) { showToast('Cannot save empty content', 'error'); return; }
   status.textContent = 'Saving...';
   status.style.color = 'var(--text3)';
   try {
     const result = await KratkoAPI.uploadKnowledge(content);
     status.textContent = `Saved! ${result.size} characters uploaded.`;
     status.style.color = 'var(--green)';
-    showToast('Knowledge base updated! ✓', 'var(--green)');
+    showToast('Knowledge base updated! ✓', 'success');
   } catch(e) {
     status.textContent = 'Error: ' + e.message;
     status.style.color = 'var(--red)';
-    showToast('Save failed: ' + e.message, 'var(--red)');
+    showToast('Save failed: ' + e.message, 'error');
   }
 }
 
@@ -2076,20 +2095,20 @@ async function handleKBFileUpload() {
   const input = document.getElementById('kbFileInput');
   const status = document.getElementById('kbUploadStatus');
   const file = input.files[0];
-  if (!file) { showToast('Please select a file first', 'var(--yellow)'); return; }
+  if (!file) { showToast('Please select a file first', 'warning'); return; }
   status.textContent = 'Uploading ' + file.name + '...';
   status.style.color = 'var(--text3)';
   try {
     const result = await KratkoAPI.uploadKnowledgeFromFile(file);
     status.textContent = `✓ ${file.name} uploaded — ${result.size} characters`;
     status.style.color = 'var(--green)';
-    showToast(`✓ ${file.name} uploaded!`, 'var(--green)');
+    showToast(`✓ ${file.name} uploaded!`, 'success');
     // Reload textarea
     await loadKnowledge();
   } catch(e) {
     status.textContent = 'Error: ' + e.message;
     status.style.color = 'var(--red)';
-    showToast('Upload failed: ' + e.message, 'var(--red)');
+    showToast('Upload failed: ' + e.message, 'error');
   }
   input.value = '';
 }
@@ -2296,7 +2315,7 @@ async function handleBotConnect() {
         + '\nMake sure the Webhook URL is correct and your worker has an /api/webhook endpoint.';
     }
     setBotUI('disconnected');
-    showToast('Webhook setup failed: ' + e.message, 'var(--red)');
+    showToast('Webhook setup failed: ' + e.message, 'error');
     handleWebhookDiag();
     return;
   }
@@ -2314,7 +2333,7 @@ async function handleBotConnect() {
     const msg = e.message || '';
     if (e.__conflict) {
       // 409 — token already bound to a different org. Hard stop.
-      showToast('This bot token is already connected to another organization. Disconnect it there first.', 'var(--red)');
+      showToast('This bot token is already connected to another organization. Disconnect it there first.', 'error');
       const errEl = document.getElementById('bot-connect-error');
       if (errEl) errEl.textContent = 'Bot token is already in use by another team. Use a different bot or disconnect it from the other workspace.';
       setBotUI('disconnected');
@@ -2325,9 +2344,9 @@ async function handleBotConnect() {
     if (isServerErr) {
       // Webhook is live but backend didn't save the token.
       // Polling /api/stream and /api/history might still work if backend already has a token.
-      showToast('⚠ Webhook is set, but backend registration failed. Messages will arrive if the backend already has your bot token saved.', 'var(--yellow)');
+      showToast('⚠ Webhook is set, but backend registration failed. Messages will arrive if the backend already has your bot token saved.', 'warning');
     } else {
-      showToast('Backend error: ' + msg, 'var(--yellow)');
+      showToast('Backend error: ' + msg, 'warning');
     }
     // Don't return — webhook is working, let user test
   }
@@ -2336,9 +2355,9 @@ async function handleBotConnect() {
   try {
     const info = await KratkoAPI.checkWebhookInfo(token);
     if (info.url === webhookUrl && !info.last_error_date) {
-      showToast('✅ Webhook is live at ' + webhookUrl + (botUsername ? ' (@' + botUsername + ')' : ''), 'var(--green)');
+      showToast('✅ Webhook is live at ' + webhookUrl + (botUsername ? ' (@' + botUsername + ')' : ''), 'success');
     } else if (info.url === webhookUrl && info.last_error_date) {
-      showToast('⚠ Webhook set but Telegram reports last error. Send a test message to check.', 'var(--yellow)');
+      showToast('⚠ Webhook set but Telegram reports last error. Send a test message to check.', 'warning');
     }
   } catch(e) {
     // Verification failed but webhook was set — not critical
@@ -2461,22 +2480,30 @@ async function handleBotDisconnect() {
         console.warn('[Bot] Direct webhook delete failed (non-fatal):', e.message);
       }
     }
-    showToast('Bot disconnected', 'var(--yellow)');
+    showToast('Bot disconnected', 'warning');
     await loadBotStatus();
     await loadTickets();
     updateDashboardSidebar().catch(() => {});
   } catch(e) {
-    showToast('Disconnect failed: ' + (e.message || 'Unknown error'), 'var(--red)');
+    showToast('Disconnect failed: ' + (e.message || 'Unknown error'), 'error');
     await loadBotStatus();
   }
 }
 
-function showToast(msg, color) {
-  const t = document.getElementById('toast');
-  document.getElementById('toastMsg').textContent = msg;
-  t.style.background = color || 'var(--green)';
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 3000);
+function showToast(msg, type = 'success', duration = 4000) {
+  const icons = { success: '✓', error: '✗', warning: '△', info: 'ℹ' };
+  const container = document.getElementById('toast-container');
+  const item = document.createElement('div');
+  item.className = 'toast-item ' + (icons[type] ? type : 'info');
+  item.innerHTML =
+    '<span class="toast-icon">' + (icons[type] || icons.info) + '</span>' +
+    '<span style="flex:1">' + msg + '</span>' +
+    '<button class="toast-close" onclick="this.parentElement.remove()">×</button>';
+  container.appendChild(item);
+  setTimeout(() => {
+    item.classList.add('out');
+    setTimeout(() => item.remove(), 200);
+  }, duration);
 }
 
 // ─── ASSIGN MODAL ─────────────────────────────────
@@ -2490,7 +2517,7 @@ function selectAgent(el) { document.querySelectorAll('.agent-option').forEach(o=
 async function confirmAssign() {
   const sel = document.querySelector('.agent-option.selected .agent-name');
   closeAssignModal();
-  showToast('Ticket assigned to ' + (sel?sel.textContent:'agent'), 'var(--green)');
+  showToast('Ticket assigned to ' + (sel?sel.textContent:'agent'), 'success');
   if (currentTicket) {
     try { await KratkoAPI.setStatus(currentTicket.id, 'processing'); } catch(e) {}
   }
@@ -2617,7 +2644,7 @@ async function loadAnalyticsPage() {
             '<td style="color:var(--text);font-family:var(--mono);">' + s.tickets.length + '</td>' +
             '<td><span style="color:var(--green);font-family:var(--mono);font-weight:600;">' + avgConf + '%</span></td>' +
             '<td style="font-family:var(--mono);">' + resolvedCount + '</td>' +
-            '<td><span style="color:var(--text3);font-family:var(--mono);">N/A</span></td>' +
+            '<td><span style="color:var(--text3);font-family:var(--mono);">—</span></td>' +
             '<td><div class="trend-bar" style="width:' + barWidth + 'px;background:linear-gradient(90deg,var(--accent2),var(--accent));height:4px;border-radius:2px;"></div></td>' +
             '</tr>';
         }).join('');
@@ -2634,7 +2661,7 @@ async function loadAnalyticsPage() {
 // ─── EXPORT ANALYTICS CSV ─────────────────────────
 async function exportAnalyticsCSV() {
   try {
-    showToast('Generating CSV...', 'var(--accent)');
+    showToast('Generating CSV...', 'info');
     const [stats, historyData] = await Promise.all([
       KratkoAPI.getStats(),
       KratkoAPI.getChats({ limit: 100 }),
@@ -2670,10 +2697,10 @@ async function exportAnalyticsCSV() {
     a.download = `analytics_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('CSV exported successfully', 'var(--green)');
+    showToast('CSV exported successfully', 'success');
   } catch(e) {
     console.error('Failed to export CSV:', e);
-    showToast('Export failed: ' + e.message, 'var(--red)');
+    showToast('Export failed: ' + e.message, 'error');
   }
 }
 

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useEffect } from 'react'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
+import { AIPanel } from './ai-panel'
 import type { Chat } from '@/types'
 import { formatTime, priorityColor } from '@/lib/utils'
 
@@ -12,6 +13,7 @@ interface Props {
 
 export function ConversationView({ chat, onBack }: Props) {
   const [draft, setDraft] = useState('')
+  const [aiOpen, setAiOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const sendReply = useSendReply()
   const updateStatus = useUpdateStatus()
@@ -19,6 +21,7 @@ export function ConversationView({ chat, onBack }: Props) {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
     setDraft('')
+    setAiOpen(false)
   }, [chat?.id])
 
   if (!chat) {
@@ -36,10 +39,10 @@ export function ConversationView({ chat, onBack }: Props) {
     await sendReply.mutateAsync({ chatId: chat.chatId, text })
   }
 
-  const lastAi = chat.messages.findLast((m) => m.aiSuggestion)
+  const hasAiSuggestion = chat.messages.some((m) => m.aiSuggestion)
 
   return (
-    <div className="flex flex-col h-full" aria-label="Conversation">
+    <div className="flex flex-col h-full relative" aria-label="Conversation">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-3 border-b border-[#1f2533] bg-[#111318] shrink-0">
         <div className="flex items-center gap-3">
@@ -60,6 +63,21 @@ export function ConversationView({ chat, onBack }: Props) {
         </div>
 
         <div className="flex gap-2">
+          {/* AI toggle */}
+          <button
+            onClick={() => setAiOpen((v) => !v)}
+            aria-label="Toggle AI panel"
+            className={`font-mono text-[10px] px-3 py-1.5 rounded-md border transition-colors ${
+              aiOpen
+                ? 'bg-[#7b5ea7]/20 text-[#7b5ea7] border-[#7b5ea7]/50'
+                : hasAiSuggestion
+                  ? 'bg-[#7b5ea7]/10 text-[#7b5ea7] border-[#7b5ea7]/30 hover:bg-[#7b5ea7]/20'
+                  : 'bg-transparent text-[#6b7a90] border-[#1f2533] hover:border-[#7b5ea7]/30 hover:text-[#7b5ea7]'
+            }`}
+          >
+            ✦ AI{hasAiSuggestion ? ' ·' : ''}
+          </button>
+
           {chat.status !== 'resolved' && (
             <button
               onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'resolved' })}
@@ -78,24 +96,6 @@ export function ConversationView({ chat, onBack }: Props) {
           )}
         </div>
       </div>
-
-      {/* AI suggestion banner */}
-      {lastAi?.aiSuggestion && (
-        <div className="mx-4 mt-3 p-3 bg-[#7b5ea7]/10 border border-[#7b5ea7]/30 rounded-md shrink-0">
-          <div className="flex items-center justify-between mb-1">
-            <span className="font-mono text-[9px] uppercase tracking-widest text-[#7b5ea7]">
-              AI Draft · {lastAi.aiConfidence ?? 0}% confidence
-            </span>
-            <button
-              onClick={() => setDraft(lastAi.aiSuggestion!)}
-              className="font-mono text-[9px] text-[#00e5ff] hover:underline"
-            >
-              Use draft
-            </button>
-          </div>
-          <p className="font-mono text-xs text-[#e8eaf2] leading-relaxed">{lastAi.aiSuggestion}</p>
-        </div>
-      )}
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3" aria-live="polite" aria-label="Messages">
@@ -150,6 +150,15 @@ export function ConversationView({ chat, onBack }: Props) {
           </button>
         </div>
       </div>
+
+      {/* AI Panel drawer */}
+      {aiOpen && (
+        <AIPanel
+          chat={chat}
+          onUseDraft={(text) => { setDraft(text); setAiOpen(false) }}
+          onClose={() => setAiOpen(false)}
+        />
+      )}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { useRef, useState, useEffect } from 'react'
 import { useUser } from '@clerk/nextjs'
 import { useTranslations } from 'next-intl'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
+import { useSpeech } from '@/hooks/use-speech'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
 import { useToastStore } from '@/stores/toast'
@@ -34,11 +35,13 @@ export function ConversationView({ chat, onBack }: Props) {
   const { user } = useUser()
   const { cannedResponses, chatTags, availableTags, addTag, removeTag, chatNotes, addNote, deleteNote } = useStore()
   const push = useToastStore((s) => s.push)
+  const { isRecording, isSupported, start: startRecording, stop: stopRecording } = useSpeech((text) => setDraft(text))
   const tags = chat ? (chatTags[chat.id] ?? []) : []
   const notes = chat ? (chatNotes[chat.id] ?? []) : []
   const unaddedTags = availableTags.filter((t) => !tags.includes(t))
 
   useEffect(() => {
+    stopRecording()
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
     const { aiAutoDraft } = useStore.getState()
     const suggestion = chat?.messages.findLast((m) => m.aiSuggestion)?.aiSuggestion
@@ -47,6 +50,7 @@ export function ConversationView({ chat, onBack }: Props) {
     setAiOpen(false)
     setTemplateOpen(false)
     setView('chat')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id])
 
   useEffect(() => {
@@ -91,12 +95,13 @@ export function ConversationView({ chat, onBack }: Props) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
+      if (isRecording) { stopRecording(); return }
       if (aiOpen) { setAiOpen(false); return }
       if (chat) onBack()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [aiOpen, chat, onBack])
+  }, [aiOpen, chat, isRecording, onBack, stopRecording])
 
   if (!chat) {
     return (
@@ -334,7 +339,11 @@ export function ConversationView({ chat, onBack }: Props) {
                 placeholder={t('replyPlaceholder')}
                 rows={2}
                 aria-label="Reply input"
-                className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
+                className={`flex-1 bg-[var(--kr-bg)] border rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none leading-relaxed transition-colors ${
+                  isRecording
+                    ? 'border-[#ff4d6a]/40 focus:border-[#ff4d6a]/60'
+                    : 'border-[var(--kr-border)] focus:border-[#00e5ff]/40'
+                }`}
               />
 
               {/* Canned responses */}
@@ -372,6 +381,31 @@ export function ConversationView({ chat, onBack }: Props) {
                   </div>
                 )}
               </div>
+
+              {isSupported && (
+                <button
+                  type="button"
+                  onClick={() => isRecording ? stopRecording() : startRecording(draft)}
+                  aria-label={isRecording ? t('stopRecording') : t('startRecording')}
+                  title={isRecording ? t('stopRecording') : t('startRecording')}
+                  className={`shrink-0 w-9 h-9 flex items-center justify-center rounded-xl border transition-colors ${
+                    isRecording
+                      ? 'bg-[#ff4d6a]/10 border-[#ff4d6a]/40 text-[#ff4d6a]'
+                      : 'border-[var(--kr-border)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)]'
+                  }`}
+                >
+                  {isRecording ? (
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#ff4d6a] animate-pulse" />
+                  ) : (
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                      <line x1="12" y1="19" x2="12" y2="23"/>
+                      <line x1="8" y1="23" x2="16" y2="23"/>
+                    </svg>
+                  )}
+                </button>
+              )}
 
               <button
                 onClick={handleSend}

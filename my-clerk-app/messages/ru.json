@@ -32,6 +32,8 @@
     "sortNewest": "Сначала новые",
     "sortOldest": "Сначала старые",
     "sortPriority": "По приоритету",
+    "startRecording": "Начать голосовой ввод",
+    "stopRecording": "Остановить запись",
     "replySent": "Ответ отправлен",
     "replyFailed": "Ошибка отправки",
     "resolved": "Чат завершён",

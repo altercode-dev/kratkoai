@@ -32,6 +32,8 @@
     "sortNewest": "Newest first",
     "sortOldest": "Oldest first",
     "sortPriority": "By priority",
+    "startRecording": "Start voice input",
+    "stopRecording": "Stop recording",
     "replySent": "Reply sent",
     "replyFailed": "Failed to send reply",
     "resolved": "Chat resolved",

@@ -7,12 +7,13 @@ interface Props {
 }
 
 const SHORTCUTS = [
-  { keys: ['⌘', 'K'],      action: 'Open command palette' },
-  { keys: ['?'],             action: 'Show keyboard shortcuts' },
-  { keys: ['R'],             action: 'Focus reply box' },
-  { keys: ['Enter'],         action: 'Send reply / save note' },
+  { keys: ['⌘', 'K'],       action: 'Open command palette' },
+  { keys: ['?'],              action: 'Show keyboard shortcuts' },
+  { keys: ['R'],              action: 'Focus reply box' },
+  { keys: ['Enter'],          action: 'Send reply / save note' },
   { keys: ['Shift', 'Enter'], action: 'New line in reply' },
-  { keys: ['Esc'],           action: 'Close panel / go back' },
+  { keys: ['Esc'],            action: 'Stop recording / close panel' },
+  { keys: ['🎤'],             action: 'Voice input (Chrome/Edge only)' },
 ]
 
 export function ShortcutsModal({ onClose }: Props) {

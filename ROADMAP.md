@@ -37,7 +37,7 @@
 - [x] F10 — ARIA + keyboard navigation
 - [x] F11 — Адаптивность (@media breakpoints, mobile back btn)
 
-### Фаза 2 — Next.js 16 дашборд (`my-clerk-app/`) ✅ ЗАДЕПЛОЕН
+### Фаза 2 — Next.js 16 дашборд (`my-clerk-app/`) ✅ ФРОНТЕНД ЗАВЕРШЁН
 
 - [x] Инициализация: Next.js 16.2.9 + React 19 + Tailwind v4 + shadcn/ui
 - [x] `proxy.ts` (Next.js 16 замена middleware) + Clerk v7 auth
@@ -51,6 +51,18 @@
 - [x] Auth страницы: `/sign-in`, `/sign-up` (Clerk hosted UI)
 - [x] Деплой на Vercel (`https://my-clerk-app-one.vercel.app`)
 - [x] Env vars на Vercel: все 5 переменных (новые Clerk ключи)
+- [x] AIPanel компонент (AI suggestion drawer)
+- [x] Real-time polling — `useStreamPoll` хук, `/api/stream` каждые 5с
+- [x] Command palette (Ctrl+K) — 11 команд: Navigate / Filter / View
+- [x] Unread badge — цианная точка на Dashboard таб при новых чатах
+- [x] Keyboard shortcuts — `R` фокус на reply, `Escape` назад/закрыть AI
+- [x] Integrations — реальные API вызовы `connectBot` / `getBotStatus` / `disconnectBot`
+- [x] General settings — `autoRefresh` и `compactCards` работают (Zustand persist)
+- [x] Compact card mode — плотный список чатов без превью сообщений
+- [x] Team page — карточка текущего Clerk пользователя + форма инвайта
+- [x] Nicer empty state в ConversationView с подсказкой ⌘K
+- [x] `QueryProvider` перенесён в layout — все роуты `/dashboard/*` работают
+- [x] Bugfix: Analytics, Knowledge, Integrations, AI Settings больше не крашатся
 
 ---
 
@@ -58,14 +70,9 @@
 
 | Задача | Статус | Приоритет |
 |---|---|---|
-| Проверить логин/регистрацию на Vercel URL | ✅ DONE | P0 |
-| `/__clerk/(.*)` в matcher proxy.ts | ✅ DONE | P0 |
-| AIPanel компонент (AI suggestion drawer) | ✅ DONE | P1 |
-| Analytics page с реальными данными | ✅ DONE | P1 |
-| Knowledge base page (просмотр/редактирование) | ✅ DONE | P1 |
-| Real-time polling (auto-refresh очереди) | ✅ DONE | P1 |
-| Command palette (Ctrl+K) + unread badge | ✅ DONE | P2 |
-| Подключить backend к новому Clerk instance | ⬜ TODO | P0 — altercode-dev |
+| Весь независимый фронтенд | ✅ DONE | — |
+| Подключить backend к новому Clerk instance | ⬜ TODO | **P0 — altercode-dev** |
+| Удалить и заменить Vercel token (был показан в чате) | ⬜ TODO | P1 — sherkim16 |
 
 ---
 

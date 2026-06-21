@@ -13,7 +13,7 @@ type Action = {
 
 export function CommandPalette() {
   const router = useRouter()
-  const { setFilter, toggleStatsSidebar, commandPaletteOpen: open, setCommandPaletteOpen } = useStore()
+  const { setFilter, toggleStatsSidebar, setViewMode, commandPaletteOpen: open, setCommandPaletteOpen } = useStore()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -34,7 +34,9 @@ export function CommandPalette() {
     { id: 'filter-new',      label: 'Show New Chats',      group: 'Filter', onRun: () => { setFilter('new');        router.push('/dashboard') } },
     { id: 'filter-active',   label: 'Show Active Chats',   group: 'Filter', onRun: () => { setFilter('processing'); router.push('/dashboard') } },
     { id: 'filter-resolved', label: 'Show Resolved Chats', group: 'Filter', onRun: () => { setFilter('resolved');   router.push('/dashboard') } },
-    { id: 'view-stats', label: 'Toggle Stats Sidebar', group: 'View', onRun: toggleStatsSidebar },
+    { id: 'view-stats',   label: 'Toggle Stats Sidebar', group: 'View', onRun: toggleStatsSidebar },
+    { id: 'view-list',   label: 'Switch to List View',   group: 'View', onRun: () => { setViewMode('list');   router.push('/dashboard') } },
+    { id: 'view-kanban', label: 'Switch to Kanban View', group: 'View', onRun: () => { setViewMode('kanban'); router.push('/dashboard') } },
   ]
 
   const filtered = query.trim()

@@ -30,6 +30,7 @@ interface UIState {
   availableTags: string[]
   tagFilter: string | null
   chatNotes: Record<string, Note[]>
+  viewMode: 'list' | 'kanban'
   setSelectedChat: (id: string | null) => void
   setFilter: (f: Filter) => void
   setSearchQuery: (q: string) => void
@@ -46,6 +47,7 @@ interface UIState {
   setTagFilter: (tag: string | null) => void
   addNote: (chatId: string, note: Note) => void
   deleteNote: (chatId: string, noteId: string) => void
+  setViewMode: (mode: 'list' | 'kanban') => void
 }
 
 export const useStore = create<UIState>()(
@@ -64,6 +66,7 @@ export const useStore = create<UIState>()(
       availableTags: DEFAULT_TAGS,
       tagFilter: null,
       chatNotes: {},
+      viewMode: 'list',
       setSelectedChat: (id) => set({ selectedChatId: id }),
       setFilter: (filter) => set({ filter }),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
@@ -97,6 +100,7 @@ export const useStore = create<UIState>()(
       deleteNote: (chatId, noteId) => set((s) => ({
         chatNotes: { ...s.chatNotes, [chatId]: (s.chatNotes[chatId] ?? []).filter((n) => n.id !== noteId) },
       })),
+      setViewMode: (viewMode) => set({ viewMode }),
     }),
     {
       name: 'kratkoai-ui',
@@ -111,6 +115,7 @@ export const useStore = create<UIState>()(
         chatTags: s.chatTags,
         availableTags: s.availableTags,
         chatNotes: s.chatNotes,
+        viewMode: s.viewMode,
       }),
     }
   )

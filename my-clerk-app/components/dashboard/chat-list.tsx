@@ -20,7 +20,7 @@ interface Props {
 }
 
 export function ChatList({ selectedId, onSelect }: Props) {
-  const { filter, setFilter, searchQuery, setSearchQuery, compactCards, availableTags, chatTags, tagFilter, setTagFilter } = useStore()
+  const { filter, setFilter, searchQuery, setSearchQuery, compactCards, availableTags, chatTags, tagFilter, setTagFilter, viewMode, setViewMode } = useStore()
   const { data: chats, isLoading, error } = useChats(filter)
   useStreamPoll()
 
@@ -47,13 +47,45 @@ export function ChatList({ selectedId, onSelect }: Props) {
   return (
     <div className="flex flex-col h-full">
       <div className="p-3 border-b border-[var(--kr-border)] space-y-2">
-        <input
-          type="text"
-          placeholder="Search chats..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-md px-3 py-1.5 text-xs font-mono text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#00e5ff]/40"
-        />
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            placeholder="Search chats..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 min-w-0 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-md px-3 py-1.5 text-xs font-mono text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#00e5ff]/40"
+          />
+          {/* View toggle */}
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              onClick={() => setViewMode('list')}
+              title="List view"
+              className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-[#00e5ff]/10 text-[#00e5ff]'
+                  : 'text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)]'
+              }`}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+            </button>
+            <button
+              onClick={() => setViewMode('kanban')}
+              title="Kanban view"
+              className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
+                viewMode === 'kanban'
+                  ? 'bg-[#00e5ff]/10 text-[#00e5ff]'
+                  : 'text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)]'
+              }`}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="18" rx="1" /><rect x="14" y="3" width="7" height="11" rx="1" />
+              </svg>
+            </button>
+          </div>
+        </div>
         {usedTags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {usedTags.map((tag) => (

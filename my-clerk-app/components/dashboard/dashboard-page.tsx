@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { QueryProvider } from './query-provider'
 import { ChatList } from './chat-list'
 import { ConversationView } from './conversation-view'
 import { StatsSidebar } from './stats-sidebar'
@@ -18,8 +17,7 @@ export function DashboardPage() {
   }
 
   return (
-    <QueryProvider>
-      <div className="flex h-full overflow-hidden">
+    <div className="flex h-full overflow-hidden">
         {/* Left: chat list */}
         <div
           className={`w-[300px] shrink-0 border-r border-[#1f2533] bg-[#111318] flex flex-col overflow-hidden
@@ -43,6 +41,5 @@ export function DashboardPage() {
           </div>
         )}
       </div>
-    </QueryProvider>
   )
 }

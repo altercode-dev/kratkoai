@@ -14,7 +14,7 @@ export function useStreamPoll() {
 
   const { data } = useQuery({
     queryKey: ['stream-poll'],
-    queryFn: () => createApi(getToken).pollStream(lastUpdateRef.current),
+    queryFn: () => createApi(getToken).pollStream(),
     enabled: autoRefresh,
     refetchInterval: autoRefresh ? 5_000 : false,
     staleTime: 0,
@@ -22,11 +22,13 @@ export function useStreamPoll() {
 
   useEffect(() => {
     if (!data) return
-    if (data.updated) {
+    const prev = lastUpdateRef.current
+    const next = data.lastUpdate
+    if (prev !== undefined && next > prev) {
       qc.invalidateQueries({ queryKey: ['chats'] })
       qc.invalidateQueries({ queryKey: ['stats'] })
       setHasUnread(true)
     }
-    lastUpdateRef.current = data.lastUpdate
+    lastUpdateRef.current = next
   }, [data, qc, setHasUnread])
 }

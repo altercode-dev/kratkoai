@@ -27,7 +27,8 @@ export function createApi(getToken: () => Promise<string | null>) {
       if (filters?.status) params.set('status', filters.status)
       if (filters?.chatId) params.set('chatId', String(filters.chatId))
       const qs = params.toString()
-      return request<Chat[]>(`/api/history${qs ? `?${qs}` : ''}`, getToken)
+      return request<{ chats: Chat[] } | Chat[]>(`/api/history${qs ? `?${qs}` : ''}`, getToken)
+        .then((r) => (Array.isArray(r) ? r : r.chats))
     },
 
     sendReply: (chatId: string | number, text: string) =>
@@ -49,10 +50,8 @@ export function createApi(getToken: () => Promise<string | null>) {
 
     getStats: () => request<Stats>('/api/stats', getToken),
 
-    pollStream: (lastUpdate?: number) => {
-      const qs = lastUpdate ? `?lastUpdate=${lastUpdate}` : ''
-      return request<{ updated: boolean; lastUpdate: number }>(`/api/stream${qs}`, getToken)
-    },
+    pollStream: () =>
+      request<{ lastUpdate: number }>('/api/stream', getToken),
 
     getKnowledge: () => request<KnowledgeBase>('/api/knowledge', getToken),
 

@@ -52,8 +52,21 @@ export function KanbanBoard({ onSelect }: Props) {
 
       {/* Columns */}
       {isLoading && (
-        <div className="flex-1 flex items-center justify-center">
-          <p className="font-mono text-xs text-[var(--kr-text-3)]">Loading…</p>
+        <div className="flex-1 overflow-x-auto overflow-y-hidden">
+          <div className="flex gap-3 h-full p-4 min-w-max">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="flex flex-col w-64 shrink-0 gap-2">
+                <div className="flex items-center justify-between mb-1 px-1">
+                  <div className="h-3 w-20 bg-[var(--kr-surface-2)] rounded-full animate-pulse" />
+                  <div className="h-4 w-6 bg-[var(--kr-surface-2)] rounded-full animate-pulse" />
+                </div>
+                <div className="h-0.5 bg-[var(--kr-border)] rounded-full mb-1" />
+                {[...Array(i === 0 ? 3 : i === 1 ? 2 : 1)].map((_, j) => (
+                  <div key={j} className="h-24 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl animate-pulse" />
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

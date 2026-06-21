@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@clerk/nextjs'
 import { createApi } from '@/lib/api'
+import { useToastStore } from '@/stores/toast'
 import type { Chat } from '@/types'
 
 interface Props {
@@ -17,6 +18,7 @@ export function AIPanel({ chat, onUseDraft, onClose }: Props) {
   const [error, setError] = useState<string | null>(null)
   const { getToken } = useAuth()
   const queryClient = useQueryClient()
+  const push = useToastStore((s) => s.push)
 
   const lastAi = chat.messages.findLast((m) => m.aiSuggestion)
   const suggestion = lastAi?.aiSuggestion ?? null
@@ -29,8 +31,10 @@ export function AIPanel({ chat, onUseDraft, onClose }: Props) {
       const api = createApi(() => getToken())
       await api.regenerate(chat.id)
       await queryClient.invalidateQueries({ queryKey: ['chats'] })
+      push('AI suggestion updated', 'success')
     } catch {
       setError('Failed to regenerate. Try again.')
+      push('Failed to regenerate', 'error')
     } finally {
       setLoading(false)
     }

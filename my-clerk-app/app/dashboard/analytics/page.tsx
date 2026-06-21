@@ -1,22 +1,15 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useStats } from '@/hooks/use-stats'
 import type { ChatStatus } from '@/types'
 
-const STATUS_LABELS: Record<ChatStatus, string> = {
-  new: 'New',
-  processing: 'Processing',
-  resolved: 'Resolved',
-  closed: 'Closed',
-  escalated: 'Escalated',
-}
-
 const STATUS_COLORS: Record<ChatStatus, string> = {
-  new: '#00e5ff',
+  new:        '#00e5ff',
   processing: '#f5a623',
-  resolved: '#00c48c',
-  closed: '#6b7a90',
-  escalated: '#ff4d6a',
+  resolved:   '#00c48c',
+  closed:     '#6b7a90',
+  escalated:  '#ff4d6a',
 }
 
 function StatCard({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
@@ -46,7 +39,17 @@ function BarRow({ label, value, max, color }: { label: string; value: number; ma
 }
 
 export default function AnalyticsPage() {
+  const t = useTranslations('analytics')
   const { data: stats, isLoading, isError } = useStats()
+
+  const STATUS_KEYS: ChatStatus[] = ['new', 'processing', 'resolved', 'closed', 'escalated']
+  const STATUS_LABELS: Record<ChatStatus, string> = {
+    new:        t('statusNew'),
+    processing: t('statusProcessing'),
+    resolved:   t('statusResolved'),
+    closed:     t('statusClosed'),
+    escalated:  t('statusEscalated'),
+  }
 
   if (isLoading) {
     return (
@@ -69,40 +72,38 @@ export default function AnalyticsPage() {
     return (
       <div className="p-8">
         <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-8 text-center">
-          <p className="font-mono text-xs text-[#ff4d6a] mb-1">Failed to load analytics</p>
-          <p className="font-mono text-[10px] text-[var(--kr-text-3)]">Backend not connected — check Integrations settings</p>
+          <p className="font-mono text-xs text-[#ff4d6a] mb-1">{t('loadError')}</p>
+          <p className="font-mono text-[10px] text-[var(--kr-text-3)]">{t('backendHint')}</p>
         </div>
       </div>
     )
   }
 
-  const totalStatus = Object.values(stats.byStatus).reduce((a, b) => a + (b ?? 0), 0)
-  const maxCategory = Math.max(...Object.values(stats.byCategory), 1)
+  const totalStatus   = Object.values(stats.byStatus).reduce((a, b) => a + (b ?? 0), 0)
+  const maxCategory   = Math.max(...Object.values(stats.byCategory), 1)
   const resolvedCount = stats.byStatus.resolved ?? 0
-  const resolvedRate = totalStatus > 0 ? Math.round((resolvedCount / totalStatus) * 100) : 0
+  const resolvedRate  = totalStatus > 0 ? Math.round((resolvedCount / totalStatus) * 100) : 0
   const escalatedCount = stats.byStatus.escalated ?? 0
 
   return (
     <div className="p-6 space-y-6 overflow-y-auto h-full">
       <div className="flex items-center justify-between">
-        <h1 className="font-mono text-sm font-bold text-[var(--kr-text)] uppercase tracking-widest">Analytics</h1>
-        <span className="font-mono text-[9px] text-[var(--kr-text-3)]">Live · updates every 60s</span>
+        <h1 className="font-mono text-sm font-bold text-[var(--kr-text)] uppercase tracking-widest">{t('title')}</h1>
+        <span className="font-mono text-[9px] text-[var(--kr-text-3)]">{t('live')}</span>
       </div>
 
-      {/* Key metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Chats" value={stats.total} sub="all time" />
-        <StatCard label="Today" value={stats.today} sub="new chats" />
-        <StatCard label="Resolved Rate" value={`${resolvedRate}%`} sub={`${resolvedCount} resolved`} />
-        <StatCard label="Escalated" value={escalatedCount} sub="need attention" />
+        <StatCard label={t('totalChats')} value={stats.total}       sub={t('allTime')} />
+        <StatCard label={t('today')}      value={stats.today}       sub={t('newChats')} />
+        <StatCard label={t('resolvedRate')} value={`${resolvedRate}%`} sub={t('resolvedSub', { count: resolvedCount })} />
+        <StatCard label={t('escalated')}  value={escalatedCount}    sub={t('needAttention')} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Status breakdown */}
         <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-5">
-          <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] mb-4">By Status</p>
+          <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] mb-4">{t('byStatus')}</p>
           <div className="space-y-3">
-            {(Object.keys(STATUS_LABELS) as ChatStatus[]).map((s) => (
+            {STATUS_KEYS.map((s) => (
               <BarRow
                 key={s}
                 label={STATUS_LABELS[s]}
@@ -114,23 +115,16 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        {/* Category breakdown */}
         <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-5">
-          <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] mb-4">By Category</p>
+          <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] mb-4">{t('byCategory')}</p>
           {Object.keys(stats.byCategory).length === 0 ? (
-            <p className="font-mono text-[10px] text-[var(--kr-text-3)]">No category data yet</p>
+            <p className="font-mono text-[10px] text-[var(--kr-text-3)]">{t('noCategoryData')}</p>
           ) : (
             <div className="space-y-3">
               {Object.entries(stats.byCategory)
                 .sort(([, a], [, b]) => b - a)
                 .map(([cat, count]) => (
-                  <BarRow
-                    key={cat}
-                    label={cat}
-                    value={count}
-                    max={maxCategory}
-                    color="#00e5ff"
-                  />
+                  <BarRow key={cat} label={cat} value={count} max={maxCategory} color="#00e5ff" />
                 ))}
             </div>
           )}

@@ -41,7 +41,7 @@ interface Props {
 export function ChatList({ selectedId, onSelect }: Props) {
   const t = useTranslations('chat')
   const tk = useTranslations('kanban')
-  const { filter, setFilter, searchQuery, setSearchQuery, compactCards, availableTags, chatTags, tagFilter, setTagFilter, viewMode, setViewMode } = useStore()
+  const { filter, setFilter, searchQuery, setSearchQuery, compactCards, availableTags, chatTags, tagFilter, setTagFilter, viewMode, setViewMode, sortOrder, setSortOrder } = useStore()
 
   const STATUS_TABS: Array<{ label: string; value: 'all' | ChatStatus }> = [
     { label: t('all'),    value: 'all' },
@@ -55,6 +55,11 @@ export function ChatList({ selectedId, onSelect }: Props) {
   const usedTags = availableTags.filter((tag) =>
     Object.values(chatTags).some((tags) => tags.includes(tag))
   )
+
+  const PRIORITY_RANK: Record<string, number> = { P1: 0, P2: 1, P3: 2 }
+  const NEXT_SORT: Record<string, 'newest' | 'oldest' | 'priority'> = { newest: 'oldest', oldest: 'priority', priority: 'newest' }
+  const SORT_ICON: Record<string, string> = { newest: '↓', oldest: '↑', priority: '!' }
+  const SORT_TITLE: Record<string, string> = { newest: t('sortNewest'), oldest: t('sortOldest'), priority: t('sortPriority') }
 
   const filtered = chats?.filter((c) => {
     if (searchQuery) {
@@ -70,6 +75,10 @@ export function ChatList({ selectedId, onSelect }: Props) {
       if (!tags.includes(tagFilter)) return false
     }
     return true
+  }).slice().sort((a, b) => {
+    if (sortOrder === 'oldest') return a.updatedAt - b.updatedAt
+    if (sortOrder === 'priority') return (PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3)
+    return b.updatedAt - a.updatedAt
   })
 
   return (
@@ -83,6 +92,14 @@ export function ChatList({ selectedId, onSelect }: Props) {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="flex-1 min-w-0 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-md px-3 py-1.5 text-xs font-mono text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#00e5ff]/40"
           />
+          {/* Sort toggle */}
+          <button
+            onClick={() => setSortOrder(NEXT_SORT[sortOrder])}
+            title={SORT_TITLE[sortOrder]}
+            className="w-7 h-7 flex items-center justify-center rounded-lg font-mono text-[11px] font-bold text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
+          >
+            {SORT_ICON[sortOrder]}
+          </button>
           {/* Export CSV */}
           {filtered && filtered.length > 0 && (
             <button

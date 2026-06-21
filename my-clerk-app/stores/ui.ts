@@ -31,6 +31,7 @@ interface UIState {
   tagFilter: string | null
   chatNotes: Record<string, Note[]>
   viewMode: 'list' | 'kanban'
+  sortOrder: 'newest' | 'oldest' | 'priority'
   locale: 'en' | 'ru' | 'tr'
   aiTone: string
   aiLanguage: string
@@ -53,6 +54,7 @@ interface UIState {
   addNote: (chatId: string, note: Note) => void
   deleteNote: (chatId: string, noteId: string) => void
   setViewMode: (mode: 'list' | 'kanban') => void
+  setSortOrder: (order: 'newest' | 'oldest' | 'priority') => void
   setLocale: (locale: 'en' | 'ru' | 'tr') => void
   setAiTone: (v: string) => void
   setAiLanguage: (v: string) => void
@@ -77,6 +79,7 @@ export const useStore = create<UIState>()(
       tagFilter: null,
       chatNotes: {},
       viewMode: 'list',
+      sortOrder: 'newest',
       locale: 'en',
       aiTone: 'Friendly & Professional',
       aiLanguage: 'Auto-detect',
@@ -116,6 +119,7 @@ export const useStore = create<UIState>()(
         chatNotes: { ...s.chatNotes, [chatId]: (s.chatNotes[chatId] ?? []).filter((n) => n.id !== noteId) },
       })),
       setViewMode: (viewMode) => set({ viewMode }),
+      setSortOrder: (sortOrder) => set({ sortOrder }),
       setLocale: (locale) => set({ locale }),
       setAiTone: (aiTone) => set({ aiTone }),
       setAiLanguage: (aiLanguage) => set({ aiLanguage }),
@@ -136,6 +140,7 @@ export const useStore = create<UIState>()(
         availableTags: s.availableTags,
         chatNotes: s.chatNotes,
         viewMode: s.viewMode,
+        sortOrder: s.sortOrder,
         locale: s.locale,
         aiTone: s.aiTone,
         aiLanguage: s.aiLanguage,

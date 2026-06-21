@@ -40,7 +40,9 @@ export function ConversationView({ chat, onBack }: Props) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-    setDraft('')
+    const { aiAutoDraft } = useStore.getState()
+    const suggestion = chat?.messages.findLast((m) => m.aiSuggestion)?.aiSuggestion
+    setDraft(aiAutoDraft && suggestion ? suggestion : '')
     setNoteDraft('')
     setAiOpen(false)
     setTemplateOpen(false)

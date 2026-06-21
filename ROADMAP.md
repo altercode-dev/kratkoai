@@ -58,13 +58,14 @@
 
 | Задача | Статус | Приоритет |
 |---|---|---|
-| Проверить логин/регистрацию на Vercel URL | ⬜ TODO | P0 — сделать первым |
-| `/__clerk/:path*` в matcher proxy.ts | ⬜ TODO | P0 — нужно для Clerk |
-| AIPanel компонент (AI suggestion drawer) | ⬜ TODO | P1 |
-| Analytics page с реальными данными | ⬜ TODO | P1 |
-| Knowledge base page (просмотр/редактирование) | ⬜ TODO | P1 |
-| Command palette (Ctrl+K) | ⬜ TODO | P2 |
-| Real-time polling (auto-refresh очереди) | ⬜ TODO | P1 |
+| Проверить логин/регистрацию на Vercel URL | ✅ DONE | P0 |
+| `/__clerk/(.*)` в matcher proxy.ts | ✅ DONE | P0 |
+| AIPanel компонент (AI suggestion drawer) | ✅ DONE | P1 |
+| Analytics page с реальными данными | ✅ DONE | P1 |
+| Knowledge base page (просмотр/редактирование) | ✅ DONE | P1 |
+| Real-time polling (auto-refresh очереди) | ✅ DONE | P1 |
+| Command palette (Ctrl+K) + unread badge | ✅ DONE | P2 |
+| Подключить backend к новому Clerk instance | ⬜ TODO | P0 — altercode-dev |
 
 ---
 

@@ -11,10 +11,14 @@ interface UIState {
   filter: Filter
   searchQuery: string
   statsSidebarOpen: boolean
+  commandPaletteOpen: boolean
+  hasUnread: boolean
   setSelectedChat: (id: string | null) => void
   setFilter: (f: Filter) => void
   setSearchQuery: (q: string) => void
   toggleStatsSidebar: () => void
+  setCommandPaletteOpen: (open: boolean) => void
+  setHasUnread: (v: boolean) => void
 }
 
 export const useStore = create<UIState>()(
@@ -24,11 +28,23 @@ export const useStore = create<UIState>()(
       filter: 'all',
       searchQuery: '',
       statsSidebarOpen: true,
+      commandPaletteOpen: false,
+      hasUnread: false,
       setSelectedChat: (id) => set({ selectedChatId: id }),
       setFilter: (filter) => set({ filter }),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
       toggleStatsSidebar: () => set((s) => ({ statsSidebarOpen: !s.statsSidebarOpen })),
+      setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+      setHasUnread: (v) => set({ hasUnread: v }),
     }),
-    { name: 'kratkoai-ui' }
+    {
+      name: 'kratkoai-ui',
+      partialize: (s) => ({
+        filter: s.filter,
+        statsSidebarOpen: s.statsSidebarOpen,
+        selectedChatId: s.selectedChatId,
+        searchQuery: s.searchQuery,
+      }),
+    }
   )
 )

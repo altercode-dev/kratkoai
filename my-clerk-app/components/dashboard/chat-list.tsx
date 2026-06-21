@@ -2,6 +2,7 @@
 
 import { useStore } from '@/stores/ui'
 import { useChats } from '@/hooks/use-chats'
+import { useStreamPoll } from '@/hooks/use-stream-poll'
 import { ChatItem } from './chat-item'
 import type { Chat, ChatStatus } from '@/types'
 
@@ -20,6 +21,7 @@ interface Props {
 export function ChatList({ selectedId, onSelect }: Props) {
   const { filter, setFilter, searchQuery, setSearchQuery } = useStore()
   const { data: chats, isLoading, error } = useChats(filter)
+  useStreamPoll()
 
   const filtered = chats?.filter((c) => {
     if (!searchQuery) return true

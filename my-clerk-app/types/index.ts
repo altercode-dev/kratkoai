@@ -1,4 +1,10 @@
 export type ChatStatus = 'new' | 'processing' | 'resolved' | 'closed' | 'escalated'
+
+export interface CannedResponse {
+  id: string
+  label: string
+  text: string
+}
 export type ChatPriority = 'P1' | 'P2' | 'P3'
 
 export interface ChatMessage {

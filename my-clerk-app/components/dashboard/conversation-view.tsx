@@ -3,6 +3,7 @@
 import { useRef, useState, useEffect } from 'react'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
 import { AIPanel } from './ai-panel'
+import { useStore } from '@/stores/ui'
 import type { Chat } from '@/types'
 import { formatTime, priorityColor } from '@/lib/utils'
 
@@ -14,16 +15,31 @@ interface Props {
 export function ConversationView({ chat, onBack }: Props) {
   const [draft, setDraft] = useState('')
   const [aiOpen, setAiOpen] = useState(false)
+  const [templateOpen, setTemplateOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const replyRef = useRef<HTMLTextAreaElement>(null)
+  const templateRef = useRef<HTMLDivElement>(null)
   const sendReply = useSendReply()
   const updateStatus = useUpdateStatus()
+  const { cannedResponses } = useStore()
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
     setDraft('')
     setAiOpen(false)
+    setTemplateOpen(false)
   }, [chat?.id])
+
+  useEffect(() => {
+    if (!templateOpen) return
+    function onClickOutside(e: MouseEvent) {
+      if (templateRef.current && !templateRef.current.contains(e.target as Node)) {
+        setTemplateOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onClickOutside)
+    return () => document.removeEventListener('mousedown', onClickOutside)
+  }, [templateOpen])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -177,6 +193,43 @@ export function ConversationView({ chat, onBack }: Props) {
             aria-label="Reply input"
             className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
           />
+
+          {/* Canned responses */}
+          <div ref={templateRef} className="relative shrink-0">
+            <button
+              onClick={() => setTemplateOpen((v) => !v)}
+              aria-label="Insert template"
+              title="Canned responses"
+              className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors ${
+                templateOpen
+                  ? 'bg-[#00e5ff]/10 border-[#00e5ff]/40 text-[#00e5ff]'
+                  : 'border-[var(--kr-border)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)]'
+              }`}
+            >
+              ⚡
+            </button>
+
+            {templateOpen && cannedResponses.length > 0 && (
+              <div className="absolute bottom-full right-0 mb-2 w-72 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-2xl overflow-hidden z-20">
+                <p className="px-3 pt-2.5 pb-1.5 font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] border-b border-[var(--kr-border)]">
+                  Canned Responses
+                </p>
+                <div className="max-h-56 overflow-y-auto py-1">
+                  {cannedResponses.map((r) => (
+                    <button
+                      key={r.id}
+                      onClick={() => { setDraft(r.text); setTemplateOpen(false); replyRef.current?.focus() }}
+                      className="w-full text-left px-3 py-2.5 hover:bg-[var(--kr-surface-2)] transition-colors"
+                    >
+                      <p className="font-mono text-[11px] font-semibold text-[var(--kr-text)]">{r.label}</p>
+                      <p className="font-mono text-[10px] text-[var(--kr-text-3)] truncate mt-0.5">{r.text}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           <button
             onClick={handleSend}
             disabled={!draft.trim() || sendReply.isPending}

@@ -34,24 +34,24 @@ export default function IntegrationsPage() {
 
   return (
     <div className="p-8">
-      <h1 className="font-mono text-sm font-bold text-[#e8eaf2] mb-6 uppercase tracking-widest">Integrations</h1>
+      <h1 className="font-mono text-sm font-bold text-[var(--kr-text)] mb-6 uppercase tracking-widest">Integrations</h1>
       <div className="max-w-xl space-y-4">
 
-        <div className="bg-[#111318] border border-[#1f2533] rounded-xl p-5 space-y-4">
+        <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-5 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-mono text-xs font-bold text-[#e8eaf2]">Telegram Bot</h2>
-              <p className="font-mono text-[11px] text-[#6b7a90] mt-0.5">
+              <h2 className="font-mono text-xs font-bold text-[var(--kr-text)]">Telegram Bot</h2>
+              <p className="font-mono text-[11px] text-[var(--kr-text-3)] mt-0.5">
                 Connect your Telegram bot to receive and reply to support chats.
               </p>
             </div>
             {isLoading ? (
-              <span className="font-mono text-[10px] text-[#6b7a90] shrink-0">Checking…</span>
+              <span className="font-mono text-[10px] text-[var(--kr-text-3)] shrink-0">Checking…</span>
             ) : (
               <span className={`font-mono text-[10px] font-bold shrink-0 px-2 py-1 rounded-md ${
                 connected
                   ? 'text-[#00c48c] bg-[#00c48c]/10 border border-[#00c48c]/30'
-                  : 'text-[#6b7a90] bg-[#1f2533]/50 border border-[#1f2533]'
+                  : 'text-[var(--kr-text-3)] bg-[var(--kr-border)]/50 border border-[var(--kr-border)]'
               }`}>
                 {connected ? '● Connected' : '○ Disconnected'}
               </span>
@@ -61,11 +61,11 @@ export default function IntegrationsPage() {
           {connected && botStatus ? (
             <div className="space-y-3">
               {botStatus.username && (
-                <div className="bg-[#0a0c10] border border-[#1f2533] rounded-lg px-4 py-3">
-                  <p className="font-mono text-[10px] text-[#6b7a90] mb-1">Bot username</p>
-                  <p className="font-mono text-xs text-[#e8eaf2]">@{botStatus.username}</p>
+                <div className="bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-lg px-4 py-3">
+                  <p className="font-mono text-[10px] text-[var(--kr-text-3)] mb-1">Bot username</p>
+                  <p className="font-mono text-xs text-[var(--kr-text)]">@{botStatus.username}</p>
                   {botStatus.connectedAt && (
-                    <p className="font-mono text-[9px] text-[#6b7a90] mt-1">
+                    <p className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1">
                       Connected {new Date(botStatus.connectedAt).toLocaleString()}
                     </p>
                   )}
@@ -92,7 +92,7 @@ export default function IntegrationsPage() {
                 placeholder="Bot token (e.g. 123456:ABC-DEF…)"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                className="w-full bg-[#0a0c10] border border-[#1f2533] rounded-lg px-4 py-2.5 font-mono text-xs text-[#e8eaf2] placeholder-[#6b7a90] focus:outline-none focus:border-[#00e5ff]/40"
+                className="w-full bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-lg px-4 py-2.5 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#00e5ff]/40"
               />
               <button
                 type="submit"
@@ -109,9 +109,9 @@ export default function IntegrationsPage() {
         </div>
 
         {!connected && !isLoading && (
-          <div className="bg-[#111318] border border-[#1f2533] rounded-xl p-4">
-            <p className="font-mono text-[10px] text-[#6b7a90] leading-relaxed">
-              <span className="text-[#e8eaf2]">How to get a token:</span> Open Telegram → search for{' '}
+          <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-4">
+            <p className="font-mono text-[10px] text-[var(--kr-text-3)] leading-relaxed">
+              <span className="text-[var(--kr-text)]">How to get a token:</span> Open Telegram → search for{' '}
               <span className="text-[#00e5ff]">@BotFather</span> → send /newbot → follow the prompts → paste the token above.
             </p>
           </div>

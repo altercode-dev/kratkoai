@@ -18,12 +18,12 @@ export default function TeamPage() {
 
   return (
     <div className="p-8">
-      <h1 className="font-mono text-sm font-bold text-[#e8eaf2] mb-6 uppercase tracking-widest">Team</h1>
+      <h1 className="font-mono text-sm font-bold text-[var(--kr-text)] mb-6 uppercase tracking-widest">Team</h1>
       <div className="max-w-xl space-y-5">
 
         {/* Current members */}
-        <div className="bg-[#111318] border border-[#1f2533] rounded-xl p-5 space-y-4">
-          <p className="font-mono text-[10px] uppercase tracking-wide text-[#6b7a90]">Members</p>
+        <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-5 space-y-4">
+          <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--kr-text-3)]">Members</p>
           {user && (
             <div className="flex items-center gap-3">
               {user.imageUrl ? (
@@ -33,16 +33,16 @@ export default function TeamPage() {
                   className="w-8 h-8 rounded-full"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-[#2a3347] flex items-center justify-center font-mono text-xs text-[#00e5ff]">
+                <div className="w-8 h-8 rounded-full bg-[var(--kr-border-2)] flex items-center justify-center font-mono text-xs text-[#00e5ff]">
                   {(user.fullName ?? user.primaryEmailAddress?.emailAddress ?? '?')[0].toUpperCase()}
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="font-mono text-xs text-[#e8eaf2] truncate">
+                <p className="font-mono text-xs text-[var(--kr-text)] truncate">
                   {user.fullName ?? user.primaryEmailAddress?.emailAddress ?? 'You'}
                 </p>
                 {user.primaryEmailAddress && (
-                  <p className="font-mono text-[10px] text-[#6b7a90] truncate">
+                  <p className="font-mono text-[10px] text-[var(--kr-text-3)] truncate">
                     {user.primaryEmailAddress.emailAddress}
                   </p>
                 )}
@@ -55,9 +55,9 @@ export default function TeamPage() {
         </div>
 
         {/* Invite */}
-        <div className="bg-[#111318] border border-[#1f2533] rounded-xl p-5 space-y-3">
-          <p className="font-mono text-[10px] uppercase tracking-wide text-[#6b7a90]">Invite Teammate</p>
-          <p className="font-mono text-[11px] text-[#6b7a90]">
+        <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-5 space-y-3">
+          <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--kr-text-3)]">Invite Teammate</p>
+          <p className="font-mono text-[11px] text-[var(--kr-text-3)]">
             Team invites will be available once the backend is connected.
           </p>
           <form onSubmit={handleInvite} className="flex gap-2">
@@ -66,7 +66,7 @@ export default function TeamPage() {
               placeholder="colleague@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="flex-1 bg-[#0a0c10] border border-[#1f2533] rounded-lg px-4 py-2.5 font-mono text-xs text-[#e8eaf2] placeholder-[#6b7a90] focus:outline-none focus:border-[#00e5ff]/40"
+              className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-lg px-4 py-2.5 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#00e5ff]/40"
             />
             <button
               type="submit"

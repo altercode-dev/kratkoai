@@ -15,8 +15,8 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
   return (
     <div className="flex h-full overflow-hidden">
-      <aside className="w-48 shrink-0 border-r border-[#1f2533] bg-[#111318] pt-6">
-        <p className="font-mono text-[9px] uppercase tracking-widest text-[#6b7a90] px-5 mb-3">Settings</p>
+      <aside className="w-48 shrink-0 border-r border-[var(--kr-border)] bg-[var(--kr-surface)] pt-6">
+        <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] px-5 mb-3">Settings</p>
         <nav className="flex flex-col gap-0.5 px-2">
           {TABS.map((tab) => {
             const active = pathname === tab.href
@@ -27,7 +27,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 className={`font-mono text-[11px] px-3 py-2 rounded-md transition-colors ${
                   active
                     ? 'text-[#00e5ff] bg-[#00e5ff]/10'
-                    : 'text-[#8892a4] hover:text-[#e8eaf2] hover:bg-[#181c24]'
+                    : 'text-[var(--kr-text-2)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)]'
                 }`}
               >
                 {tab.label}

@@ -54,16 +54,16 @@ export function ConversationView({ chat, onBack }: Props) {
   if (!chat) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center h-full gap-4 select-none">
-        <div className="w-12 h-12 rounded-full bg-[#1f2533] flex items-center justify-center">
-          <svg className="w-5 h-5 text-[#6b7a90]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <div className="w-12 h-12 rounded-full bg-[var(--kr-border)] flex items-center justify-center">
+          <svg className="w-5 h-5 text-[var(--kr-text-3)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
           </svg>
         </div>
         <div className="text-center">
-          <p className="font-mono text-xs text-[#6b7a90]">Select a chat to start</p>
-          <p className="font-mono text-[10px] text-[#6b7a90]/60 mt-1">
+          <p className="font-mono text-xs text-[var(--kr-text-3)]">Select a chat to start</p>
+          <p className="font-mono text-[10px] text-[var(--kr-text-3)]/60 mt-1">
             Press{' '}
-            <kbd className="border border-[#1f2533] rounded px-1 text-[9px]">⌘K</kbd>
+            <kbd className="border border-[var(--kr-border)] rounded px-1 text-[9px]">⌘K</kbd>
             {' '}to search
           </p>
         </div>
@@ -83,21 +83,21 @@ export function ConversationView({ chat, onBack }: Props) {
   return (
     <div className="flex flex-col h-full relative" aria-label="Conversation">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-[#1f2533] bg-[#111318] shrink-0">
+      <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--kr-border)] bg-[var(--kr-surface)] shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="md:hidden font-mono text-xs text-[#6b7a90] hover:text-[#e8eaf2] mr-1"
+            className="md:hidden font-mono text-xs text-[var(--kr-text-3)] hover:text-[var(--kr-text)] mr-1"
             aria-label="Back to chat list"
           >
             ← Back
           </button>
           <div>
-            <span className="font-mono text-sm font-bold text-[#e8eaf2]">{chat.senderName}</span>
+            <span className="font-mono text-sm font-bold text-[var(--kr-text)]">{chat.senderName}</span>
             <span className={`ml-3 font-mono text-[10px] font-bold ${priorityColor(chat.priority)}`}>
               {chat.priority}
             </span>
-            <span className="ml-2 font-mono text-[10px] text-[#6b7a90] uppercase">{chat.category}</span>
+            <span className="ml-2 font-mono text-[10px] text-[var(--kr-text-3)] uppercase">{chat.category}</span>
           </div>
         </div>
 
@@ -110,7 +110,7 @@ export function ConversationView({ chat, onBack }: Props) {
                 ? 'bg-[#7b5ea7]/20 text-[#7b5ea7] border-[#7b5ea7]/50'
                 : hasAiSuggestion
                   ? 'bg-[#7b5ea7]/10 text-[#7b5ea7] border-[#7b5ea7]/30 hover:bg-[#7b5ea7]/20'
-                  : 'bg-transparent text-[#6b7a90] border-[#1f2533] hover:border-[#7b5ea7]/30 hover:text-[#7b5ea7]'
+                  : 'bg-transparent text-[var(--kr-text-3)] border-[var(--kr-border)] hover:border-[#7b5ea7]/30 hover:text-[#7b5ea7]'
             }`}
           >
             ✦ AI{hasAiSuggestion ? ' ·' : ''}
@@ -144,13 +144,13 @@ export function ConversationView({ chat, onBack }: Props) {
               <div
                 className={`max-w-[75%] px-3.5 py-2.5 rounded-xl font-mono text-xs leading-relaxed ${
                   isUser
-                    ? 'bg-[#181c24] text-[#e8eaf2] rounded-tl-none'
-                    : 'bg-[#00e5ff]/10 text-[#e8eaf2] rounded-tr-none border border-[#00e5ff]/20'
+                    ? 'bg-[var(--kr-surface-2)] text-[var(--kr-text)] rounded-tl-none'
+                    : 'bg-[#00e5ff]/10 text-[var(--kr-text)] rounded-tr-none border border-[#00e5ff]/20'
                 }`}
               >
                 {msg.text}
               </div>
-              <span className="font-mono text-[9px] text-[#6b7a90] mt-1 px-1">
+              <span className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1 px-1">
                 {formatTime(msg.timestamp)}
               </span>
             </div>
@@ -160,7 +160,7 @@ export function ConversationView({ chat, onBack }: Props) {
       </div>
 
       {/* Reply box */}
-      <div className="shrink-0 p-4 border-t border-[#1f2533] bg-[#111318]">
+      <div className="shrink-0 p-4 border-t border-[var(--kr-border)] bg-[var(--kr-surface)]">
         <div className="flex gap-2 items-end">
           <textarea
             ref={replyRef}
@@ -175,7 +175,7 @@ export function ConversationView({ chat, onBack }: Props) {
             placeholder="Type reply… (Enter to send, Shift+Enter for new line)"
             rows={2}
             aria-label="Reply input"
-            className="flex-1 bg-[#0a0c10] border border-[#1f2533] rounded-xl px-4 py-3 font-mono text-xs text-[#e8eaf2] placeholder-[#6b7a90] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
+            className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
           />
           <button
             onClick={handleSend}
@@ -188,10 +188,10 @@ export function ConversationView({ chat, onBack }: Props) {
             </svg>
           </button>
         </div>
-        <p className="font-mono text-[9px] text-[#6b7a90] mt-1.5 pl-1">
-          <kbd className="border border-[#1f2533] rounded px-1">R</kbd> to focus ·{' '}
-          <kbd className="border border-[#1f2533] rounded px-1">Enter</kbd> to send ·{' '}
-          <kbd className="border border-[#1f2533] rounded px-1">ESC</kbd> to go back
+        <p className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1.5 pl-1">
+          <kbd className="border border-[var(--kr-border)] rounded px-1">R</kbd> to focus ·{' '}
+          <kbd className="border border-[var(--kr-border)] rounded px-1">Enter</kbd> to send ·{' '}
+          <kbd className="border border-[var(--kr-border)] rounded px-1">ESC</kbd> to go back
         </p>
       </div>
 

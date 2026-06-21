@@ -8,7 +8,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!userId) redirect('/sign-in')
 
   return (
-    <div className="flex flex-col h-screen bg-[#0a0c10] text-[#e8eaf2]">
+    <div className="flex flex-col h-screen bg-[var(--kr-bg)] text-[var(--kr-text)]">
       <QueryProvider>
         <Nav />
         <main className="flex-1 overflow-hidden">{children}</main>

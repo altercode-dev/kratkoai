@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { useTheme } from 'next-themes'
 import { UserButton } from '@clerk/nextjs'
 import { useStore } from '@/stores/ui'
 import { CommandPalette } from './command-palette'
@@ -13,6 +14,42 @@ const tabs = [
   { label: 'Knowledge', href: '/dashboard/knowledge' },
   { label: 'Settings', href: '/dashboard/settings' },
 ]
+
+function ThemeToggle() {
+  const [mounted, setMounted] = useState(false)
+  const { theme, setTheme } = useTheme()
+
+  useEffect(() => setMounted(true), [])
+
+  if (!mounted) return <div className="w-7 h-7" />
+
+  const isDark = theme === 'dark'
+  return (
+    <button
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className="w-7 h-7 flex items-center justify-center rounded-md text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors"
+    >
+      {isDark ? (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      ) : (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      )}
+    </button>
+  )
+}
 
 export function Nav() {
   const pathname = usePathname()
@@ -25,7 +62,7 @@ export function Nav() {
   return (
     <>
     <nav
-      className="flex items-center justify-between px-7 h-14 border-b border-[#1f2533] bg-[#111318]/95 backdrop-blur sticky top-0 z-50"
+      className="flex items-center justify-between px-7 h-14 border-b border-[var(--kr-border)] bg-[var(--kr-surface)]/95 backdrop-blur sticky top-0 z-50"
       role="navigation"
     >
       <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#00e5ff]">
@@ -48,7 +85,7 @@ export function Nav() {
               className={`relative font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-md transition-all ${
                 active
                   ? 'text-[#00e5ff] bg-[#00e5ff]/10'
-                  : 'text-[#8892a4] hover:text-[#e8eaf2] hover:bg-[#181c24]'
+                  : 'text-[var(--kr-text-2)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)]'
               }`}
             >
               {tab.label}
@@ -60,15 +97,16 @@ export function Nav() {
         })}
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <button
           onClick={() => setCommandPaletteOpen(true)}
-          className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md border border-[#1f2533] text-[#6b7a90] hover:text-[#e8eaf2] hover:border-[#2a3040] transition-colors text-[10px] font-mono"
+          className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md border border-[var(--kr-border)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)] transition-colors text-[10px] font-mono"
           aria-label="Open command palette"
         >
           <span>Search</span>
-          <kbd className="text-[9px] border border-[#1f2533] rounded px-1">⌘K</kbd>
+          <kbd className="text-[9px] border border-[var(--kr-border)] rounded px-1">⌘K</kbd>
         </button>
+        <ThemeToggle />
         <UserButton />
       </div>
     </nav>

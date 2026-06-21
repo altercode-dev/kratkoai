@@ -6,8 +6,8 @@ import { formatTime, formatSLA, priorityColor } from '@/lib/utils'
 const STATUS_DOT: Record<string, string> = {
   new: 'bg-[#00e5ff]',
   processing: 'bg-[#00c48c]',
-  resolved: 'bg-[#6b7a90]',
-  closed: 'bg-[#6b7a90]',
+  resolved: 'bg-[var(--kr-text-3)]',
+  closed: 'bg-[var(--kr-text-3)]',
   escalated: 'bg-[#ff4d6a]',
 }
 
@@ -30,23 +30,23 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
       tabIndex={0}
       onClick={onSelect}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect()}
-      className={`flex flex-col gap-1 px-4 cursor-pointer border-b border-[#1f2533] transition-colors outline-none
+      className={`flex flex-col gap-1 px-4 cursor-pointer border-b border-[var(--kr-border)] transition-colors outline-none
         ${compact ? 'py-2' : 'py-3'}
-        ${selected ? 'bg-[#00e5ff]/5 border-l-2 border-l-[#00e5ff]' : 'hover:bg-[#181c24]'}
+        ${selected ? 'bg-[#00e5ff]/5 border-l-2 border-l-[#00e5ff]' : 'hover:bg-[var(--kr-surface-2)]'}
         focus-visible:ring-1 focus-visible:ring-[#00e5ff]`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span
-            className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT[chat.status] ?? 'bg-[#6b7a90]'}`}
+            className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT[chat.status] ?? 'bg-[var(--kr-text-3)]'}`}
             aria-label={`Status: ${chat.status}`}
           />
-          <span className="font-mono text-xs font-semibold text-[#e8eaf2] truncate">
+          <span className="font-mono text-xs font-semibold text-[var(--kr-text)] truncate">
             {chat.senderName}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className={`font-mono text-[9px] ${slaOverdue ? 'text-[#ff4d6a]' : 'text-[#6b7a90]'}`}>
+          <span className={`font-mono text-[9px] ${slaOverdue ? 'text-[#ff4d6a]' : 'text-[var(--kr-text-3)]'}`}>
             {sla}
           </span>
           <span className={`font-mono text-[9px] font-bold ${priorityColor(chat.priority)}`}>
@@ -56,17 +56,17 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
       </div>
 
       {!compact && lastMsg && (
-        <p className="font-mono text-[11px] text-[#8892a4] truncate pl-4">
+        <p className="font-mono text-[11px] text-[var(--kr-text-2)] truncate pl-4">
           {lastMsg.text}
         </p>
       )}
 
       {!compact && (
         <div className="flex items-center justify-between pl-4">
-          <span className="font-mono text-[10px] text-[#6b7a90] uppercase tracking-wide">
+          <span className="font-mono text-[10px] text-[var(--kr-text-3)] uppercase tracking-wide">
             {chat.category}
           </span>
-          <span className="font-mono text-[9px] text-[#6b7a90]">
+          <span className="font-mono text-[9px] text-[var(--kr-text-3)]">
             {formatTime(chat.updatedAt)}
           </span>
         </div>

@@ -92,11 +92,11 @@ export function CommandPalette() {
       className="fixed inset-0 z-[100] flex items-start justify-center pt-[18vh] bg-black/60 backdrop-blur-sm"
       onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false) }}
     >
-      <div className="w-full max-w-lg mx-4 bg-[#111318] border border-[#1f2533] rounded-xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg mx-4 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-2xl overflow-hidden">
 
         {/* Search input row */}
-        <div className="flex items-center gap-3 px-4 border-b border-[#1f2533]">
-          <svg className="w-4 h-4 text-[#6b7a90] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <div className="flex items-center gap-3 px-4 border-b border-[var(--kr-border)]">
+          <svg className="w-4 h-4 text-[var(--kr-text-3)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
           </svg>
           <input
@@ -105,9 +105,9 @@ export function CommandPalette() {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Type a command..."
-            className="flex-1 bg-transparent py-4 text-sm font-mono text-[#e8eaf2] placeholder-[#6b7a90] focus:outline-none"
+            className="flex-1 bg-transparent py-4 text-sm font-mono text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none"
           />
-          <kbd className="text-[10px] font-mono text-[#6b7a90] border border-[#1f2533] rounded px-1.5 py-0.5 shrink-0">
+          <kbd className="text-[10px] font-mono text-[var(--kr-text-3)] border border-[var(--kr-border)] rounded px-1.5 py-0.5 shrink-0">
             ESC
           </kbd>
         </div>
@@ -115,14 +115,14 @@ export function CommandPalette() {
         {/* Results */}
         <div className="max-h-72 overflow-y-auto py-1">
           {filtered.length === 0 && (
-            <p className="px-4 py-3 text-xs font-mono text-[#6b7a90]">No commands found</p>
+            <p className="px-4 py-3 text-xs font-mono text-[var(--kr-text-3)]">No commands found</p>
           )}
           {filtered.map((action, i) => {
             const showGroup = i === 0 || filtered[i - 1].group !== action.group
             return (
               <div key={action.id}>
                 {showGroup && (
-                  <p className="px-4 pt-3 pb-1 text-[10px] font-mono uppercase tracking-widest text-[#6b7a90]">
+                  <p className="px-4 pt-3 pb-1 text-[10px] font-mono uppercase tracking-widest text-[var(--kr-text-3)]">
                     {action.group}
                   </p>
                 )}
@@ -130,7 +130,7 @@ export function CommandPalette() {
                   className={`w-full text-left px-4 py-2.5 text-sm font-mono transition-colors ${
                     i === selected
                       ? 'bg-[#00e5ff]/10 text-[#00e5ff]'
-                      : 'text-[#e8eaf2] hover:bg-[#181c24]'
+                      : 'text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)]'
                   }`}
                   onMouseEnter={() => setSelected(i)}
                   onClick={() => run(action)}
@@ -143,10 +143,10 @@ export function CommandPalette() {
         </div>
 
         {/* Footer hints */}
-        <div className="px-4 py-2.5 border-t border-[#1f2533] flex gap-4 text-[10px] font-mono text-[#6b7a90]">
-          <span><kbd className="border border-[#1f2533] rounded px-1 mr-1">↑↓</kbd>navigate</span>
-          <span><kbd className="border border-[#1f2533] rounded px-1 mr-1">↵</kbd>run</span>
-          <span><kbd className="border border-[#1f2533] rounded px-1 mr-1">ESC</kbd>close</span>
+        <div className="px-4 py-2.5 border-t border-[var(--kr-border)] flex gap-4 text-[10px] font-mono text-[var(--kr-text-3)]">
+          <span><kbd className="border border-[var(--kr-border)] rounded px-1 mr-1">↑↓</kbd>navigate</span>
+          <span><kbd className="border border-[var(--kr-border)] rounded px-1 mr-1">↵</kbd>run</span>
+          <span><kbd className="border border-[var(--kr-border)] rounded px-1 mr-1">ESC</kbd>close</span>
         </div>
       </div>
     </div>

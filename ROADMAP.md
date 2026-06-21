@@ -72,7 +72,8 @@
 |---|---|---|
 | Весь независимый фронтенд | ✅ DONE | — |
 | Подключить backend к новому Clerk instance | ⬜ TODO | **P0 — altercode-dev** |
-| Удалить и заменить Vercel token (был показан в чате) | ⬜ TODO | P1 — sherkim16 |
+| ~~Удалить и заменить Vercel token (был показан в чате)~~ | ✅ DONE | — |
+| ~~Настроить Vercel GitHub integration (авто-деплой)~~ | ✅ DONE | — |
 
 ---
 
@@ -96,9 +97,8 @@
 - Ничего вручную делать не нужно
 
 **Vercel (фронтенд) — sherkim16:**
-- ⚠️ GitHub интеграция НЕ настроена — деплой только вручную через CLI
-- CLI команда: `vercel --prod --token <token> --yes` из папки `my-clerk-app/`
-- TODO: подключить Vercel к GitHub репо для авто-деплоя (как у altercode-dev)
+- GitHub Actions workflow (`.github/workflows/vercel-deploy.yml`) авто-деплоит при пуше в `feature/dashboard-frontend` или `main` (только если изменились файлы в `my-clerk-app/`)
+- Ручной деплой при необходимости: `vercel --prod --token <token> --yes` из `my-clerk-app/`
 - Env vars менять только через REST API (не через CLI stdin — ломает значения)
 
 ### Важные proxy.ts matcher
@@ -139,5 +139,6 @@ Frontend задачи Фазы 3:
 - Real-time presence (кто смотрит тикет)
 - Canned responses (шаблоны)
 - Internal notes, Tags / labeling
-- Kanban view, Dark/Light toggle
+- Kanban view
+- ~~Dark/Light toggle~~ ✅ DONE — `next-themes`, toggle в nav, все компоненты обновлены
 - i18n (RU, EN, TR)

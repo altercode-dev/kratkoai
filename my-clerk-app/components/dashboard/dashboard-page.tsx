@@ -20,7 +20,7 @@ export function DashboardPage() {
     <div className="flex h-full overflow-hidden">
         {/* Left: chat list */}
         <div
-          className={`w-[300px] shrink-0 border-r border-[#1f2533] bg-[#111318] flex flex-col overflow-hidden
+          className={`w-[300px] shrink-0 border-r border-[var(--kr-border)] bg-[var(--kr-surface)] flex flex-col overflow-hidden
             ${selectedChatId ? 'hidden md:flex' : 'flex'}`}
         >
           <ChatList selectedId={selectedChatId} onSelect={handleSelectChat} />
@@ -36,7 +36,7 @@ export function DashboardPage() {
 
         {/* Right: stats sidebar */}
         {statsSidebarOpen && (
-          <div className="w-[320px] shrink-0 border-l border-[#1f2533] bg-[#111318] overflow-y-auto hidden lg:block">
+          <div className="w-[320px] shrink-0 border-l border-[var(--kr-border)] bg-[var(--kr-surface)] overflow-y-auto hidden lg:block">
             <StatsSidebar />
           </div>
         )}

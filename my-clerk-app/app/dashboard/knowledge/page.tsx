@@ -34,7 +34,7 @@ export default function KnowledgePage() {
   if (isLoading) {
     return (
       <div className="p-8">
-        <div className="h-64 bg-[#111318] border border-[#1f2533] rounded-xl animate-pulse" />
+        <div className="h-64 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl animate-pulse" />
       </div>
     )
   }
@@ -42,9 +42,9 @@ export default function KnowledgePage() {
   if (isError) {
     return (
       <div className="p-8">
-        <div className="bg-[#111318] border border-[#1f2533] rounded-xl p-8 text-center">
+        <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-8 text-center">
           <p className="font-mono text-xs text-[#ff4d6a] mb-1">Failed to load knowledge base</p>
-          <p className="font-mono text-[10px] text-[#6b7a90]">Backend not connected — check Integrations settings</p>
+          <p className="font-mono text-[10px] text-[var(--kr-text-3)]">Backend not connected — check Integrations settings</p>
         </div>
       </div>
     )
@@ -54,8 +54,8 @@ export default function KnowledgePage() {
     <div className="p-6 flex flex-col h-full gap-4">
       <div className="flex items-center justify-between shrink-0">
         <div>
-          <h1 className="font-mono text-sm font-bold text-[#e8eaf2] uppercase tracking-widest">Knowledge Base</h1>
-          <p className="font-mono text-[10px] text-[#6b7a90] mt-0.5">
+          <h1 className="font-mono text-sm font-bold text-[var(--kr-text)] uppercase tracking-widest">Knowledge Base</h1>
+          <p className="font-mono text-[10px] text-[var(--kr-text-3)] mt-0.5">
             This content is used by AI to generate reply suggestions
           </p>
         </div>
@@ -72,11 +72,11 @@ export default function KnowledgePage() {
         value={content}
         onChange={(e) => { setContent(e.target.value); setSaved(false) }}
         placeholder={`Add your knowledge base content here.\n\nExamples:\n- Product FAQs\n- Return policy\n- Common troubleshooting steps\n- Escalation procedures`}
-        className="flex-1 bg-[#111318] border border-[#1f2533] rounded-xl px-5 py-4 font-mono text-xs text-[#e8eaf2] placeholder-[#6b7a90] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
+        className="flex-1 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl px-5 py-4 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
       />
 
       <div className="shrink-0 flex items-center justify-between">
-        <span className="font-mono text-[9px] text-[#6b7a90]">
+        <span className="font-mono text-[9px] text-[var(--kr-text-3)]">
           {content.length} characters · {content.split('\n').filter(Boolean).length} lines
         </span>
         {save.isError && (

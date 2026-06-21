@@ -8,6 +8,7 @@ import { UserButton } from '@clerk/nextjs'
 import { useTranslations } from 'next-intl'
 import { useStore } from '@/stores/ui'
 import { CommandPalette } from './command-palette'
+import { ShortcutsModal } from './shortcuts-modal'
 
 function ThemeToggle() {
   const [mounted, setMounted] = useState(false)
@@ -47,6 +48,7 @@ function ThemeToggle() {
 
 export function Nav() {
   const pathname = usePathname()
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const { setCommandPaletteOpen, hasUnread, setHasUnread } = useStore()
   const t = useTranslations('nav')
 
@@ -60,6 +62,18 @@ export function Nav() {
   useEffect(() => {
     if (pathname === '/dashboard') setHasUnread(false)
   }, [pathname, setHasUnread])
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== '?') return
+      const active = document.activeElement
+      if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return
+      e.preventDefault()
+      setShortcutsOpen(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <>
@@ -113,6 +127,7 @@ export function Nav() {
       </div>
     </nav>
     <CommandPalette />
+    {shortcutsOpen && <ShortcutsModal onClose={() => setShortcutsOpen(false)} />}
     </>
   )
 }

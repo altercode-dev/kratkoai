@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@clerk/nextjs'
 import { createApi } from '@/lib/api'
+import { useToastStore } from '@/stores/toast'
 
 export default function IntegrationsPage() {
   const { getToken } = useAuth()
   const qc = useQueryClient()
   const api = createApi(getToken)
   const [token, setToken] = useState('')
+  const push = useToastStore((s) => s.push)
 
   const { data: botStatus, isLoading } = useQuery({
     queryKey: ['bot-status'],
@@ -22,12 +24,18 @@ export default function IntegrationsPage() {
     onSuccess: () => {
       setToken('')
       qc.invalidateQueries({ queryKey: ['bot-status'] })
+      push('Bot connected', 'success')
     },
+    onError: () => push('Failed to connect — check your token', 'error'),
   })
 
   const disconnect = useMutation({
     mutationFn: () => api.disconnectBot(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['bot-status'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['bot-status'] })
+      push('Bot disconnected', 'info')
+    },
+    onError: () => push('Failed to disconnect', 'error'),
   })
 
   const connected = botStatus?.connected ?? false

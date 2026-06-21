@@ -2,10 +2,12 @@
 
 import { useState } from 'react'
 import { useStore } from '@/stores/ui'
+import { useToastStore } from '@/stores/toast'
 import type { CannedResponse } from '@/types'
 
 export default function ResponsesPage() {
   const { cannedResponses, setCannedResponses } = useStore()
+  const push = useToastStore((s) => s.push)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editLabel, setEditLabel] = useState('')
   const [editText, setEditText] = useState('')
@@ -26,10 +28,12 @@ export default function ResponsesPage() {
       )
     )
     setEditingId(null)
+    push('Response updated', 'success')
   }
 
   function deleteResponse(id: string) {
     setCannedResponses(cannedResponses.filter((r) => r.id !== id))
+    push('Response deleted', 'info')
   }
 
   function addResponse() {
@@ -42,6 +46,7 @@ export default function ResponsesPage() {
     setCannedResponses([...cannedResponses, newResponse])
     setNewLabel('')
     setNewText('')
+    push('Response added', 'success')
   }
 
   return (

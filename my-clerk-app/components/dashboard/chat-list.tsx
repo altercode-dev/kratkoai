@@ -8,6 +8,31 @@ import { ChatItem } from './chat-item'
 import { tagColor } from '@/lib/utils'
 import type { Chat, ChatStatus } from '@/types'
 
+function exportCsv(chats: Chat[]) {
+  const escape = (v: string) => `"${v.replace(/"/g, '""')}"`
+  const header = ['ID', 'Sender', 'Status', 'Priority', 'Category', 'Last Message', 'Timestamp']
+  const rows = chats.map((c) => {
+    const last = c.messages.at(-1)
+    return [
+      escape(c.id),
+      escape(c.senderName),
+      escape(c.status),
+      escape(c.priority),
+      escape(c.category),
+      escape(last?.text ?? ''),
+      escape(last ? new Date(last.timestamp).toISOString() : ''),
+    ]
+  })
+  const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `chats-${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 interface Props {
   selectedId: string | null
   onSelect: (chat: Chat) => void
@@ -58,6 +83,18 @@ export function ChatList({ selectedId, onSelect }: Props) {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="flex-1 min-w-0 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-md px-3 py-1.5 text-xs font-mono text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#00e5ff]/40"
           />
+          {/* Export CSV */}
+          {filtered && filtered.length > 0 && (
+            <button
+              onClick={() => exportCsv(filtered)}
+              title="Export to CSV"
+              className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </button>
+          )}
           {/* View toggle */}
           <div className="flex items-center gap-0.5 shrink-0">
             <button

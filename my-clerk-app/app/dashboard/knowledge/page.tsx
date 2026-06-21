@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@clerk/nextjs'
 import { createApi } from '@/lib/api'
+import { useToastStore } from '@/stores/toast'
 
 export default function KnowledgePage() {
   const { getToken } = useAuth()
@@ -17,6 +18,7 @@ export default function KnowledgePage() {
 
   const [content, setContent] = useState('')
   const [saved, setSaved] = useState(false)
+  const push = useToastStore((s) => s.push)
 
   useEffect(() => {
     if (data?.content !== undefined) setContent(data.content)
@@ -28,7 +30,9 @@ export default function KnowledgePage() {
       queryClient.invalidateQueries({ queryKey: ['knowledge'] })
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
+      push('Knowledge base saved', 'success')
     },
+    onError: () => push('Save failed — try again', 'error'),
   })
 
   if (isLoading) {

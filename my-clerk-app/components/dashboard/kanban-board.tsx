@@ -1,34 +1,36 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useChats } from '@/hooks/use-chats'
 import { useStore } from '@/stores/ui'
 import type { Chat } from '@/types'
 import { formatSLA, priorityColor, tagColor } from '@/lib/utils'
-
-const COLUMNS: Array<{ status: string; label: string; color: string }> = [
-  { status: 'new',        label: 'New',        color: '#00e5ff' },
-  { status: 'processing', label: 'In Progress', color: '#00c48c' },
-  { status: 'escalated',  label: 'Escalated',  color: '#ff4d6a' },
-  { status: 'resolved',   label: 'Resolved',   color: '#6b7a90' },
-]
 
 interface Props {
   onSelect: (chat: Chat) => void
 }
 
 export function KanbanBoard({ onSelect }: Props) {
+  const t = useTranslations('kanban')
   const { data: chats, isLoading, error } = useChats('all')
   const { selectedChatId, chatTags, setViewMode } = useStore()
+
+  const COLUMNS: Array<{ status: string; label: string; color: string }> = [
+    { status: 'new',        label: t('new'),        color: '#00e5ff' },
+    { status: 'processing', label: t('inProgress'), color: '#00c48c' },
+    { status: 'escalated',  label: t('escalated'),  color: '#ff4d6a' },
+    { status: 'resolved',   label: t('resolved'),   color: '#6b7a90' },
+  ]
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Board header */}
       <div className="shrink-0 flex items-center justify-between px-4 py-2.5 border-b border-[var(--kr-border)] bg-[var(--kr-surface)]">
-        <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--kr-text-3)]">Kanban</span>
+        <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--kr-text-3)]">{t('title')}</span>
         <div className="flex items-center gap-1">
           <button
             onClick={() => setViewMode('list')}
-            title="List view"
+            title={t('listView')}
             className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -37,7 +39,7 @@ export function KanbanBoard({ onSelect }: Props) {
             </svg>
           </button>
           <button
-            title="Kanban view"
+            title={t('kanbanView')}
             className="w-7 h-7 flex items-center justify-center rounded-lg bg-[#00e5ff]/10 text-[#00e5ff] transition-colors"
             aria-current="true"
           >
@@ -86,7 +88,7 @@ export function KanbanBoard({ onSelect }: Props) {
                   <div className="flex-1 overflow-y-auto space-y-2 pr-1 pb-2">
                     {cards.length === 0 && (
                       <div className="h-14 border border-dashed border-[var(--kr-border)] rounded-xl flex items-center justify-center">
-                        <p className="font-mono text-[9px] text-[var(--kr-text-3)]">Empty</p>
+                        <p className="font-mono text-[9px] text-[var(--kr-text-3)]">{t('empty')}</p>
                       </div>
                     )}
                     {cards.map((chat) => (

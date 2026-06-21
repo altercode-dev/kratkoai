@@ -31,6 +31,7 @@ interface UIState {
   tagFilter: string | null
   chatNotes: Record<string, Note[]>
   viewMode: 'list' | 'kanban'
+  locale: 'en' | 'ru' | 'tr'
   setSelectedChat: (id: string | null) => void
   setFilter: (f: Filter) => void
   setSearchQuery: (q: string) => void
@@ -48,6 +49,7 @@ interface UIState {
   addNote: (chatId: string, note: Note) => void
   deleteNote: (chatId: string, noteId: string) => void
   setViewMode: (mode: 'list' | 'kanban') => void
+  setLocale: (locale: 'en' | 'ru' | 'tr') => void
 }
 
 export const useStore = create<UIState>()(
@@ -67,6 +69,7 @@ export const useStore = create<UIState>()(
       tagFilter: null,
       chatNotes: {},
       viewMode: 'list',
+      locale: 'en',
       setSelectedChat: (id) => set({ selectedChatId: id }),
       setFilter: (filter) => set({ filter }),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
@@ -101,6 +104,7 @@ export const useStore = create<UIState>()(
         chatNotes: { ...s.chatNotes, [chatId]: (s.chatNotes[chatId] ?? []).filter((n) => n.id !== noteId) },
       })),
       setViewMode: (viewMode) => set({ viewMode }),
+      setLocale: (locale) => set({ locale }),
     }),
     {
       name: 'kratkoai-ui',
@@ -116,6 +120,7 @@ export const useStore = create<UIState>()(
         availableTags: s.availableTags,
         chatNotes: s.chatNotes,
         viewMode: s.viewMode,
+        locale: s.locale,
       }),
     }
   )

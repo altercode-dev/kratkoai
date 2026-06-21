@@ -2,6 +2,7 @@
 
 import { useRef, useState, useEffect } from 'react'
 import { useUser } from '@clerk/nextjs'
+import { useTranslations } from 'next-intl'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
@@ -25,6 +26,8 @@ export function ConversationView({ chat, onBack }: Props) {
   const replyRef = useRef<HTMLTextAreaElement>(null)
   const templateRef = useRef<HTMLDivElement>(null)
   const tagPickerRef = useRef<HTMLDivElement>(null)
+  const t = useTranslations('chat')
+  const tn = useTranslations('notes')
   const sendReply = useSendReply()
   const updateStatus = useUpdateStatus()
   const { user } = useUser()
@@ -100,11 +103,10 @@ export function ConversationView({ chat, onBack }: Props) {
           </svg>
         </div>
         <div className="text-center">
-          <p className="font-mono text-xs text-[var(--kr-text-3)]">Select a chat to start</p>
+          <p className="font-mono text-xs text-[var(--kr-text-3)]">{t('selectChat')}</p>
           <p className="font-mono text-[10px] text-[var(--kr-text-3)]/60 mt-1">
-            Press{' '}
             <kbd className="border border-[var(--kr-border)] rounded px-1 text-[9px]">⌘K</kbd>
-            {' '}to search
+            {' '}{t('pressToSearch')}
           </p>
         </div>
       </div>
@@ -129,9 +131,9 @@ export function ConversationView({ chat, onBack }: Props) {
             <button
               onClick={onBack}
               className="md:hidden font-mono text-xs text-[var(--kr-text-3)] hover:text-[var(--kr-text)] mr-1"
-              aria-label="Back to chat list"
+              aria-label={t('backToList')}
             >
-              ← Back
+              {t('back')}
             </button>
             <div>
               <span className="font-mono text-sm font-bold text-[var(--kr-text)]">{chat.senderName}</span>
@@ -162,7 +164,7 @@ export function ConversationView({ chat, onBack }: Props) {
                 onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'resolved' })}
                 className="font-mono text-[10px] px-3 py-1.5 rounded-md bg-[#00c48c]/10 text-[#00c48c] border border-[#00c48c]/30 hover:bg-[#00c48c]/20 transition-colors"
               >
-                Resolve
+                {t('resolve')}
               </button>
             )}
             {chat.status !== 'escalated' && (
@@ -170,7 +172,7 @@ export function ConversationView({ chat, onBack }: Props) {
                 onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'escalated' })}
                 className="font-mono text-[10px] px-3 py-1.5 rounded-md bg-[#ff4d6a]/10 text-[#ff4d6a] border border-[#ff4d6a]/30 hover:bg-[#ff4d6a]/20 transition-colors"
               >
-                Escalate
+                {t('escalate')}
               </button>
             )}
           </div>
@@ -200,7 +202,7 @@ export function ConversationView({ chat, onBack }: Props) {
               onClick={() => setTagPickerOpen((v) => !v)}
               className="font-mono text-[9px] px-1.5 py-0.5 rounded border border-dashed border-[var(--kr-border-2)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-text-3)] transition-colors"
             >
-              + tag
+              {t('addTag')}
             </button>
 
             {tagPickerOpen && (
@@ -218,13 +220,13 @@ export function ConversationView({ chat, onBack }: Props) {
                       }
                       if (e.key === 'Escape') setTagPickerOpen(false)
                     }}
-                    placeholder="New tag… Enter to add"
+                    placeholder={t('newTagPlaceholder')}
                     className="w-full bg-transparent font-mono text-[10px] text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none"
                   />
                 </div>
                 <div className="max-h-40 overflow-y-auto py-1">
                   {unaddedTags.length === 0 && !newTagInput && (
-                    <p className="px-3 py-2 font-mono text-[10px] text-[var(--kr-text-3)]">All tags applied</p>
+                    <p className="px-3 py-2 font-mono text-[10px] text-[var(--kr-text-3)]">{t('allTagsApplied')}</p>
                   )}
                   {(newTagInput
                     ? unaddedTags.filter((t) => t.includes(newTagInput))
@@ -255,7 +257,7 @@ export function ConversationView({ chat, onBack }: Props) {
               : 'text-[var(--kr-text-3)] border-transparent hover:text-[var(--kr-text)]'
           }`}
         >
-          Chat
+          {t('tab')}
         </button>
         <button
           onClick={() => setView('notes')}
@@ -265,7 +267,7 @@ export function ConversationView({ chat, onBack }: Props) {
               : 'text-[var(--kr-text-3)] border-transparent hover:text-[var(--kr-text)]'
           }`}
         >
-          Notes{notes.length > 0 && <span className="ml-1.5 text-[#f5c542]">{notes.length}</span>}
+          {tn('tab')}{notes.length > 0 && <span className="ml-1.5 text-[#f5c542]">{notes.length}</span>}
         </button>
       </div>
 
@@ -308,7 +310,7 @@ export function ConversationView({ chat, onBack }: Props) {
                     handleSend()
                   }
                 }}
-                placeholder="Type reply… (Enter to send, Shift+Enter for new line)"
+                placeholder={t('replyPlaceholder')}
                 rows={2}
                 aria-label="Reply input"
                 className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
@@ -318,8 +320,8 @@ export function ConversationView({ chat, onBack }: Props) {
               <div ref={templateRef} className="relative shrink-0">
                 <button
                   onClick={() => setTemplateOpen((v) => !v)}
-                  aria-label="Insert template"
-                  title="Canned responses"
+                  aria-label={t('insertTemplate')}
+                  title={t('cannedResponses')}
                   className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors ${
                     templateOpen
                       ? 'bg-[#00e5ff]/10 border-[#00e5ff]/40 text-[#00e5ff]'
@@ -332,7 +334,7 @@ export function ConversationView({ chat, onBack }: Props) {
                 {templateOpen && cannedResponses.length > 0 && (
                   <div className="absolute bottom-full right-0 mb-2 w-72 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-2xl overflow-hidden z-20">
                     <p className="px-3 pt-2.5 pb-1.5 font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] border-b border-[var(--kr-border)]">
-                      Canned Responses
+                      {t('cannedResponses')}
                     </p>
                     <div className="max-h-56 overflow-y-auto py-1">
                       {cannedResponses.map((r) => (
@@ -353,7 +355,7 @@ export function ConversationView({ chat, onBack }: Props) {
               <button
                 onClick={handleSend}
                 disabled={!draft.trim() || sendReply.isPending}
-                aria-label="Send reply"
+                aria-label={t('sendReply')}
                 className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-[#00e5ff] text-[#0a0c10] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#00e5ff]/90 transition-colors"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -374,8 +376,8 @@ export function ConversationView({ chat, onBack }: Props) {
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {notes.length === 0 && (
               <div className="flex flex-col items-center justify-center h-full gap-2 select-none">
-                <p className="font-mono text-xs text-[var(--kr-text-3)]">No internal notes yet</p>
-                <p className="font-mono text-[10px] text-[var(--kr-text-3)]/60">Notes are only visible to your team</p>
+                <p className="font-mono text-xs text-[var(--kr-text-3)]">{tn('empty')}</p>
+                <p className="font-mono text-[10px] text-[var(--kr-text-3)]/60">{tn('emptyHint')}</p>
               </div>
             )}
             {notes.map((note) => (
@@ -390,7 +392,7 @@ export function ConversationView({ chat, onBack }: Props) {
                   </div>
                   <button
                     onClick={() => deleteNote(chat.id, note.id)}
-                    aria-label="Delete note"
+                    aria-label={t('deleteNote')}
                     className="font-mono text-[10px] text-[var(--kr-text-3)] hover:text-[#ff4d6a] transition-colors"
                   >
                     ×
@@ -419,7 +421,7 @@ export function ConversationView({ chat, onBack }: Props) {
                     setNoteDraft('')
                   }
                 }}
-                placeholder="Add internal note… (Enter to save, Shift+Enter for new line)"
+                placeholder={tn('placeholder')}
                 rows={2}
                 className="flex-1 bg-[#f5c542]/5 border border-[#f5c542]/20 rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#f5c542]/40 leading-relaxed"
               />
@@ -443,7 +445,7 @@ export function ConversationView({ chat, onBack }: Props) {
               </button>
             </div>
             <p className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1.5 pl-1">
-              Only visible to your team · <kbd className="border border-[var(--kr-border)] rounded px-1">Enter</kbd> to save
+              {tn('teamOnly')}
             </p>
           </div>
         </>

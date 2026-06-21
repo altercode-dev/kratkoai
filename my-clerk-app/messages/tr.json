@@ -1,0 +1,73 @@
+{
+  "nav": {
+    "dashboard": "Panel",
+    "analytics": "Analitik",
+    "knowledge": "Bilgi Tabanı",
+    "settings": "Ayarlar",
+    "search": "Ara"
+  },
+  "chat": {
+    "all": "Tümü",
+    "new": "Yeni",
+    "active": "Aktif",
+    "done": "Tamamlandı",
+    "noChats": "Sohbet bulunamadı",
+    "searchPlaceholder": "Sohbet ara...",
+    "tab": "Sohbet",
+    "replyPlaceholder": "Yanıt yaz… (Enter — gönder, Shift+Enter — yeni satır)",
+    "cannedResponses": "Hazır Yanıtlar",
+    "resolve": "Çöz",
+    "escalate": "İlerlet",
+    "reopen": "Yeniden Aç",
+    "back": "← Geri",
+    "addTag": "+ etiket",
+    "newTagPlaceholder": "Yeni etiket… Enter ile ekle",
+    "allTagsApplied": "Tüm etiketler uygulandı",
+    "selectChat": "Sohbet seçin",
+    "pressToSearch": "aramak için",
+    "insertTemplate": "Şablon ekle",
+    "sendReply": "Yanıt gönder",
+    "deleteNote": "Notu sil",
+    "backToList": "Listeye dön"
+  },
+  "notes": {
+    "tab": "Notlar",
+    "empty": "Henüz not yok",
+    "emptyHint": "Notlar yalnızca ekibiniz tarafından görülebilir",
+    "placeholder": "Not ekle… (Enter — kaydet, Shift+Enter — yeni satır)",
+    "teamOnly": "Yalnızca ekibiniz görebilir · Kaydetmek için Enter"
+  },
+  "kanban": {
+    "title": "Kanban",
+    "new": "Yeni",
+    "inProgress": "Devam Eden",
+    "escalated": "İlerletildi",
+    "resolved": "Çözüldü",
+    "empty": "Boş",
+    "listView": "Liste görünümü",
+    "kanbanView": "Kanban görünümü"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "general": "Genel",
+    "ai": "YZ",
+    "responses": "Yanıtlar",
+    "integrations": "Entegrasyonlar",
+    "team": "Ekip",
+    "display": "Görünüm",
+    "language": "Dil",
+    "languageHint": "Arayüz dili",
+    "autoRefresh": "Otomatik yenile",
+    "autoRefreshHint": "Her 5 saniyede yeni sohbetleri kontrol et",
+    "compactCards": "Kompakt kartlar",
+    "compactCardsHint": "Sohbet listesinde mesaj önizlemesini gizle",
+    "savedHint": "Ayarlar otomatik olarak kaydedilir."
+  },
+  "stats": {
+    "title": "Canlı İstatistikler",
+    "total": "Toplam",
+    "today": "Bugün",
+    "byStatus": "Duruma Göre",
+    "byCategory": "Kategoriye Göre"
+  }
+}

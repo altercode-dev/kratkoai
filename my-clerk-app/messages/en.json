@@ -1,0 +1,73 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "analytics": "Analytics",
+    "knowledge": "Knowledge",
+    "settings": "Settings",
+    "search": "Search"
+  },
+  "chat": {
+    "all": "All",
+    "new": "New",
+    "active": "Active",
+    "done": "Done",
+    "noChats": "No chats found",
+    "searchPlaceholder": "Search chats...",
+    "tab": "Chat",
+    "replyPlaceholder": "Type reply… (Enter to send, Shift+Enter for new line)",
+    "cannedResponses": "Canned Responses",
+    "resolve": "Resolve",
+    "escalate": "Escalate",
+    "reopen": "Reopen",
+    "back": "← Back",
+    "addTag": "+ tag",
+    "newTagPlaceholder": "New tag… Enter to add",
+    "allTagsApplied": "All tags applied",
+    "selectChat": "Select a chat to start",
+    "pressToSearch": "to search",
+    "insertTemplate": "Insert template",
+    "sendReply": "Send reply",
+    "deleteNote": "Delete note",
+    "backToList": "Back to chat list"
+  },
+  "notes": {
+    "tab": "Notes",
+    "empty": "No internal notes yet",
+    "emptyHint": "Notes are only visible to your team",
+    "placeholder": "Add internal note… (Enter to save, Shift+Enter for new line)",
+    "teamOnly": "Only visible to your team · Enter to save"
+  },
+  "kanban": {
+    "title": "Kanban",
+    "new": "New",
+    "inProgress": "In Progress",
+    "escalated": "Escalated",
+    "resolved": "Resolved",
+    "empty": "Empty",
+    "listView": "List view",
+    "kanbanView": "Kanban view"
+  },
+  "settings": {
+    "title": "Settings",
+    "general": "General",
+    "ai": "AI",
+    "responses": "Responses",
+    "integrations": "Integrations",
+    "team": "Team",
+    "display": "Display",
+    "language": "Language",
+    "languageHint": "Interface language",
+    "autoRefresh": "Auto-refresh queue",
+    "autoRefreshHint": "Poll for new chats every 5 seconds",
+    "compactCards": "Compact ticket cards",
+    "compactCardsHint": "Hide message preview in chat list",
+    "savedHint": "Settings are saved automatically and persist across sessions."
+  },
+  "stats": {
+    "title": "Live Stats",
+    "total": "Total",
+    "today": "Today",
+    "byStatus": "By Status",
+    "byCategory": "By Category"
+  }
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useStore } from '@/stores/ui'
 import { useChats } from '@/hooks/use-chats'
 import { useStreamPoll } from '@/hooks/use-stream-poll'
@@ -7,20 +8,22 @@ import { ChatItem } from './chat-item'
 import { tagColor } from '@/lib/utils'
 import type { Chat, ChatStatus } from '@/types'
 
-const STATUS_TABS: Array<{ label: string; value: 'all' | ChatStatus }> = [
-  { label: 'All', value: 'all' },
-  { label: 'New', value: 'new' },
-  { label: 'Active', value: 'processing' },
-  { label: 'Done', value: 'resolved' },
-]
-
 interface Props {
   selectedId: string | null
   onSelect: (chat: Chat) => void
 }
 
 export function ChatList({ selectedId, onSelect }: Props) {
+  const t = useTranslations('chat')
+  const tk = useTranslations('kanban')
   const { filter, setFilter, searchQuery, setSearchQuery, compactCards, availableTags, chatTags, tagFilter, setTagFilter, viewMode, setViewMode } = useStore()
+
+  const STATUS_TABS: Array<{ label: string; value: 'all' | ChatStatus }> = [
+    { label: t('all'),    value: 'all' },
+    { label: t('new'),    value: 'new' },
+    { label: t('active'), value: 'processing' },
+    { label: t('done'),   value: 'resolved' },
+  ]
   const { data: chats, isLoading, error } = useChats(filter)
   useStreamPoll()
 
@@ -50,7 +53,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
         <div className="flex items-center gap-2">
           <input
             type="text"
-            placeholder="Search chats..."
+            placeholder={t('searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="flex-1 min-w-0 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-md px-3 py-1.5 text-xs font-mono text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#00e5ff]/40"
@@ -59,7 +62,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
           <div className="flex items-center gap-0.5 shrink-0">
             <button
               onClick={() => setViewMode('list')}
-              title="List view"
+              title={tk('listView')}
               className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
                 viewMode === 'list'
                   ? 'bg-[#00e5ff]/10 text-[#00e5ff]'
@@ -73,7 +76,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
             </button>
             <button
               onClick={() => setViewMode('kanban')}
-              title="Kanban view"
+              title={tk('kanbanView')}
               className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
                 viewMode === 'kanban'
                   ? 'bg-[#00e5ff]/10 text-[#00e5ff]'
@@ -140,7 +143,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
 
         {filtered?.length === 0 && !isLoading && (
           <div className="p-4 text-[var(--kr-text-3)] font-mono text-xs text-center mt-8">
-            No chats found
+            {t('noChats')}
           </div>
         )}
 

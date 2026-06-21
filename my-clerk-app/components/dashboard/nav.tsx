@@ -5,15 +5,9 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { UserButton } from '@clerk/nextjs'
+import { useTranslations } from 'next-intl'
 import { useStore } from '@/stores/ui'
 import { CommandPalette } from './command-palette'
-
-const tabs = [
-  { label: 'Dashboard', href: '/dashboard' },
-  { label: 'Analytics', href: '/dashboard/analytics' },
-  { label: 'Knowledge', href: '/dashboard/knowledge' },
-  { label: 'Settings', href: '/dashboard/settings' },
-]
 
 function ThemeToggle() {
   const [mounted, setMounted] = useState(false)
@@ -54,6 +48,14 @@ function ThemeToggle() {
 export function Nav() {
   const pathname = usePathname()
   const { setCommandPaletteOpen, hasUnread, setHasUnread } = useStore()
+  const t = useTranslations('nav')
+
+  const tabs = [
+    { key: 'dashboard' as const, href: '/dashboard' },
+    { key: 'analytics' as const, href: '/dashboard/analytics' },
+    { key: 'knowledge' as const, href: '/dashboard/knowledge' },
+    { key: 'settings' as const, href: '/dashboard/settings' },
+  ]
 
   useEffect(() => {
     if (pathname === '/dashboard') setHasUnread(false)
@@ -88,7 +90,7 @@ export function Nav() {
                   : 'text-[var(--kr-text-2)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)]'
               }`}
             >
-              {tab.label}
+              {t(tab.key)}
               {showDot && (
                 <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#00e5ff]" aria-label="New activity" />
               )}
@@ -103,7 +105,7 @@ export function Nav() {
           className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md border border-[var(--kr-border)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)] transition-colors text-[10px] font-mono"
           aria-label="Open command palette"
         >
-          <span>Search</span>
+          <span>{t('search')}</span>
           <kbd className="text-[9px] border border-[var(--kr-border)] rounded px-1">⌘K</kbd>
         </button>
         <ThemeToggle />

@@ -2,22 +2,24 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-
-const TABS = [
-  { label: 'General', href: '/dashboard/settings' },
-  { label: 'AI', href: '/dashboard/settings/ai' },
-  { label: 'Responses', href: '/dashboard/settings/responses' },
-  { label: 'Integrations', href: '/dashboard/settings/integrations' },
-  { label: 'Team', href: '/dashboard/settings/team' },
-]
+import { useTranslations } from 'next-intl'
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const t = useTranslations('settings')
+
+  const TABS = [
+    { label: t('general'),      href: '/dashboard/settings' },
+    { label: t('ai'),           href: '/dashboard/settings/ai' },
+    { label: t('responses'),    href: '/dashboard/settings/responses' },
+    { label: t('integrations'), href: '/dashboard/settings/integrations' },
+    { label: t('team'),         href: '/dashboard/settings/team' },
+  ]
 
   return (
     <div className="flex h-full overflow-hidden">
       <aside className="w-48 shrink-0 border-r border-[var(--kr-border)] bg-[var(--kr-surface)] pt-6">
-        <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] px-5 mb-3">Settings</p>
+        <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] px-5 mb-3">{t('title')}</p>
         <nav className="flex flex-col gap-0.5 px-2">
           {TABS.map((tab) => {
             const active = pathname === tab.href

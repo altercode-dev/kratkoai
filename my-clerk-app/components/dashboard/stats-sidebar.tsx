@@ -1,14 +1,16 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useStats } from '@/hooks/use-stats'
 
 export function StatsSidebar() {
+  const t = useTranslations('stats')
   const { data: stats, isLoading } = useStats()
 
   return (
     <div className="p-5 space-y-6">
       <h2 className="font-mono text-[10px] uppercase tracking-widest text-[var(--kr-text-3)]">
-        Live Stats
+        {t('title')}
       </h2>
 
       {isLoading && (
@@ -22,13 +24,13 @@ export function StatsSidebar() {
       {stats && (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <StatCard label="Total" value={stats.total} />
-            <StatCard label="Today" value={stats.today} accent />
+            <StatCard label={t('total')} value={stats.total} />
+            <StatCard label={t('today')} value={stats.today} accent />
           </div>
 
           <section>
             <h3 className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] mb-3">
-              By Status
+              {t('byStatus')}
             </h3>
             <div className="space-y-1.5">
               {Object.entries(stats.byStatus).map(([status, count]) => (
@@ -42,7 +44,7 @@ export function StatsSidebar() {
 
           <section>
             <h3 className="font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] mb-3">
-              By Category
+              {t('byCategory')}
             </h3>
             <div className="space-y-1.5">
               {Object.entries(stats.byCategory).map(([cat, count]) => (

@@ -4,6 +4,7 @@ import './globals.css'
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from '@/components/theme-provider'
+import { LocaleProvider } from '@/components/locale-provider'
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <ClerkProvider afterSignOutUrl="/sign-in">
       <html lang="en" className={cn("h-full", "font-sans", geist.variable)} suppressHydrationWarning>
         <body className="h-full">
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider><LocaleProvider>{children}</LocaleProvider></ThemeProvider>
         </body>
       </html>
     </ClerkProvider>

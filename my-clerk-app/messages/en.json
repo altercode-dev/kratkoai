@@ -54,6 +54,15 @@
     "listView": "List view",
     "kanbanView": "Kanban view"
   },
+  "ai": {
+    "title": "AI Settings",
+    "tone": "Response Tone",
+    "language": "Default Language",
+    "threshold": "Confidence Threshold",
+    "autoDraft": "Auto-Draft Replies",
+    "autoDraftHint": "Automatically pre-fill reply with the AI suggestion",
+    "savedHint": "Settings are saved automatically and persist across sessions."
+  },
   "settings": {
     "title": "Settings",
     "general": "General",

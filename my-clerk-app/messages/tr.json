@@ -54,6 +54,15 @@
     "listView": "Liste görünümü",
     "kanbanView": "Kanban görünümü"
   },
+  "ai": {
+    "title": "YZ Ayarları",
+    "tone": "Yanıt Tonu",
+    "language": "Varsayılan Dil",
+    "threshold": "Güven Eşiği",
+    "autoDraft": "Otomatik Taslak",
+    "autoDraftHint": "YZ önerisini otomatik olarak yanıt alanına doldur",
+    "savedHint": "Ayarlar otomatik olarak kaydedilir."
+  },
   "settings": {
     "title": "Ayarlar",
     "general": "Genel",

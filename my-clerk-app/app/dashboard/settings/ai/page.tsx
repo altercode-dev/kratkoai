@@ -1,69 +1,63 @@
 'use client'
 
-import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { useStore } from '@/stores/ui'
 
 const TONES = ['Friendly & Professional', 'Formal', 'Concise', 'Empathetic']
 const LANGUAGES = ['Russian (RU)', 'English (EN)', 'Auto-detect']
 
 export default function AISettingsPage() {
-  const [tone, setTone] = useState('Friendly & Professional')
-  const [language, setLanguage] = useState('Russian (RU)')
-  const [threshold, setThreshold] = useState(70)
-  const [autoDraft, setAutoDraft] = useState(true)
-  const [saved, setSaved] = useState(false)
-
-  function handleSave() {
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
-  }
+  const t = useTranslations('ai')
+  const { aiTone, setAiTone, aiLanguage, setAiLanguage, aiThreshold, setAiThreshold, aiAutoDraft, setAiAutoDraft } = useStore()
 
   return (
     <div className="p-8">
-      <h1 className="font-mono text-sm font-bold text-[var(--kr-text)] mb-6 uppercase tracking-widest">AI Settings</h1>
+      <h1 className="font-mono text-sm font-bold text-[var(--kr-text)] mb-6 uppercase tracking-widest">{t('title')}</h1>
       <div className="max-w-xl space-y-5">
-        <Field label="Response Tone">
+
+        <Field label={t('tone')}>
           <div className="flex gap-2 flex-wrap">
-            {TONES.map((t) => (
+            {TONES.map((tone) => (
               <button
-                key={t}
-                onClick={() => setTone(t)}
+                key={tone}
+                onClick={() => setAiTone(tone)}
                 className={`font-mono text-[10px] px-3 py-1.5 rounded-md border transition-colors ${
-                  tone === t
+                  aiTone === tone
                     ? 'border-[#00e5ff]/60 text-[#00e5ff] bg-[#00e5ff]/10'
                     : 'border-[var(--kr-border)] text-[var(--kr-text-3)] hover:border-[var(--kr-border-2)]'
                 }`}
               >
-                {t}
+                {tone}
               </button>
             ))}
           </div>
         </Field>
 
-        <Field label="Default Language">
+        <Field label={t('language')}>
           <div className="flex gap-2 flex-wrap">
-            {LANGUAGES.map((l) => (
+            {LANGUAGES.map((lang) => (
               <button
-                key={l}
-                onClick={() => setLanguage(l)}
+                key={lang}
+                onClick={() => setAiLanguage(lang)}
                 className={`font-mono text-[10px] px-3 py-1.5 rounded-md border transition-colors ${
-                  language === l
+                  aiLanguage === lang
                     ? 'border-[#00e5ff]/60 text-[#00e5ff] bg-[#00e5ff]/10'
                     : 'border-[var(--kr-border)] text-[var(--kr-text-3)] hover:border-[var(--kr-border-2)]'
                 }`}
               >
-                {l}
+                {lang}
               </button>
             ))}
           </div>
         </Field>
 
-        <Field label={`Confidence Threshold: ${threshold}%`}>
+        <Field label={`${t('threshold')}: ${aiThreshold}%`}>
           <input
             type="range"
             min={0}
             max={100}
-            value={threshold}
-            onChange={(e) => setThreshold(Number(e.target.value))}
+            value={aiThreshold}
+            onChange={(e) => setAiThreshold(Number(e.target.value))}
             className="w-full accent-[#00e5ff]"
           />
           <div className="flex justify-between font-mono text-[9px] text-[var(--kr-text-3)] mt-1">
@@ -71,23 +65,21 @@ export default function AISettingsPage() {
           </div>
         </Field>
 
-        <Field label="Auto-Draft Replies">
-          <button
-            role="switch"
-            aria-checked={autoDraft}
-            onClick={() => setAutoDraft((v) => !v)}
-            className={`w-10 h-5 rounded-full transition-colors relative ${autoDraft ? 'bg-[#00e5ff]' : 'bg-[var(--kr-border-2)]'}`}
-          >
-            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${autoDraft ? 'translate-x-5' : 'translate-x-0.5'}`} />
-          </button>
+        <Field label={t('autoDraft')}>
+          <div className="flex items-center justify-between gap-4">
+            <span className="font-mono text-[10px] text-[var(--kr-text-3)]">{t('autoDraftHint')}</span>
+            <button
+              role="switch"
+              aria-checked={aiAutoDraft}
+              onClick={() => setAiAutoDraft(!aiAutoDraft)}
+              className={`w-10 h-5 rounded-full transition-colors relative shrink-0 ${aiAutoDraft ? 'bg-[#00e5ff]' : 'bg-[var(--kr-border-2)]'}`}
+            >
+              <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${aiAutoDraft ? 'translate-x-5' : 'translate-x-0.5'}`} />
+            </button>
+          </div>
         </Field>
 
-        <button
-          onClick={handleSave}
-          className="font-mono text-[10px] uppercase tracking-wider px-5 py-2 rounded-lg bg-[#00e5ff]/10 text-[#00e5ff] border border-[#00e5ff]/30 hover:bg-[#00e5ff]/20 transition-colors"
-        >
-          {saved ? 'Saved ✓' : 'Save Settings'}
-        </button>
+        <p className="font-mono text-[10px] text-[var(--kr-text-3)]">{t('savedHint')}</p>
       </div>
     </div>
   )

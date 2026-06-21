@@ -32,6 +32,10 @@ interface UIState {
   chatNotes: Record<string, Note[]>
   viewMode: 'list' | 'kanban'
   locale: 'en' | 'ru' | 'tr'
+  aiTone: string
+  aiLanguage: string
+  aiThreshold: number
+  aiAutoDraft: boolean
   setSelectedChat: (id: string | null) => void
   setFilter: (f: Filter) => void
   setSearchQuery: (q: string) => void
@@ -50,6 +54,10 @@ interface UIState {
   deleteNote: (chatId: string, noteId: string) => void
   setViewMode: (mode: 'list' | 'kanban') => void
   setLocale: (locale: 'en' | 'ru' | 'tr') => void
+  setAiTone: (v: string) => void
+  setAiLanguage: (v: string) => void
+  setAiThreshold: (v: number) => void
+  setAiAutoDraft: (v: boolean) => void
 }
 
 export const useStore = create<UIState>()(
@@ -70,6 +78,10 @@ export const useStore = create<UIState>()(
       chatNotes: {},
       viewMode: 'list',
       locale: 'en',
+      aiTone: 'Friendly & Professional',
+      aiLanguage: 'Auto-detect',
+      aiThreshold: 70,
+      aiAutoDraft: true,
       setSelectedChat: (id) => set({ selectedChatId: id }),
       setFilter: (filter) => set({ filter }),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
@@ -105,6 +117,10 @@ export const useStore = create<UIState>()(
       })),
       setViewMode: (viewMode) => set({ viewMode }),
       setLocale: (locale) => set({ locale }),
+      setAiTone: (aiTone) => set({ aiTone }),
+      setAiLanguage: (aiLanguage) => set({ aiLanguage }),
+      setAiThreshold: (aiThreshold) => set({ aiThreshold }),
+      setAiAutoDraft: (aiAutoDraft) => set({ aiAutoDraft }),
     }),
     {
       name: 'kratkoai-ui',
@@ -121,6 +137,10 @@ export const useStore = create<UIState>()(
         chatNotes: s.chatNotes,
         viewMode: s.viewMode,
         locale: s.locale,
+        aiTone: s.aiTone,
+        aiLanguage: s.aiLanguage,
+        aiThreshold: s.aiThreshold,
+        aiAutoDraft: s.aiAutoDraft,
       }),
     }
   )

@@ -89,10 +89,17 @@
 - `clerkMiddleware` всё ещё из `@clerk/nextjs/server` (не изменился)
 - Clerk ключи принадлежат аккаунту `sherkim16@gmail.com`
 
-### Vercel деплой
-- CLI команда: `vercel --prod --token <token> --yes`
-- Env vars: `vercel env add KEY production --token <token> --yes`
-- Проект не слинкован с GitHub — деплой вручную через CLI
+### Деплой воркфлоу
+
+**Cloudflare Worker (бэкенд) — altercode-dev:**
+- GitHub интеграция настроена: пуш в репо → Cloudflare авто-деплоит Worker
+- Ничего вручную делать не нужно
+
+**Vercel (фронтенд) — sherkim16:**
+- ⚠️ GitHub интеграция НЕ настроена — деплой только вручную через CLI
+- CLI команда: `vercel --prod --token <token> --yes` из папки `my-clerk-app/`
+- TODO: подключить Vercel к GitHub репо для авто-деплоя (как у altercode-dev)
+- Env vars менять только через REST API (не через CLI stdin — ломает значения)
 
 ### Важные proxy.ts matcher
 Нужно добавить `'/__clerk/:path*'` в matcher:

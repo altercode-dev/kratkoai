@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect } from 'react'
+import { useUser } from '@clerk/nextjs'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
@@ -13,7 +14,9 @@ interface Props {
 }
 
 export function ConversationView({ chat, onBack }: Props) {
+  const [view, setView] = useState<'chat' | 'notes'>('chat')
   const [draft, setDraft] = useState('')
+  const [noteDraft, setNoteDraft] = useState('')
   const [aiOpen, setAiOpen] = useState(false)
   const [templateOpen, setTemplateOpen] = useState(false)
   const [tagPickerOpen, setTagPickerOpen] = useState(false)
@@ -24,15 +27,19 @@ export function ConversationView({ chat, onBack }: Props) {
   const tagPickerRef = useRef<HTMLDivElement>(null)
   const sendReply = useSendReply()
   const updateStatus = useUpdateStatus()
-  const { cannedResponses, chatTags, availableTags, addTag, removeTag } = useStore()
+  const { user } = useUser()
+  const { cannedResponses, chatTags, availableTags, addTag, removeTag, chatNotes, addNote, deleteNote } = useStore()
   const tags = chat ? (chatTags[chat.id] ?? []) : []
+  const notes = chat ? (chatNotes[chat.id] ?? []) : []
   const unaddedTags = availableTags.filter((t) => !tags.includes(t))
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
     setDraft('')
+    setNoteDraft('')
     setAiOpen(false)
     setTemplateOpen(false)
+    setView('chat')
   }, [chat?.id])
 
   useEffect(() => {
@@ -238,102 +245,209 @@ export function ConversationView({ chat, onBack }: Props) {
         </div>
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3" aria-live="polite" aria-label="Messages">
-        {chat.messages.map((msg, i) => {
-          const isUser = msg.role === 'user'
-          return (
-            <div key={i} className={`flex flex-col ${isUser ? 'items-start' : 'items-end'}`}>
-              <div
-                className={`max-w-[75%] px-3.5 py-2.5 rounded-xl font-mono text-xs leading-relaxed ${
-                  isUser
-                    ? 'bg-[var(--kr-surface-2)] text-[var(--kr-text)] rounded-tl-none'
-                    : 'bg-[#00e5ff]/10 text-[var(--kr-text)] rounded-tr-none border border-[#00e5ff]/20'
-                }`}
-              >
-                {msg.text}
-              </div>
-              <span className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1 px-1">
-                {formatTime(msg.timestamp)}
-              </span>
-            </div>
-          )
-        })}
-        <div ref={bottomRef} />
+      {/* View tabs */}
+      <div className="flex border-b border-[var(--kr-border)] bg-[var(--kr-surface)] shrink-0">
+        <button
+          onClick={() => setView('chat')}
+          className={`font-mono text-[10px] uppercase tracking-wider px-5 py-2 border-b-2 transition-colors ${
+            view === 'chat'
+              ? 'text-[#00e5ff] border-[#00e5ff]'
+              : 'text-[var(--kr-text-3)] border-transparent hover:text-[var(--kr-text)]'
+          }`}
+        >
+          Chat
+        </button>
+        <button
+          onClick={() => setView('notes')}
+          className={`font-mono text-[10px] uppercase tracking-wider px-5 py-2 border-b-2 transition-colors ${
+            view === 'notes'
+              ? 'text-[#f5c542] border-[#f5c542]'
+              : 'text-[var(--kr-text-3)] border-transparent hover:text-[var(--kr-text)]'
+          }`}
+        >
+          Notes{notes.length > 0 && <span className="ml-1.5 text-[#f5c542]">{notes.length}</span>}
+        </button>
       </div>
 
-      {/* Reply box */}
-      <div className="shrink-0 p-4 border-t border-[var(--kr-border)] bg-[var(--kr-surface)]">
-        <div className="flex gap-2 items-end">
-          <textarea
-            ref={replyRef}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                handleSend()
-              }
-            }}
-            placeholder="Type reply… (Enter to send, Shift+Enter for new line)"
-            rows={2}
-            aria-label="Reply input"
-            className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
-          />
-
-          {/* Canned responses */}
-          <div ref={templateRef} className="relative shrink-0">
-            <button
-              onClick={() => setTemplateOpen((v) => !v)}
-              aria-label="Insert template"
-              title="Canned responses"
-              className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors ${
-                templateOpen
-                  ? 'bg-[#00e5ff]/10 border-[#00e5ff]/40 text-[#00e5ff]'
-                  : 'border-[var(--kr-border)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)]'
-              }`}
-            >
-              ⚡
-            </button>
-
-            {templateOpen && cannedResponses.length > 0 && (
-              <div className="absolute bottom-full right-0 mb-2 w-72 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-2xl overflow-hidden z-20">
-                <p className="px-3 pt-2.5 pb-1.5 font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] border-b border-[var(--kr-border)]">
-                  Canned Responses
-                </p>
-                <div className="max-h-56 overflow-y-auto py-1">
-                  {cannedResponses.map((r) => (
-                    <button
-                      key={r.id}
-                      onClick={() => { setDraft(r.text); setTemplateOpen(false); replyRef.current?.focus() }}
-                      className="w-full text-left px-3 py-2.5 hover:bg-[var(--kr-surface-2)] transition-colors"
-                    >
-                      <p className="font-mono text-[11px] font-semibold text-[var(--kr-text)]">{r.label}</p>
-                      <p className="font-mono text-[10px] text-[var(--kr-text-3)] truncate mt-0.5">{r.text}</p>
-                    </button>
-                  ))}
+      {view === 'chat' ? (
+        <>
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-3" aria-live="polite" aria-label="Messages">
+            {chat.messages.map((msg, i) => {
+              const isUser = msg.role === 'user'
+              return (
+                <div key={i} className={`flex flex-col ${isUser ? 'items-start' : 'items-end'}`}>
+                  <div
+                    className={`max-w-[75%] px-3.5 py-2.5 rounded-xl font-mono text-xs leading-relaxed ${
+                      isUser
+                        ? 'bg-[var(--kr-surface-2)] text-[var(--kr-text)] rounded-tl-none'
+                        : 'bg-[#00e5ff]/10 text-[var(--kr-text)] rounded-tr-none border border-[#00e5ff]/20'
+                    }`}
+                  >
+                    {msg.text}
+                  </div>
+                  <span className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1 px-1">
+                    {formatTime(msg.timestamp)}
+                  </span>
                 </div>
-              </div>
-            )}
+              )
+            })}
+            <div ref={bottomRef} />
           </div>
 
-          <button
-            onClick={handleSend}
-            disabled={!draft.trim() || sendReply.isPending}
-            aria-label="Send reply"
-            className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-[#00e5ff] text-[#0a0c10] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#00e5ff]/90 transition-colors"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 2L11 13" /><path d="M22 2L15 22 11 13 2 9l20-7z" />
-            </svg>
-          </button>
-        </div>
-        <p className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1.5 pl-1">
-          <kbd className="border border-[var(--kr-border)] rounded px-1">R</kbd> to focus ·{' '}
-          <kbd className="border border-[var(--kr-border)] rounded px-1">Enter</kbd> to send ·{' '}
-          <kbd className="border border-[var(--kr-border)] rounded px-1">ESC</kbd> to go back
-        </p>
-      </div>
+          {/* Reply box */}
+          <div className="shrink-0 p-4 border-t border-[var(--kr-border)] bg-[var(--kr-surface)]">
+            <div className="flex gap-2 items-end">
+              <textarea
+                ref={replyRef}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    handleSend()
+                  }
+                }}
+                placeholder="Type reply… (Enter to send, Shift+Enter for new line)"
+                rows={2}
+                aria-label="Reply input"
+                className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#00e5ff]/40 leading-relaxed"
+              />
+
+              {/* Canned responses */}
+              <div ref={templateRef} className="relative shrink-0">
+                <button
+                  onClick={() => setTemplateOpen((v) => !v)}
+                  aria-label="Insert template"
+                  title="Canned responses"
+                  className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors ${
+                    templateOpen
+                      ? 'bg-[#00e5ff]/10 border-[#00e5ff]/40 text-[#00e5ff]'
+                      : 'border-[var(--kr-border)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)]'
+                  }`}
+                >
+                  ⚡
+                </button>
+
+                {templateOpen && cannedResponses.length > 0 && (
+                  <div className="absolute bottom-full right-0 mb-2 w-72 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-2xl overflow-hidden z-20">
+                    <p className="px-3 pt-2.5 pb-1.5 font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] border-b border-[var(--kr-border)]">
+                      Canned Responses
+                    </p>
+                    <div className="max-h-56 overflow-y-auto py-1">
+                      {cannedResponses.map((r) => (
+                        <button
+                          key={r.id}
+                          onClick={() => { setDraft(r.text); setTemplateOpen(false); replyRef.current?.focus() }}
+                          className="w-full text-left px-3 py-2.5 hover:bg-[var(--kr-surface-2)] transition-colors"
+                        >
+                          <p className="font-mono text-[11px] font-semibold text-[var(--kr-text)]">{r.label}</p>
+                          <p className="font-mono text-[10px] text-[var(--kr-text-3)] truncate mt-0.5">{r.text}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                onClick={handleSend}
+                disabled={!draft.trim() || sendReply.isPending}
+                aria-label="Send reply"
+                className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-[#00e5ff] text-[#0a0c10] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#00e5ff]/90 transition-colors"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 2L11 13" /><path d="M22 2L15 22 11 13 2 9l20-7z" />
+                </svg>
+              </button>
+            </div>
+            <p className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1.5 pl-1">
+              <kbd className="border border-[var(--kr-border)] rounded px-1">R</kbd> to focus ·{' '}
+              <kbd className="border border-[var(--kr-border)] rounded px-1">Enter</kbd> to send ·{' '}
+              <kbd className="border border-[var(--kr-border)] rounded px-1">ESC</kbd> to go back
+            </p>
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Notes list */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {notes.length === 0 && (
+              <div className="flex flex-col items-center justify-center h-full gap-2 select-none">
+                <p className="font-mono text-xs text-[var(--kr-text-3)]">No internal notes yet</p>
+                <p className="font-mono text-[10px] text-[var(--kr-text-3)]/60">Notes are only visible to your team</p>
+              </div>
+            )}
+            {notes.map((note) => (
+              <div
+                key={note.id}
+                className="border-l-2 border-[#f5c542]/50 bg-[#f5c542]/5 rounded-r-xl px-4 py-3 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[9px] font-semibold text-[#f5c542]">{note.author}</span>
+                    <span className="font-mono text-[9px] text-[var(--kr-text-3)]">{formatTime(note.createdAt)}</span>
+                  </div>
+                  <button
+                    onClick={() => deleteNote(chat.id, note.id)}
+                    aria-label="Delete note"
+                    className="font-mono text-[10px] text-[var(--kr-text-3)] hover:text-[#ff4d6a] transition-colors"
+                  >
+                    ×
+                  </button>
+                </div>
+                <p className="font-mono text-xs text-[var(--kr-text)] leading-relaxed whitespace-pre-wrap">{note.text}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Add note */}
+          <div className="shrink-0 p-4 border-t border-[var(--kr-border)] bg-[var(--kr-surface)]">
+            <div className="flex gap-2 items-end">
+              <textarea
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && noteDraft.trim()) {
+                    e.preventDefault()
+                    addNote(chat.id, {
+                      id: Date.now().toString(),
+                      text: noteDraft.trim(),
+                      author: user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? 'Agent',
+                      createdAt: Date.now(),
+                    })
+                    setNoteDraft('')
+                  }
+                }}
+                placeholder="Add internal note… (Enter to save, Shift+Enter for new line)"
+                rows={2}
+                className="flex-1 bg-[#f5c542]/5 border border-[#f5c542]/20 rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none focus:border-[#f5c542]/40 leading-relaxed"
+              />
+              <button
+                onClick={() => {
+                  if (!noteDraft.trim()) return
+                  addNote(chat.id, {
+                    id: Date.now().toString(),
+                    text: noteDraft.trim(),
+                    author: user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? 'Agent',
+                    createdAt: Date.now(),
+                  })
+                  setNoteDraft('')
+                }}
+                disabled={!noteDraft.trim()}
+                className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-[#f5c542] text-[#0a0c10] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f5c542]/90 transition-colors"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 2L11 13" /><path d="M22 2L15 22 11 13 2 9l20-7z" />
+                </svg>
+              </button>
+            </div>
+            <p className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1.5 pl-1">
+              Only visible to your team · <kbd className="border border-[var(--kr-border)] rounded px-1">Enter</kbd> to save
+            </p>
+          </div>
+        </>
+      )}
 
       {/* AI Panel drawer */}
       {aiOpen && (

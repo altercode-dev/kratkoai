@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { ChatStatus, CannedResponse } from '@/types'
+import type { ChatStatus, CannedResponse, Note } from '@/types'
 
 type Filter = 'all' | ChatStatus
 
@@ -29,6 +29,7 @@ interface UIState {
   chatTags: Record<string, string[]>
   availableTags: string[]
   tagFilter: string | null
+  chatNotes: Record<string, Note[]>
   setSelectedChat: (id: string | null) => void
   setFilter: (f: Filter) => void
   setSearchQuery: (q: string) => void
@@ -43,6 +44,8 @@ interface UIState {
   addAvailableTag: (tag: string) => void
   removeAvailableTag: (tag: string) => void
   setTagFilter: (tag: string | null) => void
+  addNote: (chatId: string, note: Note) => void
+  deleteNote: (chatId: string, noteId: string) => void
 }
 
 export const useStore = create<UIState>()(
@@ -60,6 +63,7 @@ export const useStore = create<UIState>()(
       chatTags: {},
       availableTags: DEFAULT_TAGS,
       tagFilter: null,
+      chatNotes: {},
       setSelectedChat: (id) => set({ selectedChatId: id }),
       setFilter: (filter) => set({ filter }),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
@@ -87,6 +91,12 @@ export const useStore = create<UIState>()(
         availableTags: s.availableTags.filter((t) => t !== tag),
       })),
       setTagFilter: (tagFilter) => set({ tagFilter }),
+      addNote: (chatId, note) => set((s) => ({
+        chatNotes: { ...s.chatNotes, [chatId]: [...(s.chatNotes[chatId] ?? []), note] },
+      })),
+      deleteNote: (chatId, noteId) => set((s) => ({
+        chatNotes: { ...s.chatNotes, [chatId]: (s.chatNotes[chatId] ?? []).filter((n) => n.id !== noteId) },
+      })),
     }),
     {
       name: 'kratkoai-ui',
@@ -100,6 +110,7 @@ export const useStore = create<UIState>()(
         cannedResponses: s.cannedResponses,
         chatTags: s.chatTags,
         availableTags: s.availableTags,
+        chatNotes: s.chatNotes,
       }),
     }
   )

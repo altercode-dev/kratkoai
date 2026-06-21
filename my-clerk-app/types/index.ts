@@ -5,6 +5,13 @@ export interface CannedResponse {
   label: string
   text: string
 }
+
+export interface Note {
+  id: string
+  text: string
+  author: string
+  createdAt: number
+}
 export type ChatPriority = 'P1' | 'P2' | 'P3'
 
 export interface ChatMessage {

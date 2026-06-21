@@ -1,7 +1,7 @@
 # KratkoAI — Frontend Roadmap
 
 > **Для новой сессии:** прочитай этот файл + `docs/PHASE1_FIXES.md` + `docs/PHASE2_NEXTJS.md`  
-> Рабочий файл сейчас: `kratkoai-bot/public/index.html` (2913 строк, vanilla HTML/JS)
+> **Активная директория:** `my-clerk-app/` (Next.js 16 дашборд)
 
 ---
 
@@ -9,95 +9,94 @@
 
 | Компонент | Путь | Статус |
 |---|---|---|
-| Статический фронтенд | `kratkoai-bot/public/index.html` + `api.js` | ✅ Задеплоен на Cloudflare Worker |
-| Конфиг | `kratkoai-bot/public/config.js` | ✅ Clerk key вынесен сюда |
+| Статический фронтенд | `kratkoai-bot/public/index.html` | ✅ Задеплоен на Cloudflare Worker |
 | Бэкенд | `kratkoai-bot/src/index.ts` | ✅ Работает (altercode-dev) |
-| Next.js (будущее) | `my-clerk-app/` | 🔄 Планируется, пока пустой |
+| Next.js дашборд | `my-clerk-app/` | ✅ Задеплоен на Vercel |
 
 **Worker URL:** `kratkoai-bot.vladobot20006.workers.dev`  
+**Vercel URL:** `https://my-clerk-app-one.vercel.app`  
 **Репо:** `https://github.com/altercode-dev/kratkoai`  
-**Ветка:** `feature/dashboard-frontend` → PR создаётся в main
+**Ветка:** `feature/dashboard-frontend` → PR в main  
+**Vercel проект:** `sherkimsans-projects/my-clerk-app`
 
 ---
 
 ## Что уже сделано
 
-- [x] Статический фронтенд скопирован в `kratkoai-bot/public/`
-- [x] `wrangler.jsonc` настроен: assets binding включён
-- [x] Hardcoded Worker URL → `window.location.origin`
-- [x] Hardcoded Clerk key → `config.js` (`window.KRATKOAI_CONFIG`)
-- [x] Дублирующая папка `frontend/` удалена
-- [x] PR #2 смерджен в main
-- [x] PR #3 открыт (последние фиксы)
+### Фаза 1 — Фиксы `kratkoai-bot/public/index.html` ✅ ПОЛНОСТЬЮ ГОТОВО
+
+- [x] F1 — Настройки: localStorage persistence (`Settings` object)
+- [x] F2 — Убраны мёртвые UI элементы
+- [x] F3 — Исправлен контраст `--text3`
+- [x] F4 — Confirmation перед отправкой
+- [x] F5 — Auto-scroll к последнему сообщению
+- [x] F6 — Toast: очередь + иконки + close
+- [x] F7 — Skeleton loading (shimmer)
+- [x] F8 — Loading spinner при отправке
+- [x] F9 — Стандартизированы кнопки (btn-danger и др.)
+- [x] F10 — ARIA + keyboard navigation
+- [x] F11 — Адаптивность (@media breakpoints, mobile back btn)
+
+### Фаза 2 — Next.js 16 дашборд (`my-clerk-app/`) ✅ ЗАДЕПЛОЕН
+
+- [x] Инициализация: Next.js 16.2.9 + React 19 + Tailwind v4 + shadcn/ui
+- [x] `proxy.ts` (Next.js 16 замена middleware) + Clerk v7 auth
+- [x] KratkoAI тема в `globals.css` (цвета из index.html)
+- [x] `types/index.ts`, `lib/api.ts`, `lib/utils.ts`, `stores/ui.ts`
+- [x] TanStack Query v5 хуки: `use-chats.ts`, `use-stats.ts`
+- [x] Zustand v5 UI store с persistence
+- [x] Компоненты: `Nav`, `ChatList`, `ChatItem`, `ConversationView`, `StatsSidebar`
+- [x] Страницы: `/dashboard`, `/dashboard/analytics`, `/dashboard/knowledge`
+- [x] Settings с sidebar layout: General, AI, Integrations, Team
+- [x] Auth страницы: `/sign-in`, `/sign-up` (Clerk hosted UI)
+- [x] Деплой на Vercel (`https://my-clerk-app-one.vercel.app`)
+- [x] Env vars на Vercel: все 5 переменных (новые Clerk ключи)
 
 ---
 
-## Фаза 1 — Критические фиксы в `index.html` (сейчас, 1-2 недели)
+## Фаза 2 — Что ещё осталось
 
-Детали: [`docs/PHASE1_FIXES.md`](docs/PHASE1_FIXES.md)
-
-### P0 — Критично (делать первыми)
-
-| # | Задача | Статус | Сложность |
-|---|---|---|---|
-| F3 | Исправить контраст `--text3` | ✅ DONE | — |
-| F2 | Убрать мёртвые UI элементы | ✅ DONE | — |
-| F5 | Auto-scroll к последнему сообщению | ✅ DONE | — |
-| F4 | Confirmation перед отправкой | ✅ DONE | — |
-| F6 | Toast: очередь + иконки + close | ✅ DONE | — |
-| F1 | Настройки: localStorage + backend sync | ✅ DONE | — |
-
-### P1 — Важно, следующий шаг
-
-| # | Задача | Статус | Сложность |
-|---|---|---|---|
-| F7 | Skeleton loading (shimmer) | ✅ DONE | — |
-| F8 | Loading spinner при отправке | ✅ DONE | — |
-| F9 | Стандартизировать кнопки (5→3 стиля) | ✅ DONE | — |
-| F10 | ARIA + keyboard navigation | ✅ DONE | — |
-| F11 | Адаптивность (@media breakpoints) | ✅ DONE | — |
-
----
-
-## Фаза 2 — Миграция на Next.js 15 (2-6 недель после Фазы 1)
-
-Детали: [`docs/PHASE2_NEXTJS.md`](docs/PHASE2_NEXTJS.md)
-
-**Стек:** Next.js 15 + React 19 + Tailwind v4 + shadcn/ui + TanStack Query + Zustand + Clerk v6  
-**Деплой:** Vercel (не Cloudflare Worker)  
-**Директория:** `my-clerk-app/`
-
-| Задача | Статус | Оценка |
+| Задача | Статус | Приоритет |
 |---|---|---|
-| Инициализация проекта + shadcn/ui | ⬜ TODO | 1 день |
-| Layout + auth (Clerk v6) | ⬜ TODO | 1-2 дня |
-| Chat list + TanStack Query | ⬜ TODO | 2-3 дня |
-| Conversation view + AI panel | ⬜ TODO | 2-3 дня |
-| Settings (рабочие, с Zustand) | ⬜ TODO | 2-3 дня |
-| Analytics page | ⬜ TODO | 1-2 дня |
-| Knowledge base page | ⬜ TODO | 1 день |
-| Command palette (Ctrl+K) | ⬜ TODO | 1 день |
-| Адаптивность + ARIA | ⬜ TODO | 2-3 дня |
-| Деплой на Vercel | ⬜ TODO | 1 день |
+| Проверить логин/регистрацию на Vercel URL | ⬜ TODO | P0 — сделать первым |
+| `/__clerk/:path*` в matcher proxy.ts | ⬜ TODO | P0 — нужно для Clerk |
+| AIPanel компонент (AI suggestion drawer) | ⬜ TODO | P1 |
+| Analytics page с реальными данными | ⬜ TODO | P1 |
+| Knowledge base page (просмотр/редактирование) | ⬜ TODO | P1 |
+| Command palette (Ctrl+K) | ⬜ TODO | P2 |
+| Real-time polling (auto-refresh очереди) | ⬜ TODO | P1 |
 
 ---
 
-## Фаза 3+ — Масштабирование (месяц 2-3, ждём backend)
+## Важные технические детали
 
-Зависит от backend dev (altercode-dev):
-- WebSocket через Durable Objects → заменить polling
-- RAG pipeline (Vectorize + Workers AI)
-- Multi-model AI с fallback chain
-- CSAT collection, SLA tracking
+### Next.js 16 отличия от 15
+- `middleware.ts` → `proxy.ts` (файл и функция переименованы)
+- `export function proxy()` вместо `export function middleware()`
+- `--no-turbopack` не существует → используй `--webpack`
+- Turbopack включается явно через `--turbopack`
 
-Frontend задачи в Фазе 3:
-- Real-time presence (кто смотрит тикет)
-- Canned responses (шаблоны)
-- Internal notes
-- Tags / labeling
-- Kanban view
-- Dark/Light toggle
-- i18n (RU, EN, TR)
+### Clerk v7 отличия
+- `afterSignOutUrl` → на `ClerkProvider`, не на `UserButton`
+- `clerkMiddleware` всё ещё из `@clerk/nextjs/server` (не изменился)
+- Clerk ключи принадлежат аккаунту `sherkim16@gmail.com`
+
+### Vercel деплой
+- CLI команда: `vercel --prod --token <token> --yes`
+- Env vars: `vercel env add KEY production --token <token> --yes`
+- Проект не слинкован с GitHub — деплой вручную через CLI
+
+### Важные proxy.ts matcher
+Нужно добавить `'/__clerk/:path*'` в matcher:
+```ts
+export const config = {
+  matcher: [
+    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico)).*)',
+    '/(api|trpc)(.*)',
+    '/__clerk/:path*',   // ← нужно добавить
+  ],
+}
+```
 
 ---
 
@@ -108,4 +107,22 @@ Frontend задачи в Фазе 3:
 - **Всегда** `git add <конкретные файлы>` — не `git add .`
 - **gh CLI:** `"C:\Program Files\GitHub CLI\gh.exe"` (через PowerShell)
 - **VPN (Hide.ME)** блокирует GitHub — при таймауте пробовать несколько раз
-- **Next.js dev:** `next dev --webpack` (Turbopack не работает на Windows)
+- **Next.js dev:** `next dev --webpack` (нет `--no-turbopack` в Next.js 16)
+- **Vercel token** был показан в чате — нужно удалить и создать новый после завершения
+
+---
+
+## Фаза 3+ — Масштабирование (месяц 2-3, ждём backend)
+
+Зависит от altercode-dev:
+- WebSocket через Durable Objects → заменить polling
+- RAG pipeline (Vectorize + Workers AI)
+- Multi-model AI с fallback chain
+- CSAT collection, SLA tracking
+
+Frontend задачи Фазы 3:
+- Real-time presence (кто смотрит тикет)
+- Canned responses (шаблоны)
+- Internal notes, Tags / labeling
+- Kanban view, Dark/Light toggle
+- i18n (RU, EN, TR)

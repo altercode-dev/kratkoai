@@ -28,14 +28,21 @@
     "insertTemplate": "Şablon ekle",
     "sendReply": "Yanıt gönder",
     "deleteNote": "Notu sil",
-    "backToList": "Listeye dön"
+    "backToList": "Listeye dön",
+    "replySent": "Yanıt gönderildi",
+    "replyFailed": "Yanıt gönderilemedi",
+    "resolved": "Sohbet çözüldü",
+    "escalated": "Sohbet iletildi",
+    "actionFailed": "İşlem başarısız"
   },
   "notes": {
     "tab": "Notlar",
     "empty": "Henüz not yok",
     "emptyHint": "Notlar yalnızca ekibiniz tarafından görülebilir",
     "placeholder": "Not ekle… (Enter — kaydet, Shift+Enter — yeni satır)",
-    "teamOnly": "Yalnızca ekibiniz görebilir · Kaydetmek için Enter"
+    "teamOnly": "Yalnızca ekibiniz görebilir · Kaydetmek için Enter",
+    "added": "Not eklendi",
+    "deleted": "Not silindi"
   },
   "kanban": {
     "title": "Kanban",

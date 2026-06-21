@@ -28,14 +28,21 @@
     "insertTemplate": "Insert template",
     "sendReply": "Send reply",
     "deleteNote": "Delete note",
-    "backToList": "Back to chat list"
+    "backToList": "Back to chat list",
+    "replySent": "Reply sent",
+    "replyFailed": "Failed to send reply",
+    "resolved": "Chat resolved",
+    "escalated": "Chat escalated",
+    "actionFailed": "Action failed"
   },
   "notes": {
     "tab": "Notes",
     "empty": "No internal notes yet",
     "emptyHint": "Notes are only visible to your team",
     "placeholder": "Add internal note… (Enter to save, Shift+Enter for new line)",
-    "teamOnly": "Only visible to your team · Enter to save"
+    "teamOnly": "Only visible to your team · Enter to save",
+    "added": "Note added",
+    "deleted": "Note deleted"
   },
   "kanban": {
     "title": "Kanban",

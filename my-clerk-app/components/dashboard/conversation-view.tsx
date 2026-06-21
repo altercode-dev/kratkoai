@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
+import { useToastStore } from '@/stores/toast'
 import type { Chat } from '@/types'
 import { formatTime, priorityColor, tagColor } from '@/lib/utils'
 
@@ -32,6 +33,7 @@ export function ConversationView({ chat, onBack }: Props) {
   const updateStatus = useUpdateStatus()
   const { user } = useUser()
   const { cannedResponses, chatTags, availableTags, addTag, removeTag, chatNotes, addNote, deleteNote } = useStore()
+  const push = useToastStore((s) => s.push)
   const tags = chat ? (chatTags[chat.id] ?? []) : []
   const notes = chat ? (chatNotes[chat.id] ?? []) : []
   const unaddedTags = availableTags.filter((t) => !tags.includes(t))
@@ -117,7 +119,12 @@ export function ConversationView({ chat, onBack }: Props) {
     const text = draft.trim()
     if (!text || !chat) return
     setDraft('')
-    await sendReply.mutateAsync({ chatId: chat.chatId, text })
+    try {
+      await sendReply.mutateAsync({ chatId: chat.chatId, text })
+      push(t('replySent'), 'success')
+    } catch {
+      push(t('replyFailed'), 'error')
+    }
   }
 
   const hasAiSuggestion = chat.messages.some((m) => m.aiSuggestion)
@@ -161,7 +168,13 @@ export function ConversationView({ chat, onBack }: Props) {
 
             {chat.status !== 'resolved' && (
               <button
-                onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'resolved' })}
+                onClick={() => updateStatus.mutate(
+                  { chatId: chat.id, status: 'resolved' },
+                  {
+                    onSuccess: () => push(t('resolved'), 'success'),
+                    onError: () => push(t('actionFailed'), 'error'),
+                  }
+                )}
                 className="font-mono text-[10px] px-3 py-1.5 rounded-md bg-[#00c48c]/10 text-[#00c48c] border border-[#00c48c]/30 hover:bg-[#00c48c]/20 transition-colors"
               >
                 {t('resolve')}
@@ -169,7 +182,13 @@ export function ConversationView({ chat, onBack }: Props) {
             )}
             {chat.status !== 'escalated' && (
               <button
-                onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'escalated' })}
+                onClick={() => updateStatus.mutate(
+                  { chatId: chat.id, status: 'escalated' },
+                  {
+                    onSuccess: () => push(t('escalated'), 'info'),
+                    onError: () => push(t('actionFailed'), 'error'),
+                  }
+                )}
                 className="font-mono text-[10px] px-3 py-1.5 rounded-md bg-[#ff4d6a]/10 text-[#ff4d6a] border border-[#ff4d6a]/30 hover:bg-[#ff4d6a]/20 transition-colors"
               >
                 {t('escalate')}
@@ -391,7 +410,7 @@ export function ConversationView({ chat, onBack }: Props) {
                     <span className="font-mono text-[9px] text-[var(--kr-text-3)]">{formatTime(note.createdAt)}</span>
                   </div>
                   <button
-                    onClick={() => deleteNote(chat.id, note.id)}
+                    onClick={() => { deleteNote(chat.id, note.id); push(tn('deleted'), 'info') }}
                     aria-label={t('deleteNote')}
                     className="font-mono text-[10px] text-[var(--kr-text-3)] hover:text-[#ff4d6a] transition-colors"
                   >
@@ -419,6 +438,7 @@ export function ConversationView({ chat, onBack }: Props) {
                       createdAt: Date.now(),
                     })
                     setNoteDraft('')
+                    push(tn('added'), 'success')
                   }
                 }}
                 placeholder={tn('placeholder')}
@@ -435,6 +455,7 @@ export function ConversationView({ chat, onBack }: Props) {
                     createdAt: Date.now(),
                   })
                   setNoteDraft('')
+                  push(tn('added'), 'success')
                 }}
                 disabled={!noteDraft.trim()}
                 className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-[#f5c542] text-[#0a0c10] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f5c542]/90 transition-colors"

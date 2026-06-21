@@ -5,6 +5,7 @@ import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from '@/components/theme-provider'
 import { LocaleProvider } from '@/components/locale-provider'
+import { ToastContainer } from '@/components/ui/toast'
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <html lang="en" className={cn("h-full", "font-sans", geist.variable)} suppressHydrationWarning>
         <body className="h-full">
           <ThemeProvider><LocaleProvider>{children}</LocaleProvider></ThemeProvider>
+          <ToastContainer />
         </body>
       </html>
     </ClerkProvider>

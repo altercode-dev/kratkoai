@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function ChatList({ selectedId, onSelect }: Props) {
-  const { filter, setFilter, searchQuery, setSearchQuery } = useStore()
+  const { filter, setFilter, searchQuery, setSearchQuery, compactCards } = useStore()
   const { data: chats, isLoading, error } = useChats(filter)
   useStreamPoll()
 
@@ -89,6 +89,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
             key={chat.id}
             chat={chat}
             selected={chat.id === selectedId}
+            compact={compactCards}
             onSelect={() => onSelect(chat)}
           />
         ))}

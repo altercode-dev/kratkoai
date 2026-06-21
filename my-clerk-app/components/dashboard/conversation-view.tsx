@@ -15,6 +15,7 @@ export function ConversationView({ chat, onBack }: Props) {
   const [draft, setDraft] = useState('')
   const [aiOpen, setAiOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const replyRef = useRef<HTMLTextAreaElement>(null)
   const sendReply = useSendReply()
   const updateStatus = useUpdateStatus()
 
@@ -24,10 +25,48 @@ export function ConversationView({ chat, onBack }: Props) {
     setAiOpen(false)
   }, [chat?.id])
 
+  // Keyboard shortcuts
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const active = document.activeElement
+      const inInput = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
+      if (inInput) return
+
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault()
+        replyRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      if (aiOpen) { setAiOpen(false); return }
+      if (chat) onBack()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [aiOpen, chat, onBack])
+
   if (!chat) {
     return (
-      <div className="flex-1 flex items-center justify-center h-full">
-        <p className="font-mono text-xs text-[#6b7a90]">Select a chat to view conversation</p>
+      <div className="flex-1 flex flex-col items-center justify-center h-full gap-4 select-none">
+        <div className="w-12 h-12 rounded-full bg-[#1f2533] flex items-center justify-center">
+          <svg className="w-5 h-5 text-[#6b7a90]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+        </div>
+        <div className="text-center">
+          <p className="font-mono text-xs text-[#6b7a90]">Select a chat to start</p>
+          <p className="font-mono text-[10px] text-[#6b7a90]/60 mt-1">
+            Press{' '}
+            <kbd className="border border-[#1f2533] rounded px-1 text-[9px]">⌘K</kbd>
+            {' '}to search
+          </p>
+        </div>
       </div>
     )
   }
@@ -63,7 +102,6 @@ export function ConversationView({ chat, onBack }: Props) {
         </div>
 
         <div className="flex gap-2">
-          {/* AI toggle */}
           <button
             onClick={() => setAiOpen((v) => !v)}
             aria-label="Toggle AI panel"
@@ -125,6 +163,7 @@ export function ConversationView({ chat, onBack }: Props) {
       <div className="shrink-0 p-4 border-t border-[#1f2533] bg-[#111318]">
         <div className="flex gap-2 items-end">
           <textarea
+            ref={replyRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -149,6 +188,11 @@ export function ConversationView({ chat, onBack }: Props) {
             </svg>
           </button>
         </div>
+        <p className="font-mono text-[9px] text-[#6b7a90] mt-1.5 pl-1">
+          <kbd className="border border-[#1f2533] rounded px-1">R</kbd> to focus ·{' '}
+          <kbd className="border border-[#1f2533] rounded px-1">Enter</kbd> to send ·{' '}
+          <kbd className="border border-[#1f2533] rounded px-1">ESC</kbd> to go back
+        </p>
       </div>
 
       {/* AI Panel drawer */}

@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@clerk/nextjs'
 import { createApi } from '@/lib/api'
+import { useStore } from '@/stores/ui'
 import type { ChatStatus } from '@/types'
 
 function useApi() {
@@ -12,10 +13,11 @@ function useApi() {
 
 export function useChats(filter: 'all' | ChatStatus = 'all') {
   const api = useApi()
+  const autoRefresh = useStore((s) => s.autoRefresh)
   return useQuery({
     queryKey: ['chats', filter],
     queryFn: () => api.getChats(filter !== 'all' ? { status: filter } : undefined),
-    refetchInterval: 30_000,
+    refetchInterval: autoRefresh ? 30_000 : false,
     staleTime: 10_000,
   })
 }

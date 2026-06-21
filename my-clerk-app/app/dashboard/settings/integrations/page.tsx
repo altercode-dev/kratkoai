@@ -1,48 +1,121 @@
 'use client'
 
 import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@clerk/nextjs'
+import { createApi } from '@/lib/api'
 
 export default function IntegrationsPage() {
+  const { getToken } = useAuth()
+  const qc = useQueryClient()
+  const api = createApi(getToken)
   const [token, setToken] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
 
-  async function handleConnect(e: React.FormEvent) {
-    e.preventDefault()
-    if (!token.trim()) return
-    setSaving(true)
-    await new Promise((r) => setTimeout(r, 800))
-    setSaving(false)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 3000)
-  }
+  const { data: botStatus, isLoading } = useQuery({
+    queryKey: ['bot-status'],
+    queryFn: () => api.getBotStatus(),
+    retry: false,
+  })
+
+  const connect = useMutation({
+    mutationFn: (t: string) => api.connectBot(t),
+    onSuccess: () => {
+      setToken('')
+      qc.invalidateQueries({ queryKey: ['bot-status'] })
+    },
+  })
+
+  const disconnect = useMutation({
+    mutationFn: () => api.disconnectBot(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['bot-status'] }),
+  })
+
+  const connected = botStatus?.connected ?? false
 
   return (
     <div className="p-8">
       <h1 className="font-mono text-sm font-bold text-[#e8eaf2] mb-6 uppercase tracking-widest">Integrations</h1>
-      <div className="max-w-xl">
-        <div className="bg-[#111318] border border-[#1f2533] rounded-xl p-5">
-          <h2 className="font-mono text-xs font-bold text-[#e8eaf2] mb-1">Telegram Bot</h2>
-          <p className="font-mono text-[11px] text-[#6b7a90] mb-4">
-            Connect your Telegram bot token to enable AI support.
-          </p>
-          <form onSubmit={handleConnect} className="space-y-3">
-            <input
-              type="text"
-              placeholder="Bot token (e.g. 123456:ABC-DEF...)"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              className="w-full bg-[#0a0c10] border border-[#1f2533] rounded-lg px-4 py-2.5 font-mono text-xs text-[#e8eaf2] placeholder-[#6b7a90] focus:outline-none focus:border-[#00e5ff]/40"
-            />
-            <button
-              type="submit"
-              disabled={saving || !token.trim()}
-              className="font-mono text-[10px] uppercase tracking-wider px-4 py-2 rounded-lg bg-[#00e5ff]/10 text-[#00e5ff] border border-[#00e5ff]/30 hover:bg-[#00e5ff]/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+      <div className="max-w-xl space-y-4">
+
+        <div className="bg-[#111318] border border-[#1f2533] rounded-xl p-5 space-y-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="font-mono text-xs font-bold text-[#e8eaf2]">Telegram Bot</h2>
+              <p className="font-mono text-[11px] text-[#6b7a90] mt-0.5">
+                Connect your Telegram bot to receive and reply to support chats.
+              </p>
+            </div>
+            {isLoading ? (
+              <span className="font-mono text-[10px] text-[#6b7a90] shrink-0">Checking…</span>
+            ) : (
+              <span className={`font-mono text-[10px] font-bold shrink-0 px-2 py-1 rounded-md ${
+                connected
+                  ? 'text-[#00c48c] bg-[#00c48c]/10 border border-[#00c48c]/30'
+                  : 'text-[#6b7a90] bg-[#1f2533]/50 border border-[#1f2533]'
+              }`}>
+                {connected ? '● Connected' : '○ Disconnected'}
+              </span>
+            )}
+          </div>
+
+          {connected && botStatus ? (
+            <div className="space-y-3">
+              {botStatus.username && (
+                <div className="bg-[#0a0c10] border border-[#1f2533] rounded-lg px-4 py-3">
+                  <p className="font-mono text-[10px] text-[#6b7a90] mb-1">Bot username</p>
+                  <p className="font-mono text-xs text-[#e8eaf2]">@{botStatus.username}</p>
+                  {botStatus.connectedAt && (
+                    <p className="font-mono text-[9px] text-[#6b7a90] mt-1">
+                      Connected {new Date(botStatus.connectedAt).toLocaleString()}
+                    </p>
+                  )}
+                </div>
+              )}
+              <button
+                onClick={() => disconnect.mutate()}
+                disabled={disconnect.isPending}
+                className="font-mono text-[10px] uppercase tracking-wider px-4 py-2 rounded-lg bg-[#ff4d6a]/10 text-[#ff4d6a] border border-[#ff4d6a]/30 hover:bg-[#ff4d6a]/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                {disconnect.isPending ? 'Disconnecting…' : 'Disconnect Bot'}
+              </button>
+              {disconnect.isError && (
+                <p className="font-mono text-[10px] text-[#ff4d6a]">Failed to disconnect — try again</p>
+              )}
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => { e.preventDefault(); if (token.trim()) connect.mutate(token.trim()) }}
+              className="space-y-3"
             >
-              {saving ? 'Connecting…' : saved ? 'Connected ✓' : 'Connect Bot'}
-            </button>
-          </form>
+              <input
+                type="text"
+                placeholder="Bot token (e.g. 123456:ABC-DEF…)"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                className="w-full bg-[#0a0c10] border border-[#1f2533] rounded-lg px-4 py-2.5 font-mono text-xs text-[#e8eaf2] placeholder-[#6b7a90] focus:outline-none focus:border-[#00e5ff]/40"
+              />
+              <button
+                type="submit"
+                disabled={connect.isPending || !token.trim()}
+                className="font-mono text-[10px] uppercase tracking-wider px-4 py-2 rounded-lg bg-[#00e5ff]/10 text-[#00e5ff] border border-[#00e5ff]/30 hover:bg-[#00e5ff]/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                {connect.isPending ? 'Connecting…' : 'Connect Bot'}
+              </button>
+              {connect.isError && (
+                <p className="font-mono text-[10px] text-[#ff4d6a]">Failed to connect — check your token and try again</p>
+              )}
+            </form>
+          )}
         </div>
+
+        {!connected && !isLoading && (
+          <div className="bg-[#111318] border border-[#1f2533] rounded-xl p-4">
+            <p className="font-mono text-[10px] text-[#6b7a90] leading-relaxed">
+              <span className="text-[#e8eaf2]">How to get a token:</span> Open Telegram → search for{' '}
+              <span className="text-[#00e5ff]">@BotFather</span> → send /newbot → follow the prompts → paste the token above.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   )

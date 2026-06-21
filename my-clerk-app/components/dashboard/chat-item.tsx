@@ -14,10 +14,11 @@ const STATUS_DOT: Record<string, string> = {
 interface Props {
   chat: Chat
   selected: boolean
+  compact?: boolean
   onSelect: () => void
 }
 
-export function ChatItem({ chat, selected, onSelect }: Props) {
+export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
   const lastMsg = chat.messages.at(-1)
   const sla = formatSLA(chat.slaMinutes, chat.createdAt)
   const slaOverdue = sla === 'Overdue'
@@ -29,7 +30,8 @@ export function ChatItem({ chat, selected, onSelect }: Props) {
       tabIndex={0}
       onClick={onSelect}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect()}
-      className={`flex flex-col gap-1 px-4 py-3 cursor-pointer border-b border-[#1f2533] transition-colors outline-none
+      className={`flex flex-col gap-1 px-4 cursor-pointer border-b border-[#1f2533] transition-colors outline-none
+        ${compact ? 'py-2' : 'py-3'}
         ${selected ? 'bg-[#00e5ff]/5 border-l-2 border-l-[#00e5ff]' : 'hover:bg-[#181c24]'}
         focus-visible:ring-1 focus-visible:ring-[#00e5ff]`}
     >
@@ -43,30 +45,32 @@ export function ChatItem({ chat, selected, onSelect }: Props) {
             {chat.senderName}
           </span>
         </div>
-        <span className={`font-mono text-[9px] font-bold shrink-0 ${priorityColor(chat.priority)}`}>
-          {chat.priority}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className={`font-mono text-[9px] ${slaOverdue ? 'text-[#ff4d6a]' : 'text-[#6b7a90]'}`}>
+            {sla}
+          </span>
+          <span className={`font-mono text-[9px] font-bold ${priorityColor(chat.priority)}`}>
+            {chat.priority}
+          </span>
+        </div>
       </div>
 
-      {lastMsg && (
+      {!compact && lastMsg && (
         <p className="font-mono text-[11px] text-[#8892a4] truncate pl-4">
           {lastMsg.text}
         </p>
       )}
 
-      <div className="flex items-center justify-between pl-4">
-        <span className="font-mono text-[10px] text-[#6b7a90] uppercase tracking-wide">
-          {chat.category}
-        </span>
-        <div className="flex items-center gap-2">
-          <span className={`font-mono text-[9px] ${slaOverdue ? 'text-[#ff4d6a]' : 'text-[#6b7a90]'}`}>
-            {sla}
+      {!compact && (
+        <div className="flex items-center justify-between pl-4">
+          <span className="font-mono text-[10px] text-[#6b7a90] uppercase tracking-wide">
+            {chat.category}
           </span>
           <span className="font-mono text-[9px] text-[#6b7a90]">
             {formatTime(chat.updatedAt)}
           </span>
         </div>
-      </div>
+      )}
     </div>
   )
 }

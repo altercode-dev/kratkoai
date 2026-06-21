@@ -7,12 +7,14 @@ import type { ChatStatus, CannedResponse } from '@/types'
 type Filter = 'all' | ChatStatus
 
 const DEFAULT_CANNED: CannedResponse[] = [
-  { id: '1', label: 'Greeting',     text: 'Hello! Thank you for reaching out. How can I help you today?' },
-  { id: '2', label: 'On it',        text: 'I understand your concern and I\'m looking into this for you right now.' },
-  { id: '3', label: 'Please wait',  text: 'Thank you for your patience. I\'ll get back to you shortly.' },
-  { id: '4', label: 'Resolved',     text: 'I\'m glad we could resolve this for you! Is there anything else I can help with?' },
-  { id: '5', label: 'Escalating',   text: 'I\'m escalating this to our specialist team who will contact you soon.' },
+  { id: '1', label: 'Greeting',    text: 'Hello! Thank you for reaching out. How can I help you today?' },
+  { id: '2', label: 'On it',       text: "I understand your concern and I'm looking into this for you right now." },
+  { id: '3', label: 'Please wait', text: "Thank you for your patience. I'll get back to you shortly." },
+  { id: '4', label: 'Resolved',    text: "I'm glad we could resolve this for you! Is there anything else I can help with?" },
+  { id: '5', label: 'Escalating',  text: "I'm escalating this to our specialist team who will contact you soon." },
 ]
+
+const DEFAULT_TAGS = ['bug', 'billing', 'urgent', 'follow-up', 'vip', 'refund', 'technical', 'feature']
 
 interface UIState {
   selectedChatId: string | null
@@ -24,6 +26,9 @@ interface UIState {
   commandPaletteOpen: boolean
   hasUnread: boolean
   cannedResponses: CannedResponse[]
+  chatTags: Record<string, string[]>
+  availableTags: string[]
+  tagFilter: string | null
   setSelectedChat: (id: string | null) => void
   setFilter: (f: Filter) => void
   setSearchQuery: (q: string) => void
@@ -33,6 +38,11 @@ interface UIState {
   setCommandPaletteOpen: (open: boolean) => void
   setHasUnread: (v: boolean) => void
   setCannedResponses: (responses: CannedResponse[]) => void
+  addTag: (chatId: string, tag: string) => void
+  removeTag: (chatId: string, tag: string) => void
+  addAvailableTag: (tag: string) => void
+  removeAvailableTag: (tag: string) => void
+  setTagFilter: (tag: string | null) => void
 }
 
 export const useStore = create<UIState>()(
@@ -47,6 +57,9 @@ export const useStore = create<UIState>()(
       commandPaletteOpen: false,
       hasUnread: false,
       cannedResponses: DEFAULT_CANNED,
+      chatTags: {},
+      availableTags: DEFAULT_TAGS,
+      tagFilter: null,
       setSelectedChat: (id) => set({ selectedChatId: id }),
       setFilter: (filter) => set({ filter }),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
@@ -56,6 +69,24 @@ export const useStore = create<UIState>()(
       setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
       setHasUnread: (v) => set({ hasUnread: v }),
       setCannedResponses: (cannedResponses) => set({ cannedResponses }),
+      addTag: (chatId, tag) => set((s) => {
+        const current = s.chatTags[chatId] ?? []
+        if (current.includes(tag)) return s
+        const availableTags = s.availableTags.includes(tag)
+          ? s.availableTags
+          : [...s.availableTags, tag]
+        return { chatTags: { ...s.chatTags, [chatId]: [...current, tag] }, availableTags }
+      }),
+      removeTag: (chatId, tag) => set((s) => ({
+        chatTags: { ...s.chatTags, [chatId]: (s.chatTags[chatId] ?? []).filter((t) => t !== tag) },
+      })),
+      addAvailableTag: (tag) => set((s) =>
+        s.availableTags.includes(tag) ? s : { availableTags: [...s.availableTags, tag] }
+      ),
+      removeAvailableTag: (tag) => set((s) => ({
+        availableTags: s.availableTags.filter((t) => t !== tag),
+      })),
+      setTagFilter: (tagFilter) => set({ tagFilter }),
     }),
     {
       name: 'kratkoai-ui',
@@ -67,6 +98,8 @@ export const useStore = create<UIState>()(
         autoRefresh: s.autoRefresh,
         compactCards: s.compactCards,
         cannedResponses: s.cannedResponses,
+        chatTags: s.chatTags,
+        availableTags: s.availableTags,
       }),
     }
   )

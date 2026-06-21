@@ -30,3 +30,16 @@ export function priorityColor(priority: string): string {
   if (priority === 'P2') return 'text-yellow-400'
   return 'text-[#6b7a90]'
 }
+
+const TAG_PALETTES = [
+  'text-[#00e5ff] bg-[#00e5ff]/10 border-[#00e5ff]/30',
+  'text-[#7b5ea7] bg-[#7b5ea7]/10 border-[#7b5ea7]/30',
+  'text-[#00c48c] bg-[#00c48c]/10 border-[#00c48c]/30',
+  'text-[#f5c542] bg-[#f5c542]/10 border-[#f5c542]/30',
+  'text-[#ff8c42] bg-[#ff8c42]/10 border-[#ff8c42]/30',
+]
+
+export function tagColor(tag: string): string {
+  const hash = tag.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
+  return TAG_PALETTES[hash % TAG_PALETTES.length]
+}

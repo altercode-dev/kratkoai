@@ -1,7 +1,8 @@
 'use client'
 
+import { useStore } from '@/stores/ui'
 import type { Chat } from '@/types'
-import { formatTime, formatSLA, priorityColor } from '@/lib/utils'
+import { formatTime, formatSLA, priorityColor, tagColor } from '@/lib/utils'
 
 const STATUS_DOT: Record<string, string> = {
   new: 'bg-[#00e5ff]',
@@ -22,6 +23,7 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
   const lastMsg = chat.messages.at(-1)
   const sla = formatSLA(chat.slaMinutes, chat.createdAt)
   const slaOverdue = sla === 'Overdue'
+  const tags = useStore((s) => s.chatTags[chat.id] ?? [])
 
   return (
     <div
@@ -69,6 +71,19 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
           <span className="font-mono text-[9px] text-[var(--kr-text-3)]">
             {formatTime(chat.updatedAt)}
           </span>
+        </div>
+      )}
+
+      {tags.length > 0 && (
+        <div className="flex flex-wrap gap-1 pl-4 pt-0.5">
+          {tags.map((tag) => (
+            <span
+              key={tag}
+              className={`font-mono text-[9px] px-1.5 py-0.5 rounded border ${tagColor(tag)}`}
+            >
+              {tag}
+            </span>
+          ))}
         </div>
       )}
     </div>

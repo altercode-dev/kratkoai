@@ -4,6 +4,7 @@ import { useStore } from '@/stores/ui'
 import { useChats } from '@/hooks/use-chats'
 import { useStreamPoll } from '@/hooks/use-stream-poll'
 import { ChatItem } from './chat-item'
+import { tagColor } from '@/lib/utils'
 import type { Chat, ChatStatus } from '@/types'
 
 const STATUS_TABS: Array<{ label: string; value: 'all' | ChatStatus }> = [
@@ -19,23 +20,33 @@ interface Props {
 }
 
 export function ChatList({ selectedId, onSelect }: Props) {
-  const { filter, setFilter, searchQuery, setSearchQuery, compactCards } = useStore()
+  const { filter, setFilter, searchQuery, setSearchQuery, compactCards, availableTags, chatTags, tagFilter, setTagFilter } = useStore()
   const { data: chats, isLoading, error } = useChats(filter)
   useStreamPoll()
 
+  const usedTags = availableTags.filter((tag) =>
+    Object.values(chatTags).some((tags) => tags.includes(tag))
+  )
+
   const filtered = chats?.filter((c) => {
-    if (!searchQuery) return true
-    const q = searchQuery.toLowerCase()
-    return (
-      c.senderName.toLowerCase().includes(q) ||
-      c.category.toLowerCase().includes(q) ||
-      c.messages.at(-1)?.text.toLowerCase().includes(q)
-    )
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase()
+      const matchesSearch =
+        c.senderName.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q) ||
+        c.messages.at(-1)?.text.toLowerCase().includes(q)
+      if (!matchesSearch) return false
+    }
+    if (tagFilter) {
+      const tags = chatTags[c.id] ?? []
+      if (!tags.includes(tagFilter)) return false
+    }
+    return true
   })
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-3 border-b border-[var(--kr-border)]">
+      <div className="p-3 border-b border-[var(--kr-border)] space-y-2">
         <input
           type="text"
           placeholder="Search chats..."
@@ -43,6 +54,23 @@ export function ChatList({ selectedId, onSelect }: Props) {
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-md px-3 py-1.5 text-xs font-mono text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#00e5ff]/40"
         />
+        {usedTags.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {usedTags.map((tag) => (
+              <button
+                key={tag}
+                onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
+                className={`font-mono text-[9px] px-1.5 py-0.5 rounded border transition-colors ${
+                  tagFilter === tag
+                    ? tagColor(tag)
+                    : 'text-[var(--kr-text-3)] border-[var(--kr-border)] hover:border-[var(--kr-border-2)]'
+                }`}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex border-b border-[var(--kr-border)]" role="tablist" aria-label="Chat filter">

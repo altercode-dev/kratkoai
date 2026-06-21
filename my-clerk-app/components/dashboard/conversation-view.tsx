@@ -5,7 +5,7 @@ import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
 import type { Chat } from '@/types'
-import { formatTime, priorityColor } from '@/lib/utils'
+import { formatTime, priorityColor, tagColor } from '@/lib/utils'
 
 interface Props {
   chat: Chat | null
@@ -16,12 +16,17 @@ export function ConversationView({ chat, onBack }: Props) {
   const [draft, setDraft] = useState('')
   const [aiOpen, setAiOpen] = useState(false)
   const [templateOpen, setTemplateOpen] = useState(false)
+  const [tagPickerOpen, setTagPickerOpen] = useState(false)
+  const [newTagInput, setNewTagInput] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
   const replyRef = useRef<HTMLTextAreaElement>(null)
   const templateRef = useRef<HTMLDivElement>(null)
+  const tagPickerRef = useRef<HTMLDivElement>(null)
   const sendReply = useSendReply()
   const updateStatus = useUpdateStatus()
-  const { cannedResponses } = useStore()
+  const { cannedResponses, chatTags, availableTags, addTag, removeTag } = useStore()
+  const tags = chat ? (chatTags[chat.id] ?? []) : []
+  const unaddedTags = availableTags.filter((t) => !tags.includes(t))
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -40,6 +45,18 @@ export function ConversationView({ chat, onBack }: Props) {
     document.addEventListener('mousedown', onClickOutside)
     return () => document.removeEventListener('mousedown', onClickOutside)
   }, [templateOpen])
+
+  useEffect(() => {
+    if (!tagPickerOpen) return
+    function onClickOutside(e: MouseEvent) {
+      if (tagPickerRef.current && !tagPickerRef.current.contains(e.target as Node)) {
+        setTagPickerOpen(false)
+        setNewTagInput('')
+      }
+    }
+    document.addEventListener('mousedown', onClickOutside)
+    return () => document.removeEventListener('mousedown', onClickOutside)
+  }, [tagPickerOpen])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -99,55 +116,125 @@ export function ConversationView({ chat, onBack }: Props) {
   return (
     <div className="flex flex-col h-full relative" aria-label="Conversation">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--kr-border)] bg-[var(--kr-surface)] shrink-0">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onBack}
-            className="md:hidden font-mono text-xs text-[var(--kr-text-3)] hover:text-[var(--kr-text)] mr-1"
-            aria-label="Back to chat list"
-          >
-            ← Back
-          </button>
-          <div>
-            <span className="font-mono text-sm font-bold text-[var(--kr-text)]">{chat.senderName}</span>
-            <span className={`ml-3 font-mono text-[10px] font-bold ${priorityColor(chat.priority)}`}>
-              {chat.priority}
-            </span>
-            <span className="ml-2 font-mono text-[10px] text-[var(--kr-text-3)] uppercase">{chat.category}</span>
+      <div className="px-5 py-3 border-b border-[var(--kr-border)] bg-[var(--kr-surface)] shrink-0">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onBack}
+              className="md:hidden font-mono text-xs text-[var(--kr-text-3)] hover:text-[var(--kr-text)] mr-1"
+              aria-label="Back to chat list"
+            >
+              ← Back
+            </button>
+            <div>
+              <span className="font-mono text-sm font-bold text-[var(--kr-text)]">{chat.senderName}</span>
+              <span className={`ml-3 font-mono text-[10px] font-bold ${priorityColor(chat.priority)}`}>
+                {chat.priority}
+              </span>
+              <span className="ml-2 font-mono text-[10px] text-[var(--kr-text-3)] uppercase">{chat.category}</span>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => setAiOpen((v) => !v)}
+              aria-label="Toggle AI panel"
+              className={`font-mono text-[10px] px-3 py-1.5 rounded-md border transition-colors ${
+                aiOpen
+                  ? 'bg-[#7b5ea7]/20 text-[#7b5ea7] border-[#7b5ea7]/50'
+                  : hasAiSuggestion
+                    ? 'bg-[#7b5ea7]/10 text-[#7b5ea7] border-[#7b5ea7]/30 hover:bg-[#7b5ea7]/20'
+                    : 'bg-transparent text-[var(--kr-text-3)] border-[var(--kr-border)] hover:border-[#7b5ea7]/30 hover:text-[#7b5ea7]'
+              }`}
+            >
+              ✦ AI{hasAiSuggestion ? ' ·' : ''}
+            </button>
+
+            {chat.status !== 'resolved' && (
+              <button
+                onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'resolved' })}
+                className="font-mono text-[10px] px-3 py-1.5 rounded-md bg-[#00c48c]/10 text-[#00c48c] border border-[#00c48c]/30 hover:bg-[#00c48c]/20 transition-colors"
+              >
+                Resolve
+              </button>
+            )}
+            {chat.status !== 'escalated' && (
+              <button
+                onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'escalated' })}
+                className="font-mono text-[10px] px-3 py-1.5 rounded-md bg-[#ff4d6a]/10 text-[#ff4d6a] border border-[#ff4d6a]/30 hover:bg-[#ff4d6a]/20 transition-colors"
+              >
+                Escalate
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="flex gap-2">
-          <button
-            onClick={() => setAiOpen((v) => !v)}
-            aria-label="Toggle AI panel"
-            className={`font-mono text-[10px] px-3 py-1.5 rounded-md border transition-colors ${
-              aiOpen
-                ? 'bg-[#7b5ea7]/20 text-[#7b5ea7] border-[#7b5ea7]/50'
-                : hasAiSuggestion
-                  ? 'bg-[#7b5ea7]/10 text-[#7b5ea7] border-[#7b5ea7]/30 hover:bg-[#7b5ea7]/20'
-                  : 'bg-transparent text-[var(--kr-text-3)] border-[var(--kr-border)] hover:border-[#7b5ea7]/30 hover:text-[#7b5ea7]'
-            }`}
-          >
-            ✦ AI{hasAiSuggestion ? ' ·' : ''}
-          </button>
+        {/* Tag row */}
+        <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+          {tags.map((tag) => (
+            <span
+              key={tag}
+              className={`inline-flex items-center gap-1 font-mono text-[9px] px-1.5 py-0.5 rounded border ${tagColor(tag)}`}
+            >
+              {tag}
+              <button
+                onClick={() => removeTag(chat.id, tag)}
+                aria-label={`Remove tag ${tag}`}
+                className="opacity-60 hover:opacity-100 leading-none"
+              >
+                ×
+              </button>
+            </span>
+          ))}
 
-          {chat.status !== 'resolved' && (
+          {/* Add tag picker */}
+          <div ref={tagPickerRef} className="relative">
             <button
-              onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'resolved' })}
-              className="font-mono text-[10px] px-3 py-1.5 rounded-md bg-[#00c48c]/10 text-[#00c48c] border border-[#00c48c]/30 hover:bg-[#00c48c]/20 transition-colors"
+              onClick={() => setTagPickerOpen((v) => !v)}
+              className="font-mono text-[9px] px-1.5 py-0.5 rounded border border-dashed border-[var(--kr-border-2)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-text-3)] transition-colors"
             >
-              Resolve
+              + tag
             </button>
-          )}
-          {chat.status !== 'escalated' && (
-            <button
-              onClick={() => updateStatus.mutate({ chatId: chat.id, status: 'escalated' })}
-              className="font-mono text-[10px] px-3 py-1.5 rounded-md bg-[#ff4d6a]/10 text-[#ff4d6a] border border-[#ff4d6a]/30 hover:bg-[#ff4d6a]/20 transition-colors"
-            >
-              Escalate
-            </button>
-          )}
+
+            {tagPickerOpen && (
+              <div className="absolute top-full left-0 mt-1 w-48 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-xl overflow-hidden z-20">
+                <div className="p-2 border-b border-[var(--kr-border)]">
+                  <input
+                    autoFocus
+                    value={newTagInput}
+                    onChange={(e) => setNewTagInput(e.target.value.toLowerCase().replace(/\s+/g, '-'))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && newTagInput.trim()) {
+                        addTag(chat.id, newTagInput.trim())
+                        setNewTagInput('')
+                        setTagPickerOpen(false)
+                      }
+                      if (e.key === 'Escape') setTagPickerOpen(false)
+                    }}
+                    placeholder="New tag… Enter to add"
+                    className="w-full bg-transparent font-mono text-[10px] text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none"
+                  />
+                </div>
+                <div className="max-h-40 overflow-y-auto py-1">
+                  {unaddedTags.length === 0 && !newTagInput && (
+                    <p className="px-3 py-2 font-mono text-[10px] text-[var(--kr-text-3)]">All tags applied</p>
+                  )}
+                  {(newTagInput
+                    ? unaddedTags.filter((t) => t.includes(newTagInput))
+                    : unaddedTags
+                  ).map((tag) => (
+                    <button
+                      key={tag}
+                      onClick={() => { addTag(chat.id, tag); setTagPickerOpen(false); setNewTagInput('') }}
+                      className="w-full text-left px-3 py-1.5 font-mono text-[10px] text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

@@ -112,3 +112,50 @@ export async function deleteWebhook(botToken: string): Promise<void> {
     console.error("[telegram] deleteWebhook failed:", error);
   }
 }
+
+/**
+ * Telegram Bot API 10.1: Rich Messages support
+ * Formats text with HTML styling (bold, italic, lists, code)
+ */
+export function formatRichMessage(text: string): string {
+  let formatted = text;
+
+  // Bold: **text** or __text__
+  formatted = formatted.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>");
+  formatted = formatted.replace(/__(.*?)__/g, "<b>$1</b>");
+
+  // Italic: *text* or _text_
+  formatted = formatted.replace(/\*(.*?)\*/g, "<i>$1</i>");
+  formatted = formatted.replace(/_(.*?)_/g, "<i>$1</i>");
+
+  // Code: `text`
+  formatted = formatted.replace(/`(.*?)`/g, "<code>$1</code>");
+
+  // Lists: - item or * item
+  formatted = formatted.replace(/^[-*]\s+(.+)$/gm, "• $1");
+
+  return formatted;
+}
+
+/**
+ * Telegram Bot API 10.1: Send message with HTML formatting
+ */
+export async function sendMessageFormatted(
+  botToken: string,
+  chatId: number,
+  text: string,
+): Promise<TelegramApiResponse<unknown>> {
+  const formattedText = formatRichMessage(text);
+
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: formattedText,
+      parse_mode: "HTML",
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  return (await res.json()) as TelegramApiResponse<unknown>;
+}

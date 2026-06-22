@@ -19,7 +19,7 @@
 		{
 			"binding": "DB",
 			"database_name": "kratkoai-db",
-			"database_id": "placeholder-replace-with-wrangler-d1-create",
+			"database_id": "46d4bddd-bc83-4c93-851b-fb5d3d797cd3",
 			"migrations_dir": "migrations",
 			"migrations_table": "d1_migrations"
 		}

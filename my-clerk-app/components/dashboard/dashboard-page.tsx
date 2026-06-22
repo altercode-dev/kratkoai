@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChatList } from './chat-list'
 import { KanbanBoard } from './kanban-board'
 import { ConversationView } from './conversation-view'
@@ -9,7 +9,12 @@ import { useStore } from '@/stores/ui'
 import type { Chat } from '@/types'
 
 export function DashboardPage() {
-  const { selectedChatId, setSelectedChat, statsSidebarOpen, viewMode } = useStore()
+  const {
+    selectedChatId, setSelectedChat,
+    statsSidebarOpen, viewMode,
+    focusMode,
+    chatListWidth, setChatListWidth,
+  } = useStore()
   const [selectedChat, setChat] = useState<Chat | null>(null)
 
   function handleSelectChat(chat: Chat) {
@@ -17,15 +22,46 @@ export function DashboardPage() {
     setSelectedChat(chat.id)
   }
 
+  // Resizable sidebar drag logic
+  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null)
+
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!dragRef.current) return
+    const delta = e.clientX - dragRef.current.startX
+    const newWidth = Math.max(200, Math.min(480, dragRef.current.startWidth + delta))
+    setChatListWidth(newWidth)
+  }, [setChatListWidth])
+
+  const handleMouseUp = useCallback(() => {
+    dragRef.current = null
+    document.removeEventListener('mousemove', handleMouseMove)
+    document.removeEventListener('mouseup', handleMouseUp)
+    document.body.style.userSelect = ''
+    document.body.style.cursor = ''
+  }, [handleMouseMove])
+
+  const startDrag = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    dragRef.current = { startX: e.clientX, startWidth: chatListWidth }
+    document.addEventListener('mousemove', handleMouseMove)
+    document.addEventListener('mouseup', handleMouseUp)
+    document.body.style.userSelect = 'none'
+    document.body.style.cursor = 'col-resize'
+  }, [chatListWidth, handleMouseMove, handleMouseUp])
+
+  useEffect(() => {
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+    }
+  }, [handleMouseMove, handleMouseUp])
+
   if (viewMode === 'kanban') {
     return (
       <div className="flex h-full overflow-hidden">
-        {/* Kanban board — full width, shrinks when conversation opens */}
         <div className="flex-1 flex flex-col overflow-hidden min-w-0">
           <KanbanBoard onSelect={handleSelectChat} />
         </div>
-
-        {/* Conversation view — slides in from the right when a card is selected */}
         {selectedChatId && (
           <div className="w-[460px] shrink-0 border-l border-[var(--kr-border)] flex flex-col overflow-hidden">
             <ConversationView chat={selectedChat} onBack={() => setSelectedChat(null)} />
@@ -37,24 +73,38 @@ export function DashboardPage() {
 
   return (
     <div className="flex h-full overflow-hidden">
-      {/* Left: chat list */}
-      <div
-        className={`w-[300px] shrink-0 border-r border-[var(--kr-border)] bg-[var(--kr-surface)] flex flex-col overflow-hidden
-          ${selectedChatId ? 'hidden md:flex' : 'flex'}`}
-      >
-        <ChatList selectedId={selectedChatId} onSelect={handleSelectChat} />
-      </div>
+      {/* Left: chat list — hidden in focus mode or on mobile when chat selected */}
+      {!focusMode && (
+        <div
+          style={{ width: chatListWidth }}
+          className={`shrink-0 border-r border-[var(--kr-border)] bg-[var(--kr-surface)] flex flex-col overflow-hidden
+            ${selectedChatId ? 'hidden md:flex' : 'flex'}`}
+        >
+          <ChatList selectedId={selectedChatId} onSelect={handleSelectChat} />
+        </div>
+      )}
+
+      {/* Drag handle — only in list mode when not in focus mode */}
+      {!focusMode && (
+        <div
+          onMouseDown={startDrag}
+          title="Drag to resize"
+          className="w-1 shrink-0 cursor-col-resize group relative hidden md:block"
+        >
+          <div className="absolute inset-0 group-hover:bg-[var(--kr-accent,#00e5ff)]/20 transition-colors" />
+        </div>
+      )}
 
       {/* Center: conversation */}
       <div
         className={`flex-1 flex flex-col overflow-hidden
-          ${!selectedChatId ? 'hidden md:flex' : 'flex'}`}
+          ${!selectedChatId && !focusMode ? 'hidden md:flex' : 'flex'}`}
       >
         <ConversationView chat={selectedChat} onBack={() => setSelectedChat(null)} />
       </div>
 
-      {/* Right: stats sidebar */}
-      {statsSidebarOpen && (
+      {/* Right: stats sidebar — hidden in focus mode */}
+      {statsSidebarOpen && !focusMode && (
         <div className="w-[320px] shrink-0 border-l border-[var(--kr-border)] bg-[var(--kr-surface)] overflow-y-auto hidden lg:block">
           <StatsSidebar />
         </div>

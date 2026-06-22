@@ -38,7 +38,12 @@
     "replyFailed": "Yanıt gönderilemedi",
     "resolved": "Sohbet çözüldü",
     "escalated": "Sohbet iletildi",
-    "actionFailed": "İşlem başarısız"
+    "actionFailed": "İşlem başarısız",
+    "pinned": "Sabitlendi",
+    "saveFilter": "Filtreyi kaydet",
+    "write": "Yaz",
+    "preview": "Önizle",
+    "snippetHint": "İlkini eklemek için Enter"
   },
   "notes": {
     "tab": "Notlar",
@@ -104,6 +109,15 @@
     "autoRefreshHint": "Her 5 saniyede yeni sohbetleri kontrol et",
     "compactCards": "Kompakt kartlar",
     "compactCardsHint": "Sohbet listesinde mesaj önizlemesini gizle",
+    "accent": "Aksan Rengi",
+    "accentHint": "Arayüz vurgu rengini özelleştir",
+    "notifications": "Bildirimler",
+    "soundAlert": "Ses Uyarıları",
+    "soundAlertHint": "Yeni sohbet geldiğinde ses çal",
+    "pushNotifications": "Push Bildirimleri",
+    "pushNotificationsHint": "Yeni sohbetler için tarayıcı bildirimi göster",
+    "pushNotSupported": "Bu tarayıcıda desteklenmiyor",
+    "pushDenied": "Tarayıcı tarafından engellendi — site izinlerini kontrol edin",
     "savedHint": "Ayarlar otomatik olarak kaydedilir."
   },
   "stats": {

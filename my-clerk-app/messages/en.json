@@ -38,7 +38,12 @@
     "replyFailed": "Failed to send reply",
     "resolved": "Chat resolved",
     "escalated": "Chat escalated",
-    "actionFailed": "Action failed"
+    "actionFailed": "Action failed",
+    "pinned": "Pinned",
+    "saveFilter": "Save current filter",
+    "write": "Write",
+    "preview": "Preview",
+    "snippetHint": "Enter to insert first"
   },
   "notes": {
     "tab": "Notes",
@@ -104,6 +109,15 @@
     "autoRefreshHint": "Poll for new chats every 5 seconds",
     "compactCards": "Compact ticket cards",
     "compactCardsHint": "Hide message preview in chat list",
+    "accent": "Accent Color",
+    "accentHint": "Customize the interface highlight color",
+    "notifications": "Notifications",
+    "soundAlert": "Sound Alerts",
+    "soundAlertHint": "Play a ping when a new chat arrives",
+    "pushNotifications": "Push Notifications",
+    "pushNotificationsHint": "Show browser notifications for new chats",
+    "pushNotSupported": "Not supported in this browser",
+    "pushDenied": "Blocked by browser — check site permissions",
     "savedHint": "Settings are saved automatically and persist across sessions."
   },
   "stats": {

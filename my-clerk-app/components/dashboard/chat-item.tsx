@@ -24,6 +24,8 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
   const sla = formatSLA(chat.slaMinutes, chat.createdAt)
   const slaOverdue = sla === 'Overdue'
   const tags = useStore((s) => s.chatTags[chat.id] ?? [])
+  const isPinned = useStore((s) => s.pinnedChats.includes(chat.id))
+  const togglePin = useStore((s) => s.togglePin)
 
   return (
     <div
@@ -32,7 +34,7 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
       tabIndex={0}
       onClick={onSelect}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect()}
-      className={`flex flex-col gap-1 px-4 cursor-pointer border-b border-[var(--kr-border)] transition-colors outline-none
+      className={`group flex flex-col gap-1 px-4 cursor-pointer border-b border-[var(--kr-border)] transition-colors outline-none
         ${compact ? 'py-2' : 'py-3'}
         ${selected ? 'bg-[#00e5ff]/5 border-l-2 border-l-[#00e5ff]' : 'hover:bg-[var(--kr-surface-2)]'}
         focus-visible:ring-1 focus-visible:ring-[#00e5ff]`}
@@ -46,8 +48,23 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
           <span className="font-mono text-xs font-semibold text-[var(--kr-text)] truncate">
             {chat.senderName}
           </span>
+          {isPinned && (
+            <span className="font-mono text-[9px] text-[#f5c542] shrink-0">★</span>
+          )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Pin button — visible on hover or when pinned */}
+          <button
+            onClick={(e) => { e.stopPropagation(); togglePin(chat.id) }}
+            aria-label={isPinned ? 'Unpin chat' : 'Pin chat'}
+            className={`w-3.5 h-3.5 flex items-center justify-center text-[11px] leading-none transition-colors ${
+              isPinned
+                ? 'text-[#f5c542]'
+                : 'text-transparent group-hover:text-[var(--kr-text-3)] hover:!text-[#f5c542]'
+            }`}
+          >
+            ★
+          </button>
           <span className={`font-mono text-[9px] ${slaOverdue ? 'text-[#ff4d6a]' : 'text-[var(--kr-text-3)]'}`}>
             {sla}
           </span>

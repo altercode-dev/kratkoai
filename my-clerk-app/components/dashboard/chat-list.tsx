@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useStore } from '@/stores/ui'
 import { useChats } from '@/hooks/use-chats'
 import { useStreamPoll } from '@/hooks/use-stream-poll'
+import { useNewChatAlert } from '@/hooks/use-new-chat-alert'
 import { ChatItem } from './chat-item'
 import { tagColor } from '@/lib/utils'
 import type { Chat, ChatStatus } from '@/types'
@@ -41,7 +42,12 @@ interface Props {
 export function ChatList({ selectedId, onSelect }: Props) {
   const t = useTranslations('chat')
   const tk = useTranslations('kanban')
-  const { filter, setFilter, searchQuery, setSearchQuery, compactCards, availableTags, chatTags, tagFilter, setTagFilter, viewMode, setViewMode, sortOrder, setSortOrder } = useStore()
+  const {
+    filter, setFilter, searchQuery, setSearchQuery, compactCards,
+    availableTags, chatTags, tagFilter, setTagFilter, viewMode, setViewMode,
+    sortOrder, setSortOrder, pinnedChats,
+    savedFilters, addSavedFilter, removeSavedFilter,
+  } = useStore()
 
   const STATUS_TABS: Array<{ label: string; value: 'all' | ChatStatus }> = [
     { label: t('all'),    value: 'all' },
@@ -51,6 +57,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
   ]
   const { data: chats, isLoading, error } = useChats(filter)
   useStreamPoll()
+  useNewChatAlert(chats)
 
   const usedTags = availableTags.filter((tag) =>
     Object.values(chatTags).some((tags) => tags.includes(tag))
@@ -81,6 +88,17 @@ export function ChatList({ selectedId, onSelect }: Props) {
     return b.updatedAt - a.updatedAt
   })
 
+  // Pinned chats float to top
+  const pinned = filtered?.filter((c) => pinnedChats.includes(c.id)) ?? []
+  const unpinned = filtered?.filter((c) => !pinnedChats.includes(c.id)) ?? []
+  const ordered = [...pinned, ...unpinned]
+
+  function saveCurrentFilter() {
+    const statusLabel = filter === 'all' ? 'All' : filter
+    const tagLabel = tagFilter ? ` · ${tagFilter}` : ''
+    addSavedFilter(`${statusLabel}${tagLabel}`, filter, tagFilter)
+  }
+
   return (
     <div className="flex flex-col h-full">
       <div className="p-3 border-b border-[var(--kr-border)] space-y-2">
@@ -99,6 +117,16 @@ export function ChatList({ selectedId, onSelect }: Props) {
             className="w-7 h-7 flex items-center justify-center rounded-lg font-mono text-[11px] font-bold text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
           >
             {SORT_ICON[sortOrder]}
+          </button>
+          {/* Save filter bookmark */}
+          <button
+            onClick={saveCurrentFilter}
+            title={t('saveFilter')}
+            className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+            </svg>
           </button>
           {/* Export CSV */}
           {filtered && filtered.length > 0 && (
@@ -143,6 +171,31 @@ export function ChatList({ selectedId, onSelect }: Props) {
             </button>
           </div>
         </div>
+
+        {/* Saved filter chips */}
+        {savedFilters.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {savedFilters.map((sf) => (
+              <span key={sf.id} className="flex items-center gap-0.5 font-mono text-[9px] rounded border border-[var(--kr-border)] overflow-hidden">
+                <button
+                  onClick={() => { setFilter(sf.status); setTagFilter(sf.tag) }}
+                  className="px-1.5 py-0.5 text-[var(--kr-text-2)] hover:bg-[var(--kr-surface-2)] transition-colors"
+                >
+                  {sf.name}
+                </button>
+                <button
+                  onClick={() => removeSavedFilter(sf.id)}
+                  className="px-1 py-0.5 text-[var(--kr-text-3)] hover:text-[#ff4d6a] hover:bg-[var(--kr-surface-2)] transition-colors"
+                  aria-label="Remove saved filter"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Tag filter pills */}
         {usedTags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {usedTags.map((tag) => (
@@ -195,13 +248,37 @@ export function ChatList({ selectedId, onSelect }: Props) {
           </div>
         )}
 
-        {filtered?.length === 0 && !isLoading && (
+        {ordered.length === 0 && !isLoading && (
           <div className="p-4 text-[var(--kr-text-3)] font-mono text-xs text-center mt-8">
             {t('noChats')}
           </div>
         )}
 
-        {filtered?.map((chat) => (
+        {/* Pinned section divider */}
+        {pinned.length > 0 && (
+          <>
+            <div className="px-4 py-1.5 font-mono text-[9px] uppercase tracking-widest text-[#f5c542] bg-[#f5c542]/5 border-b border-[var(--kr-border)] flex items-center gap-1.5">
+              <span>★</span>
+              <span>{t('pinned')}</span>
+            </div>
+            {pinned.map((chat) => (
+              <ChatItem
+                key={chat.id}
+                chat={chat}
+                selected={chat.id === selectedId}
+                compact={compactCards}
+                onSelect={() => onSelect(chat)}
+              />
+            ))}
+            {unpinned.length > 0 && (
+              <div className="px-4 py-1.5 font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] border-b border-[var(--kr-border)]">
+                {t('all')}
+              </div>
+            )}
+          </>
+        )}
+
+        {unpinned.map((chat) => (
           <ChatItem
             key={chat.id}
             chat={chat}

@@ -10,9 +10,11 @@ const SHORTCUTS = [
   { keys: ['⌘', 'K'],       action: 'Open command palette' },
   { keys: ['?'],              action: 'Show keyboard shortcuts' },
   { keys: ['R'],              action: 'Focus reply box' },
+  { keys: ['F'],              action: 'Toggle focus mode' },
   { keys: ['Enter'],          action: 'Send reply / save note' },
   { keys: ['Shift', 'Enter'], action: 'New line in reply' },
   { keys: ['Esc'],            action: 'Stop recording / close panel' },
+  { keys: ['/'],              action: 'Snippet expander (in reply box)' },
   { keys: ['🎤'],             action: 'Voice input (Chrome/Edge only)' },
 ]
 

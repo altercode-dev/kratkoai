@@ -49,7 +49,7 @@ function ThemeToggle() {
 export function Nav() {
   const pathname = usePathname()
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const { setCommandPaletteOpen, hasUnread, setHasUnread } = useStore()
+  const { setCommandPaletteOpen, hasUnread, setHasUnread, focusMode, setFocusMode } = useStore()
   const t = useTranslations('nav')
 
   const tabs = [
@@ -63,6 +63,7 @@ export function Nav() {
     if (pathname === '/dashboard') setHasUnread(false)
   }, [pathname, setHasUnread])
 
+  // ? key → shortcuts modal
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== '?') return
@@ -75,13 +76,26 @@ export function Nav() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // F key → toggle focus mode
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'f' && e.key !== 'F') return
+      const active = document.activeElement
+      if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return
+      e.preventDefault()
+      setFocusMode(!focusMode)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [focusMode, setFocusMode])
+
   return (
     <>
     <nav
       className="flex items-center justify-between px-7 h-14 border-b border-[var(--kr-border)] bg-[var(--kr-surface)]/95 backdrop-blur sticky top-0 z-50"
       role="navigation"
     >
-      <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#00e5ff]">
+      <span className="font-mono text-xs font-bold tracking-widest uppercase" style={{ color: 'var(--kr-accent, #00e5ff)' }}>
         KratkoAI
       </span>
 
@@ -100,13 +114,13 @@ export function Nav() {
               aria-selected={active}
               className={`relative font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-md transition-all ${
                 active
-                  ? 'text-[#00e5ff] bg-[#00e5ff]/10'
+                  ? 'text-[var(--kr-accent,#00e5ff)] bg-[var(--kr-accent,#00e5ff)]/10'
                   : 'text-[var(--kr-text-2)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)]'
               }`}
             >
               {t(tab.key)}
               {showDot && (
-                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#00e5ff]" aria-label="New activity" />
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[var(--kr-accent,#00e5ff)]" aria-label="New activity" />
               )}
             </Link>
           )
@@ -122,6 +136,30 @@ export function Nav() {
           <span>{t('search')}</span>
           <kbd className="text-[9px] border border-[var(--kr-border)] rounded px-1">⌘K</kbd>
         </button>
+
+        {/* Focus mode toggle */}
+        <button
+          onClick={() => setFocusMode(!focusMode)}
+          aria-label={focusMode ? 'Exit focus mode' : 'Enter focus mode (F)'}
+          title={focusMode ? 'Exit focus mode' : 'Focus mode (F)'}
+          className={`w-7 h-7 flex items-center justify-center rounded-md transition-colors ${
+            focusMode
+              ? 'text-[var(--kr-accent,#00e5ff)] bg-[var(--kr-accent,#00e5ff)]/10'
+              : 'text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)]'
+          }`}
+        >
+          {focusMode ? (
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 3H5a2 2 0 00-2 2v3"/><path d="M21 8V5a2 2 0 00-2-2h-3"/>
+              <path d="M3 16v3a2 2 0 002 2h3"/><path d="M16 21h3a2 2 0 002-2v-3"/>
+            </svg>
+          ) : (
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/>
+            </svg>
+          )}
+        </button>
+
         <ThemeToggle />
         <UserButton />
       </div>

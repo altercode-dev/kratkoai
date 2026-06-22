@@ -34,6 +34,7 @@
   --kr-text: #1e293b;
   --kr-text-2: #475569;
   --kr-text-3: #94a3b8;
+  --kr-accent: #00e5ff;
 }
 
 html.dark {
@@ -45,6 +46,7 @@ html.dark {
   --kr-text: #e8eaf2;
   --kr-text-2: #8892a4;
   --kr-text-3: #6b7a90;
+  --kr-accent: #00e5ff;
 }
 
 * {

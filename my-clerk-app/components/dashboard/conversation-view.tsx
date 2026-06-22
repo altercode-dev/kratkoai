@@ -5,9 +5,11 @@ import { useUser } from '@clerk/nextjs'
 import { useTranslations } from 'next-intl'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
 import { useSpeech } from '@/hooks/use-speech'
+import { useConfetti } from '@/hooks/use-confetti'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
 import { useToastStore } from '@/stores/toast'
+import { renderMarkdown } from '@/lib/markdown'
 import type { Chat } from '@/types'
 import { formatTime, priorityColor, tagColor } from '@/lib/utils'
 
@@ -24,6 +26,7 @@ export function ConversationView({ chat, onBack }: Props) {
   const [templateOpen, setTemplateOpen] = useState(false)
   const [tagPickerOpen, setTagPickerOpen] = useState(false)
   const [newTagInput, setNewTagInput] = useState('')
+  const [showPreview, setShowPreview] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const replyRef = useRef<HTMLTextAreaElement>(null)
   const templateRef = useRef<HTMLDivElement>(null)
@@ -36,22 +39,58 @@ export function ConversationView({ chat, onBack }: Props) {
   const { cannedResponses, chatTags, availableTags, addTag, removeTag, chatNotes, addNote, deleteNote } = useStore()
   const push = useToastStore((s) => s.push)
   const { isRecording, isSupported, start: startRecording, stop: stopRecording } = useSpeech((text) => setDraft(text))
+  const { fire: fireConfetti } = useConfetti()
   const tags = chat ? (chatTags[chat.id] ?? []) : []
   const notes = chat ? (chatNotes[chat.id] ?? []) : []
   const unaddedTags = availableTags.filter((t) => !tags.includes(t))
 
+  // Snippet expander: triggers when draft starts with '/'
+  const snippetQuery = draft.startsWith('/') ? draft.slice(1).toLowerCase() : null
+  const snippetResults = snippetQuery !== null
+    ? cannedResponses.filter((r) =>
+        r.label.toLowerCase().includes(snippetQuery) ||
+        r.text.toLowerCase().includes(snippetQuery)
+      )
+    : []
+  const snippetOpen = snippetQuery !== null && snippetResults.length > 0
+
+  // Load saved draft or AI suggestion when chat changes
   useEffect(() => {
     stopRecording()
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-    const { aiAutoDraft } = useStore.getState()
-    const suggestion = chat?.messages.findLast((m) => m.aiSuggestion)?.aiSuggestion
-    setDraft(aiAutoDraft && suggestion ? suggestion : '')
+    if (chat?.id) {
+      const { aiAutoDraft, chatDrafts } = useStore.getState()
+      const savedDraft = chatDrafts[chat.id]
+      if (savedDraft) {
+        setDraft(savedDraft)
+      } else {
+        const suggestion = chat.messages.findLast((m) => m.aiSuggestion)?.aiSuggestion
+        setDraft(aiAutoDraft && suggestion ? suggestion : '')
+      }
+    } else {
+      setDraft('')
+    }
     setNoteDraft('')
     setAiOpen(false)
     setTemplateOpen(false)
+    setShowPreview(false)
     setView('chat')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id])
+
+  // Persist draft to store (debounced 400ms)
+  useEffect(() => {
+    if (!chat?.id) return
+    const chatId = chat.id
+    const tid = setTimeout(() => {
+      if (draft) {
+        useStore.getState().setDraftForChat(chatId, draft)
+      } else {
+        useStore.getState().clearDraftForChat(chatId)
+      }
+    }, 400)
+    return () => clearTimeout(tid)
+  }, [draft, chat?.id])
 
   useEffect(() => {
     if (!templateOpen) return
@@ -82,7 +121,6 @@ export function ConversationView({ chat, onBack }: Props) {
       const active = document.activeElement
       const inInput = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
       if (inInput) return
-
       if (e.key === 'r' || e.key === 'R') {
         e.preventDefault()
         replyRef.current?.focus()
@@ -95,13 +133,15 @@ export function ConversationView({ chat, onBack }: Props) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
+      if (snippetOpen) { setDraft(''); return }
       if (isRecording) { stopRecording(); return }
+      if (showPreview) { setShowPreview(false); return }
       if (aiOpen) { setAiOpen(false); return }
       if (chat) onBack()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [aiOpen, chat, isRecording, onBack, stopRecording])
+  }, [aiOpen, chat, isRecording, onBack, stopRecording, snippetOpen, showPreview])
 
   if (!chat) {
     return (
@@ -126,6 +166,7 @@ export function ConversationView({ chat, onBack }: Props) {
     const text = draft.trim()
     if (!text || !chat) return
     setDraft('')
+    useStore.getState().clearDraftForChat(chat.id)
     try {
       await sendReply.mutateAsync({ chatId: chat.chatId, text })
       push(t('replySent'), 'success')
@@ -135,6 +176,9 @@ export function ConversationView({ chat, onBack }: Props) {
   }
 
   const hasAiSuggestion = chat.messages.some((m) => m.aiSuggestion)
+
+  const draftWords = draft.trim().split(/\s+/).filter(Boolean).length
+  const draftChars = draft.length
 
   return (
     <div className="flex flex-col h-full relative" aria-label="Conversation">
@@ -178,7 +222,7 @@ export function ConversationView({ chat, onBack }: Props) {
                 onClick={() => updateStatus.mutate(
                   { chatId: chat.id, status: 'resolved' },
                   {
-                    onSuccess: () => push(t('resolved'), 'success'),
+                    onSuccess: () => { fireConfetti(); push(t('resolved'), 'success') },
                     onError: () => push(t('actionFailed'), 'error'),
                   }
                 )}
@@ -222,7 +266,6 @@ export function ConversationView({ chat, onBack }: Props) {
             </span>
           ))}
 
-          {/* Add tag picker */}
           <div ref={tagPickerRef} className="relative">
             <button
               onClick={() => setTagPickerOpen((v) => !v)}
@@ -325,26 +368,93 @@ export function ConversationView({ chat, onBack }: Props) {
 
           {/* Reply box */}
           <div className="shrink-0 p-4 border-t border-[var(--kr-border)] bg-[var(--kr-surface)]">
+            {/* Snippet expander dropdown */}
+            {snippetOpen && (
+              <div className="mb-2 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-2xl overflow-hidden max-h-48 overflow-y-auto">
+                <p className="px-3 pt-2 pb-1 font-mono text-[9px] uppercase tracking-widest text-[var(--kr-text-3)] border-b border-[var(--kr-border)]">
+                  {t('cannedResponses')} — {t('snippetHint')}
+                </p>
+                {snippetResults.map((r) => (
+                  <button
+                    key={r.id}
+                    onClick={() => { setDraft(r.text); replyRef.current?.focus() }}
+                    className="w-full text-left px-3 py-2 hover:bg-[var(--kr-surface-2)] transition-colors"
+                  >
+                    <p className="font-mono text-[11px] font-semibold text-[var(--kr-text)]">{r.label}</p>
+                    <p className="font-mono text-[10px] text-[var(--kr-text-3)] truncate mt-0.5">{r.text}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Write / Preview toggle */}
+            <div className="flex items-center gap-3 mb-1.5">
+              <div className="flex gap-0.5">
+                <button
+                  onClick={() => setShowPreview(false)}
+                  className={`font-mono text-[9px] px-2 py-0.5 rounded transition-colors ${
+                    !showPreview
+                      ? 'text-[#00e5ff] bg-[#00e5ff]/10'
+                      : 'text-[var(--kr-text-3)] hover:text-[var(--kr-text)]'
+                  }`}
+                >
+                  {t('write')}
+                </button>
+                <button
+                  onClick={() => setShowPreview(true)}
+                  className={`font-mono text-[9px] px-2 py-0.5 rounded transition-colors ${
+                    showPreview
+                      ? 'text-[#00e5ff] bg-[#00e5ff]/10'
+                      : 'text-[var(--kr-text-3)] hover:text-[var(--kr-text)]'
+                  }`}
+                >
+                  {t('preview')}
+                </button>
+              </div>
+              {draft && (
+                <span className="font-mono text-[9px] text-[var(--kr-text-3)] ml-auto">
+                  {draftChars} chars · {draftWords} words
+                </span>
+              )}
+            </div>
+
             <div className="flex gap-2 items-end">
-              <textarea
-                ref={replyRef}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    handleSend()
-                  }
-                }}
-                placeholder={t('replyPlaceholder')}
-                rows={2}
-                aria-label="Reply input"
-                className={`flex-1 bg-[var(--kr-bg)] border rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none leading-relaxed transition-colors ${
-                  isRecording
-                    ? 'border-[#ff4d6a]/40 focus:border-[#ff4d6a]/60'
-                    : 'border-[var(--kr-border)] focus:border-[#00e5ff]/40'
-                }`}
-              />
+              {showPreview ? (
+                <div
+                  className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] min-h-[66px] leading-relaxed"
+                  // eslint-disable-next-line react/no-danger
+                  dangerouslySetInnerHTML={{
+                    __html: draft
+                      ? renderMarkdown(draft)
+                      : `<span style="color:var(--kr-text-3)">Nothing to preview</span>`,
+                  }}
+                />
+              ) : (
+                <textarea
+                  ref={replyRef}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (snippetOpen && e.key === 'Enter' && !e.shiftKey && snippetResults.length > 0) {
+                      e.preventDefault()
+                      setDraft(snippetResults[0].text)
+                      return
+                    }
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      handleSend()
+                    }
+                  }}
+                  placeholder={`${t('replyPlaceholder')}${draft === '' ? '  · type / for templates' : ''}`}
+                  rows={2}
+                  aria-label="Reply input"
+                  className={`flex-1 bg-[var(--kr-bg)] border rounded-xl px-4 py-3 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] resize-none focus:outline-none leading-relaxed transition-colors ${
+                    isRecording
+                      ? 'border-[#ff4d6a]/40 focus:border-[#ff4d6a]/60'
+                      : 'border-[var(--kr-border)] focus:border-[#00e5ff]/40'
+                  }`}
+                />
+              )}
 
               {/* Canned responses */}
               <div ref={templateRef} className="relative shrink-0">
@@ -409,7 +519,7 @@ export function ConversationView({ chat, onBack }: Props) {
 
               <button
                 onClick={handleSend}
-                disabled={!draft.trim() || sendReply.isPending}
+                disabled={!draft.trim() || sendReply.isPending || showPreview}
                 aria-label={t('sendReply')}
                 className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-[#00e5ff] text-[#0a0c10] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#00e5ff]/90 transition-colors"
               >

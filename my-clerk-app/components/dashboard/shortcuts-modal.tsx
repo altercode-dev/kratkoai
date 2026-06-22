@@ -9,6 +9,8 @@ interface Props {
 const SHORTCUTS = [
   { keys: ['⌘', 'K'],       action: 'Open command palette' },
   { keys: ['?'],              action: 'Show keyboard shortcuts' },
+  { keys: ['J'],              action: 'Next chat in list' },
+  { keys: ['K'],              action: 'Previous chat in list' },
   { keys: ['R'],              action: 'Focus reply box' },
   { keys: ['F'],              action: 'Toggle focus mode' },
   { keys: ['Enter'],          action: 'Send reply / save note' },

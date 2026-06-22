@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
 import { useSpeech } from '@/hooks/use-speech'
 import { useConfetti } from '@/hooks/use-confetti'
+import { useTypingIndicator } from '@/hooks/use-typing-indicator'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
 import { useToastStore } from '@/stores/toast'
@@ -40,6 +41,7 @@ export function ConversationView({ chat, onBack }: Props) {
   const push = useToastStore((s) => s.push)
   const { isRecording, isSupported, start: startRecording, stop: stopRecording } = useSpeech((text) => setDraft(text))
   const { fire: fireConfetti } = useConfetti()
+  const typingDots = useTypingIndicator(sendReply.isPending)
   const tags = chat ? (chatTags[chat.id] ?? []) : []
   const notes = chat ? (chatNotes[chat.id] ?? []) : []
   const unaddedTags = availableTags.filter((t) => !tags.includes(t))
@@ -145,18 +147,34 @@ export function ConversationView({ chat, onBack }: Props) {
 
   if (!chat) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center h-full gap-4 select-none">
-        <div className="w-12 h-12 rounded-full bg-[var(--kr-border)] flex items-center justify-center">
-          <svg className="w-5 h-5 text-[var(--kr-text-3)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-          </svg>
-        </div>
-        <div className="text-center">
-          <p className="font-mono text-xs text-[var(--kr-text-3)]">{t('selectChat')}</p>
-          <p className="font-mono text-[10px] text-[var(--kr-text-3)]/60 mt-1">
-            <kbd className="border border-[var(--kr-border)] rounded px-1 text-[9px]">⌘K</kbd>
-            {' '}{t('pressToSearch')}
+      <div className="flex-1 flex flex-col items-center justify-center h-full gap-5 select-none px-8">
+        <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="80" height="80" rx="24" fill="var(--kr-surface-2)" />
+          <path d="M18 30a6 6 0 016-6h32a6 6 0 016 6v18a6 6 0 01-6 6H46l-8 6v-6h-14a6 6 0 01-6-6V30z" stroke="var(--kr-border-2)" strokeWidth="2" fill="none" strokeLinejoin="round"/>
+          <circle cx="30" cy="39" r="2" fill="var(--kr-text-3)" />
+          <circle cx="40" cy="39" r="2" fill="var(--kr-text-3)" />
+          <circle cx="50" cy="39" r="2" fill="var(--kr-text-3)" />
+        </svg>
+        <div className="text-center space-y-2">
+          <p className="font-mono text-sm font-semibold text-[var(--kr-text-2)]">{t('selectChat')}</p>
+          <p className="font-mono text-[11px] text-[var(--kr-text-3)] leading-relaxed">
+            Pick a conversation from the left panel<br/>
+            or press{' '}
+            <kbd className="border border-[var(--kr-border)] rounded px-1.5 py-0.5 text-[10px] bg-[var(--kr-surface-2)]">⌘K</kbd>
+            {' '}to search
           </p>
+        </div>
+        <div className="flex items-center gap-6 mt-2">
+          {[
+            { key: 'J / K', label: 'Navigate chats' },
+            { key: 'R', label: 'Focus reply' },
+            { key: 'F', label: 'Focus mode' },
+          ].map(({ key, label }) => (
+            <div key={key} className="flex flex-col items-center gap-1">
+              <kbd className="border border-[var(--kr-border)] rounded px-2 py-1 font-mono text-[10px] text-[var(--kr-text-3)] bg-[var(--kr-surface-2)]">{key}</kbd>
+              <span className="font-mono text-[9px] text-[var(--kr-text-3)]">{label}</span>
+            </div>
+          ))}
         </div>
       </div>
     )
@@ -342,27 +360,81 @@ export function ConversationView({ chat, onBack }: Props) {
 
       {view === 'chat' ? (
         <>
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3" aria-live="polite" aria-label="Messages">
+          {/* Messages — timeline view */}
+          <div className="flex-1 overflow-y-auto p-4" aria-live="polite" aria-label="Messages">
             {chat.messages.map((msg, i) => {
               const isUser = msg.role === 'user'
+              const isSystem = msg.role === 'system'
+              const prevMsg = chat.messages[i - 1]
+              const isGrouped = !!(prevMsg && prevMsg.role === msg.role)
+              const prevDay = prevMsg ? new Date(prevMsg.timestamp).toDateString() : null
+              const thisDay = new Date(msg.timestamp).toDateString()
+              const showDateSep = !prevMsg || prevDay !== thisDay
+              const roleLabel = isUser ? 'Customer' : isSystem ? 'System' : (user?.firstName ?? 'Manager')
+              const roleColor = isUser ? 'text-[var(--kr-text-3)]' : isSystem ? 'text-[#f5c542]' : 'text-[#00e5ff]'
+
               return (
-                <div key={i} className={`flex flex-col ${isUser ? 'items-start' : 'items-end'}`}>
-                  <div
-                    className={`max-w-[75%] px-3.5 py-2.5 rounded-xl font-mono text-xs leading-relaxed ${
-                      isUser
-                        ? 'bg-[var(--kr-surface-2)] text-[var(--kr-text)] rounded-tl-none'
-                        : 'bg-[#00e5ff]/10 text-[var(--kr-text)] rounded-tr-none border border-[#00e5ff]/20'
-                    }`}
-                  >
-                    {msg.text}
+                <div key={i}>
+                  {/* Date separator */}
+                  {showDateSep && (
+                    <div className="flex items-center gap-3 my-4">
+                      <div className="flex-1 h-px bg-[var(--kr-border)]" />
+                      <span className="font-mono text-[9px] text-[var(--kr-text-3)] uppercase tracking-widest shrink-0">
+                        {new Date(msg.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </span>
+                      <div className="flex-1 h-px bg-[var(--kr-border)]" />
+                    </div>
+                  )}
+
+                  <div className={`flex flex-col ${isUser ? 'items-start' : 'items-end'} ${isGrouped && !showDateSep ? 'mt-1' : 'mt-4'}`}>
+                    {/* Role label — only first message in a consecutive group */}
+                    {(!isGrouped || showDateSep) && (
+                      <span className={`font-mono text-[9px] uppercase tracking-wider mb-1 px-1 ${roleColor}`}>
+                        {roleLabel}
+                      </span>
+                    )}
+
+                    <div className={`flex items-end gap-1.5 ${isUser ? '' : 'flex-row-reverse'}`}>
+                      <div
+                        className={`max-w-[75%] px-3.5 py-2.5 rounded-xl font-mono text-xs leading-relaxed ${
+                          isSystem
+                            ? 'bg-[#f5c542]/8 text-[var(--kr-text-2)] border border-[#f5c542]/20 italic text-center text-[10px]'
+                            : isUser
+                              ? 'bg-[var(--kr-surface-2)] text-[var(--kr-text)] rounded-tl-none'
+                              : 'bg-[#00e5ff]/10 text-[var(--kr-text)] rounded-tr-none border border-[#00e5ff]/20'
+                        }`}
+                      >
+                        {msg.text}
+                        {msg.aiConfidence !== undefined && (
+                          <span className="ml-2 font-mono text-[8px] opacity-40">✦ {msg.aiConfidence}%</span>
+                        )}
+                      </div>
+                      {/* Sent checkmark for manager messages */}
+                      {!isUser && !isSystem && (
+                        <svg className="w-3 h-3 text-[#00c48c]/50 shrink-0 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </div>
+
+                    <span className="font-mono text-[9px] text-[var(--kr-text-3)] mt-0.5 px-1">
+                      {formatTime(msg.timestamp)}
+                    </span>
                   </div>
-                  <span className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1 px-1">
-                    {formatTime(msg.timestamp)}
-                  </span>
                 </div>
               )
             })}
+            {/* Typing indicator while reply is sending */}
+            {sendReply.isPending && (
+              <div className="flex flex-col items-end mt-2">
+                <span className="font-mono text-[9px] uppercase tracking-wider mb-1 px-1 text-[#00e5ff]">
+                  {user?.firstName ?? 'Manager'}
+                </span>
+                <div className="px-4 py-2.5 rounded-xl rounded-tr-none bg-[#00e5ff]/10 border border-[#00e5ff]/20 font-mono text-xs text-[#00e5ff] min-w-[48px] text-center tracking-widest">
+                  {typingDots || '•'}
+                </div>
+              </div>
+            )}
             <div ref={bottomRef} />
           </div>
 

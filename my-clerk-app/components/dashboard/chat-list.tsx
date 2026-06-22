@@ -1,10 +1,12 @@
 'use client'
 
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStore } from '@/stores/ui'
-import { useChats } from '@/hooks/use-chats'
+import { useChats, useUpdateStatus } from '@/hooks/use-chats'
 import { useStreamPoll } from '@/hooks/use-stream-poll'
 import { useNewChatAlert } from '@/hooks/use-new-chat-alert'
+import { useFaviconBadge } from '@/hooks/use-favicon-badge'
 import { ChatItem } from './chat-item'
 import { tagColor } from '@/lib/utils'
 import type { Chat, ChatStatus } from '@/types'
@@ -48,6 +50,17 @@ export function ChatList({ selectedId, onSelect }: Props) {
     sortOrder, setSortOrder, pinnedChats,
     savedFilters, addSavedFilter, removeSavedFilter,
   } = useStore()
+  const updateStatus = useUpdateStatus()
+  const [bulkSelected, setBulkSelected] = useState<Set<string>>(new Set())
+  const hasUnread = useStore((s) => s.hasUnread)
+  const setHasUnread = useStore((s) => s.setHasUnread)
+  useFaviconBadge(hasUnread)
+
+  // Clear unread badge when user selects a chat
+  const wrappedOnSelect = useCallback((chat: Chat) => {
+    setHasUnread(false)
+    onSelect(chat)
+  }, [onSelect, setHasUnread])
 
   const STATUS_TABS: Array<{ label: string; value: 'all' | ChatStatus }> = [
     { label: t('all'),    value: 'all' },
@@ -98,6 +111,66 @@ export function ChatList({ selectedId, onSelect }: Props) {
     const tagLabel = tagFilter ? ` · ${tagFilter}` : ''
     addSavedFilter(`${statusLabel}${tagLabel}`, filter, tagFilter)
   }
+
+  // Stable refs so the key listener doesn't re-register on every render
+  const orderedRef = useRef(ordered)
+  useEffect(() => { orderedRef.current = ordered }, [ordered])
+  const selectedIdRef = useRef(selectedId)
+  useEffect(() => { selectedIdRef.current = selectedId }, [selectedId])
+  const onSelectRef = useRef(wrappedOnSelect)
+  useEffect(() => { onSelectRef.current = wrappedOnSelect }, [wrappedOnSelect])
+
+  // J/K keyboard navigation
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const active = document.activeElement as HTMLElement | null
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return
+      if (e.key !== 'j' && e.key !== 'k') return
+      const list = orderedRef.current
+      if (!list.length) return
+      e.preventDefault()
+      const cur = list.findIndex((c) => c.id === selectedIdRef.current)
+      const next = e.key === 'j'
+        ? Math.min(cur < 0 ? 0 : cur + 1, list.length - 1)
+        : Math.max(cur <= 0 ? 0 : cur - 1, 0)
+      const target = list[cur < 0 ? 0 : next]
+      if (target) onSelectRef.current(target)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Scroll selected chat into view on navigation
+  useEffect(() => {
+    if (!selectedId) return
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-chat-id="${selectedId}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    })
+  }, [selectedId])
+
+  // Bulk selection helpers
+  const toggleBulkSelect = useCallback((e: React.MouseEvent, chatId: string) => {
+    e.stopPropagation()
+    setBulkSelected((prev) => {
+      const next = new Set(prev)
+      next.has(chatId) ? next.delete(chatId) : next.add(chatId)
+      return next
+    })
+  }, [])
+
+  const clearBulk = useCallback(() => setBulkSelected(new Set()), [])
+
+  const bulkResolveAll = useCallback(() => {
+    bulkSelected.forEach((id) => updateStatus.mutate({ chatId: id, status: 'resolved' }))
+    clearBulk()
+  }, [bulkSelected, updateStatus, clearBulk])
+
+  const bulkExport = useCallback(() => {
+    const selected = ordered.filter((c) => bulkSelected.has(c.id))
+    exportCsv(selected)
+    clearBulk()
+  }, [bulkSelected, ordered, clearBulk])
 
   return (
     <div className="flex flex-col h-full">
@@ -233,6 +306,31 @@ export function ChatList({ selectedId, onSelect }: Props) {
         ))}
       </div>
 
+      {/* Bulk action bar */}
+      {bulkSelected.size > 0 && (
+        <div className="flex items-center gap-2 px-3 py-2 bg-[#7b5ea7]/10 border-b border-[#7b5ea7]/30 text-[var(--kr-text)] font-mono text-[10px]">
+          <span className="flex-1 text-[#7b5ea7] font-semibold">{bulkSelected.size} selected</span>
+          <button
+            onClick={bulkResolveAll}
+            className="px-2 py-1 rounded bg-[#00c48c]/15 text-[#00c48c] hover:bg-[#00c48c]/25 transition-colors"
+          >
+            Resolve all
+          </button>
+          <button
+            onClick={bulkExport}
+            className="px-2 py-1 rounded bg-[#00e5ff]/10 text-[#00e5ff] hover:bg-[#00e5ff]/20 transition-colors"
+          >
+            Export
+          </button>
+          <button
+            onClick={clearBulk}
+            className="px-1.5 py-1 rounded text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto" role="list" aria-label="Chat queue">
         {isLoading && (
           <div className="p-4 space-y-3">
@@ -249,8 +347,35 @@ export function ChatList({ selectedId, onSelect }: Props) {
         )}
 
         {ordered.length === 0 && !isLoading && (
-          <div className="p-4 text-[var(--kr-text-3)] font-mono text-xs text-center mt-8">
-            {t('noChats')}
+          <div className="flex flex-col items-center justify-center gap-3 py-16 px-6 select-none">
+            <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="56" height="56" rx="16" fill="var(--kr-surface-2)" />
+              <path d="M14 20a4 4 0 014-4h20a4 4 0 014 4v12a4 4 0 01-4 4H24l-6 4v-4h-4a4 4 0 01-4-4V20z" stroke="var(--kr-text-3)" strokeWidth="1.5" strokeLinejoin="round" fill="none"/>
+              <line x1="20" y1="24" x2="36" y2="24" stroke="var(--kr-text-3)" strokeWidth="1.5" strokeLinecap="round"/>
+              <line x1="20" y1="28" x2="30" y2="28" stroke="var(--kr-text-3)" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
+            <div className="text-center space-y-1">
+              <p className="font-mono text-xs font-semibold text-[var(--kr-text-2)]">
+                {searchQuery || tagFilter ? 'No matches found' : t('noChats')}
+              </p>
+              <p className="font-mono text-[10px] text-[var(--kr-text-3)]">
+                {searchQuery
+                  ? `No chats matching "${searchQuery}"`
+                  : tagFilter
+                    ? `No chats tagged "${tagFilter}"`
+                    : filter !== 'all'
+                      ? 'Try switching to "All" to see everything'
+                      : 'New chats from Telegram will appear here'}
+              </p>
+            </div>
+            {(searchQuery || tagFilter) && (
+              <button
+                onClick={() => { setSearchQuery(''); setTagFilter(null) }}
+                className="font-mono text-[10px] px-3 py-1 rounded border border-[var(--kr-border)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)] transition-colors"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         )}
 
@@ -267,7 +392,9 @@ export function ChatList({ selectedId, onSelect }: Props) {
                 chat={chat}
                 selected={chat.id === selectedId}
                 compact={compactCards}
-                onSelect={() => onSelect(chat)}
+                onSelect={() => wrappedOnSelect(chat)}
+                isChecked={bulkSelected.has(chat.id)}
+                onToggleCheck={(e) => toggleBulkSelect(e, chat.id)}
               />
             ))}
             {unpinned.length > 0 && (
@@ -284,7 +411,9 @@ export function ChatList({ selectedId, onSelect }: Props) {
             chat={chat}
             selected={chat.id === selectedId}
             compact={compactCards}
-            onSelect={() => onSelect(chat)}
+            onSelect={() => wrappedOnSelect(chat)}
+            isChecked={bulkSelected.has(chat.id)}
+            onToggleCheck={(e) => toggleBulkSelect(e, chat.id)}
           />
         ))}
       </div>

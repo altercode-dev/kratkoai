@@ -102,14 +102,13 @@ export default function SettingsPage() {
                   onClick={() => setAccentColor(c.value)}
                   title={c.label}
                   aria-label={`Set accent color to ${c.label}`}
-                  style={{ background: c.value }}
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  style={{ background: c.value, ...(accentColor === c.value ? { ['--tw-ring-color' as any]: c.value } : {}) }}
                   className={`w-6 h-6 rounded-full transition-transform shrink-0 ${
                     accentColor === c.value
                       ? 'scale-125 ring-2 ring-offset-2 ring-offset-[var(--kr-surface)]'
                       : 'hover:scale-110'
                   }`}
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  {...(accentColor === c.value ? { style: { background: c.value, ['--tw-ring-color' as any]: c.value } } : { style: { background: c.value } })}
                 />
               ))}
             </div>

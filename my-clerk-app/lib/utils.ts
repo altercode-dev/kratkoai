@@ -43,3 +43,18 @@ export function tagColor(tag: string): string {
   const hash = tag.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
   return TAG_PALETTES[hash % TAG_PALETTES.length]
 }
+
+export function highlightText(text: string, query: string): Array<{ text: string; hi: boolean }> {
+  if (!query.trim()) return [{ text, hi: false }]
+  const result: Array<{ text: string; hi: boolean }> = []
+  const q = query.toLowerCase()
+  let rest = text
+  while (rest.length > 0) {
+    const idx = rest.toLowerCase().indexOf(q)
+    if (idx < 0) { result.push({ text: rest, hi: false }); break }
+    if (idx > 0) result.push({ text: rest.slice(0, idx), hi: false })
+    result.push({ text: rest.slice(idx, idx + q.length), hi: true })
+    rest = rest.slice(idx + q.length)
+  }
+  return result
+}

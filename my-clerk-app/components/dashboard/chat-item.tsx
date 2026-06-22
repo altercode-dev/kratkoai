@@ -2,7 +2,7 @@
 
 import { useStore } from '@/stores/ui'
 import type { Chat } from '@/types'
-import { formatTime, formatSLA, priorityColor, tagColor } from '@/lib/utils'
+import { formatTime, formatSLA, priorityColor, tagColor, highlightText } from '@/lib/utils'
 
 const STATUS_DOT: Record<string, string> = {
   new: 'bg-[#00e5ff]',
@@ -17,18 +17,35 @@ interface Props {
   selected: boolean
   compact?: boolean
   onSelect: () => void
+  isChecked?: boolean
+  onToggleCheck?: (e: React.MouseEvent) => void
 }
 
-export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
+export function ChatItem({ chat, selected, compact = false, onSelect, isChecked = false, onToggleCheck }: Props) {
   const lastMsg = chat.messages.at(-1)
   const sla = formatSLA(chat.slaMinutes, chat.createdAt)
   const slaOverdue = sla === 'Overdue'
   const tags = useStore((s) => s.chatTags[chat.id] ?? [])
   const isPinned = useStore((s) => s.pinnedChats.includes(chat.id))
   const togglePin = useStore((s) => s.togglePin)
+  const searchQuery = useStore((s) => s.searchQuery)
+
+  function Hl({ text }: { text: string }) {
+    const parts = highlightText(text, searchQuery)
+    return (
+      <>
+        {parts.map((p, i) =>
+          p.hi
+            ? <mark key={i} className="bg-[#f5c542]/30 text-[var(--kr-text)] not-italic rounded-sm">{p.text}</mark>
+            : <span key={i}>{p.text}</span>
+        )}
+      </>
+    )
+  }
 
   return (
     <div
+      data-chat-id={chat.id}
       role="listitem"
       aria-selected={selected}
       tabIndex={0}
@@ -36,17 +53,35 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect()}
       className={`group flex flex-col gap-1 px-4 cursor-pointer border-b border-[var(--kr-border)] transition-colors outline-none
         ${compact ? 'py-2' : 'py-3'}
-        ${selected ? 'bg-[#00e5ff]/5 border-l-2 border-l-[#00e5ff]' : 'hover:bg-[var(--kr-surface-2)]'}
+        ${selected ? 'bg-[#00e5ff]/5 border-l-2 border-l-[#00e5ff]' : isChecked ? 'bg-[#7b5ea7]/8' : 'hover:bg-[var(--kr-surface-2)]'}
         focus-visible:ring-1 focus-visible:ring-[#00e5ff]`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
+          {/* Bulk select checkbox */}
+          {onToggleCheck && (
+            <button
+              onClick={onToggleCheck}
+              aria-label={isChecked ? 'Deselect chat' : 'Select chat'}
+              className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-all ${
+                isChecked
+                  ? 'bg-[#7b5ea7] border-[#7b5ea7] text-white'
+                  : 'border-[var(--kr-border-2)] text-transparent group-hover:border-[var(--kr-text-3)]'
+              }`}
+            >
+              {isChecked && (
+                <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+                  <path d="M1 4l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              )}
+            </button>
+          )}
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT[chat.status] ?? 'bg-[var(--kr-text-3)]'}`}
             aria-label={`Status: ${chat.status}`}
           />
           <span className="font-mono text-xs font-semibold text-[var(--kr-text)] truncate">
-            {chat.senderName}
+            <Hl text={chat.senderName} />
           </span>
           {isPinned && (
             <span className="font-mono text-[9px] text-[#f5c542] shrink-0">★</span>
@@ -76,7 +111,7 @@ export function ChatItem({ chat, selected, compact = false, onSelect }: Props) {
 
       {!compact && lastMsg && (
         <p className="font-mono text-[11px] text-[var(--kr-text-2)] truncate pl-4">
-          {lastMsg.text}
+          <Hl text={lastMsg.text} />
         </p>
       )}
 

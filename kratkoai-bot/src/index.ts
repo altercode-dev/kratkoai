@@ -5,6 +5,9 @@ export interface Env {
   OPENROUTER_API_KEY: string;
   MESSAGES_DB: KVNamespace;
   AI: Ai;
+  DB: D1Database;
+  VECTORIZE: VectorizeIndex;
+  CHAT_ROOM: DurableObjectNamespace;
   CLERK_ISSUER: string;
   CLERK_JWKS_URL: string;
   WORKER_URL?: string;

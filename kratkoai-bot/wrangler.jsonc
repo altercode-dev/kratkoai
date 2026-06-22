@@ -15,6 +15,38 @@
 			"id": "f46ce94e24ba4295a15e3097571fe3c0"
 		}
 	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "kratkoai-db",
+			"database_id": "placeholder-replace-with-wrangler-d1-create",
+			"migrations_dir": "migrations",
+			"migrations_table": "d1_migrations"
+		}
+	],
+	"vectorize": [
+		{
+			"binding": "VECTORIZE",
+			"index_name": "knowledge-base"
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "CHAT_ROOM",
+				"class_name": "ChatRoom"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["ChatRoom"]
+		}
+	],
 	"ratelimits": [
 		{
 			"name": "RATE_LIMITER",

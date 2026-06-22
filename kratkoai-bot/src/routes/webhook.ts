@@ -1,11 +1,13 @@
 import { Hono } from "hono";
 import { Env } from "../types/env";
-import { getOrgIdByToken } from "../services/bot";
 import { normalizeUpdate, TelegramUpdate } from "../services/telegram";
 import { getChat, saveChat, ensureChatIndex, bumpLastUpdate } from "../services/chats";
-import { getKnowledge } from "../services/knowledge";
 import { callAI } from "../services/ai";
 import { SLA_MAP } from "../utils/helpers";
+import { BotDB } from "../db/bot";
+import { ChatDB } from "../db/chats";
+import { KnowledgeDB } from "../db/knowledge";
+import { queryKnowledge } from "../services/rag";
 
 const webhook = new Hono<{ Bindings: Env }>();
 
@@ -16,7 +18,17 @@ webhook.post("/", async (c) => {
   const env = c.env;
   const url = new URL(c.req.url);
   const incomingToken = url.searchParams.get("token") ?? env.TELEGRAM_TOKEN;
-  const orgId = await getOrgIdByToken(env, incomingToken);
+
+  // D1-first, KV-fallback for token lookup
+  let orgId: string | null = null;
+  if (env.DB) {
+    const botDB = new BotDB(env.DB);
+    orgId = await botDB.getOrgByToken(incomingToken);
+  }
+  if (!orgId) {
+    const { getOrgIdByToken } = await import("../services/bot");
+    orgId = await getOrgIdByToken(env, incomingToken);
+  }
 
   if (!orgId) {
     console.error(
@@ -47,7 +59,25 @@ webhook.post("/", async (c) => {
   const senderName = [from.first_name, from.last_name].filter(Boolean).join(" ") || "Unknown";
   const senderUsername = from.username ?? "";
 
-  const knowledge = (await env.MESSAGES_DB.get(`__knowledge__:${orgId}`)) ?? "";
+  // RAG: query knowledge base via Vectorize (if available), fallback to raw KB
+  let knowledge = "";
+  try {
+    if (env.VECTORIZE && env.AI) {
+      knowledge = await queryKnowledge(orgId, userText, env);
+    }
+  } catch {
+    // RAG unavailable
+  }
+  if (!knowledge) {
+    if (env.DB) {
+      const kbDB = new KnowledgeDB(env.DB);
+      const kb = await kbDB.get(orgId);
+      knowledge = kb.content;
+    } else {
+      knowledge = (await env.MESSAGES_DB.get(`__knowledge__:${orgId}`)) ?? "";
+    }
+  }
+
   const ai = await callAI(userText, knowledge, env);
 
   const now = Date.now();
@@ -85,11 +115,33 @@ webhook.post("/", async (c) => {
   chat.updatedAt = now;
   chat.status = "new";
 
-  await Promise.all([
+  // Dual-write: KV (primary) + D1 (new)
+  const kvPromise = Promise.all([
     saveChat(env, chat),
     ensureChatIndex(env, orgId, chatId),
     bumpLastUpdate(env, orgId),
   ]);
+
+  const d1Promise = env.DB ? (async () => {
+    const chatDB = new ChatDB(env.DB);
+    await chatDB.upsertChat(chat);
+  })() : Promise.resolve();
+
+  await Promise.all([kvPromise, d1Promise]);
+
+  // Broadcast via Durable Object WebSocket
+  if (env.CHAT_ROOM) {
+    try {
+      const durableId = env.CHAT_ROOM.idFromName(`org:${orgId}`);
+      const stub = env.CHAT_ROOM.get(durableId);
+      await stub.fetch(`http://do/broadcast`, {
+        method: "POST",
+        body: JSON.stringify({ type: "new:message", chatId: chat.id, timestamp: now }),
+      });
+    } catch {
+      // DO unavailable
+    }
+  }
 
   console.log(
     `[webhook] org=${orgId} kind=${kind} chat=${chat.id} from=${senderName} priority=${chat.priority}`

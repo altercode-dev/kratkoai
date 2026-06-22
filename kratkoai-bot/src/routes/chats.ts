@@ -4,6 +4,7 @@ import { listChats, loadOwnedChat, saveChat, ensureChatIndex, bumpLastUpdate } f
 import { getBotToken } from "../services/bot";
 import { sendMessage } from "../services/telegram";
 import { parsePositiveInt } from "../utils/helpers";
+import { ChatDB } from "../db/chats";
 
 const chats = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
 
@@ -54,8 +55,7 @@ chats.post("/send", async (c) => {
 
   let tgData: { ok: boolean; description?: string };
   try {
-    const tgRes = await sendMessage(token, chat.chatId, trimmed);
-    tgData = tgRes;
+    tgData = await sendMessage(token, chat.chatId, trimmed);
   } catch (error) {
     console.error("[send] Telegram fetch failed:", error);
     return c.json({ error: "Telegram upstream unavailable" }, 502);
@@ -75,7 +75,20 @@ chats.post("/send", async (c) => {
     saveChat(c.env, chat),
     ensureChatIndex(c.env, auth.orgId, chat.chatId),
     bumpLastUpdate(c.env, auth.orgId),
+    c.env.DB ? new ChatDB(c.env.DB).upsertChat(chat) : Promise.resolve(),
   ]);
+
+  // Broadcast via Durable Object
+  if (c.env.CHAT_ROOM) {
+    try {
+      const durableId = c.env.CHAT_ROOM.idFromName(`org:${auth.orgId}`);
+      const stub = c.env.CHAT_ROOM.get(durableId);
+      await stub.fetch(`http://do/broadcast`, {
+        method: "POST",
+        body: JSON.stringify({ type: "chat:updated", chatId: chat.id, timestamp: now }),
+      });
+    } catch { /* DO unavailable */ }
+  }
 
   return c.json({ ok: true, chat, ticket: chat });
 });
@@ -106,6 +119,7 @@ chats.post("/:id/status", async (c) => {
     saveChat(c.env, chat),
     ensureChatIndex(c.env, auth.orgId, chat.chatId),
     bumpLastUpdate(c.env, auth.orgId),
+    c.env.DB ? new ChatDB(c.env.DB).upsertChat(chat) : Promise.resolve(),
   ]);
 
   return c.json({ ok: true, chat, ticket: chat });
@@ -132,9 +146,19 @@ chats.post("/:id/regenerate", async (c) => {
   }
 
   const { callAI } = await import("../services/ai");
-  const { getKnowledge } = await import("../services/knowledge");
-  const kb = await getKnowledge(c.env, auth.orgId);
-  const ai = await callAI(targetMessage.text, kb.content, c.env);
+  const { KnowledgeDB } = await import("../db/knowledge");
+  let knowledge = "";
+  if (c.env.DB) {
+    const kbDB = new KnowledgeDB(c.env.DB);
+    const kb = await kbDB.get(auth.orgId);
+    knowledge = kb.content;
+  } else {
+    const { getKnowledge } = await import("../services/knowledge");
+    const kb = await getKnowledge(c.env, auth.orgId);
+    knowledge = kb.content;
+  }
+
+  const ai = await callAI(targetMessage.text, knowledge, c.env);
 
   targetMessage.aiSuggestion = ai.reply;
   targetMessage.aiConfidence = ai.confidence;
@@ -147,14 +171,13 @@ chats.post("/:id/regenerate", async (c) => {
   await Promise.all([
     saveChat(c.env, chat),
     bumpLastUpdate(c.env, auth.orgId),
+    c.env.DB ? new ChatDB(c.env.DB).upsertChat(chat) : Promise.resolve(),
   ]);
 
   return c.json({ ok: true, chat, ticket: chat });
 });
 
-// Legacy route alias
 chats.post("/ticket/:id/status", async (c) => {
-  // Redirect to the new route handler
   const auth = getAuth(c);
   const chatIdRaw = c.req.param("id");
 
@@ -180,6 +203,7 @@ chats.post("/ticket/:id/status", async (c) => {
     saveChat(c.env, chat),
     ensureChatIndex(c.env, auth.orgId, chat.chatId),
     bumpLastUpdate(c.env, auth.orgId),
+    c.env.DB ? new ChatDB(c.env.DB).upsertChat(chat) : Promise.resolve(),
   ]);
 
   return c.json({ ok: true, chat, ticket: chat });

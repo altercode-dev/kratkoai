@@ -23,6 +23,8 @@ export async function ingestKnowledgeBase(
   content: string,
   env: Env,
 ): Promise<{ chunksCount: number }> {
+  if (!env.VECTORIZE) return { chunksCount: 0 };
+
   const chunks = chunkText(content, orgId);
 
   if (chunks.length === 0) return { chunksCount: 0 };
@@ -36,7 +38,7 @@ export async function ingestKnowledgeBase(
 
     const embedData = embedResult as { data: number[][] };
 
-    await env.VECTORIZE.upsert(batch.map((chunk, j) => ({
+    await env.VECTORIZE!.upsert(batch.map((chunk, j) => ({
       id: chunk.id,
       values: embedData.data[j],
       metadata: {
@@ -55,6 +57,8 @@ export async function queryKnowledge(
   userQuery: string,
   env: Env,
 ): Promise<string> {
+  if (!env.VECTORIZE || !env.AI) return "";
+
   const queryEmbedding = await env.AI.run("@cf/baai/bge-base-en-v1.5" as keyof AiModels, {
     text: [userQuery],
   });

@@ -4,7 +4,7 @@ export interface Env {
   MESSAGES_DB: KVNamespace;
   AI: Ai;
   DB: D1Database;
-  VECTORIZE: VectorizeIndex;
+  VECTORIZE?: VectorizeIndex;
   CHAT_ROOM: DurableObjectNamespace;
   CLERK_ISSUER: string;
   CLERK_JWKS_URL: string;

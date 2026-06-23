@@ -24,7 +24,12 @@
 			"migrations_table": "d1_migrations"
 		}
 	],
-	"vectorize": [],
+	"vectorize": [
+		{
+			"binding": "VECTORIZE",
+			"index_name": "knowledge-base"
+		}
+	],
 	"ai": {
 		"binding": "AI"
 	},

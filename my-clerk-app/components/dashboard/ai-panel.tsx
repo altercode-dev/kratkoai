@@ -25,32 +25,44 @@ export function AIPanel({ chat, onUseDraft, onClose }: Props) {
 
   const lastAi = chat.messages.findLast((m) => m.aiSuggestion)
   const suggestion = lastAi?.aiSuggestion ?? null
-  const confidence = lastAi?.aiConfidence ?? 0
+  const [streamedConfidence, setStreamedConfidence] = useState<number | null>(null)
+  const confidence = streamedConfidence ?? lastAi?.aiConfidence ?? 0
 
   const displayText = streamText ?? suggestion
 
+  // Find last customer message to send to /api/stream/ai
+  const lastUserMessage = [...chat.messages].reverse().find((m) => m.role === 'user')?.text ?? ''
+
   async function handleRegenerate() {
+    if (!lastUserMessage) {
+      setError('No customer message to generate a reply for.')
+      return
+    }
     abortRef.current = false
     setLoading(true)
     setError(null)
     setStreamText('')
+    setStreamedConfidence(null)
     setIsStreaming(true)
 
     const api = createApi(() => getToken())
 
     try {
       let accumulated = ''
-      for await (const token of api.streamSuggest(chat.id)) {
-        if (abortRef.current) break
-        accumulated += token
+      const gen = api.streamSuggest(lastUserMessage)
+      let next = await gen.next()
+      while (!next.done) {
+        if (abortRef.current) { await gen.return(0); break }
+        accumulated += next.value
         setStreamText(accumulated)
+        next = await gen.next()
       }
       if (!abortRef.current) {
-        await queryClient.invalidateQueries({ queryKey: ['chats'] })
-        push('AI suggestion updated', 'success')
+        if (typeof next.value === 'number') setStreamedConfidence(next.value)
+        push('AI suggestion ready', 'success')
       }
     } catch {
-      // SSE endpoint not available — fall back to one-shot regenerate
+      // SSE not available — fall back to one-shot regenerate
       setStreamText(null)
       try {
         await api.regenerate(chat.id)

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useAuth, useUser } from '@clerk/nextjs'
+import { useAuth } from '@clerk/nextjs'
 import { useStore } from '@/stores/ui'
 
 const WS_BASE = process.env.NEXT_PUBLIC_API_BASE_URL!.replace(/^http/, 'ws')
@@ -10,7 +10,6 @@ const MAX_BACKOFF_MS = 30_000
 
 export function useWebSocket() {
   const { getToken } = useAuth()
-  const { user } = useUser()
   const qc = useQueryClient()
   const { setHasUnread, autoRefresh, setWsConnected } = useStore()
   const wsRef = useRef<WebSocket | null>(null)
@@ -18,17 +17,20 @@ export function useWebSocket() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (!autoRefresh || !user?.id) return
+    if (!autoRefresh) return
 
     let cancelled = false
 
     async function connect() {
       if (cancelled) return
 
+      // Browser WebSocket can't send custom headers — pass token as subprotocol.
+      // Backend must accept: Authorization: Bearer <token> OR Sec-WebSocket-Protocol token.
+      // Ask altercode-dev to support ?token= query param in authMiddleware for WS upgrades.
       const token = await getToken()
       if (!token || cancelled) return
 
-      const url = `${WS_BASE}/api/ws/${user!.id}?token=${encodeURIComponent(token)}`
+      const url = `${WS_BASE}/api/stream/ws?token=${encodeURIComponent(token)}`
       const ws = new WebSocket(url)
       wsRef.current = ws
 
@@ -65,5 +67,5 @@ export function useWebSocket() {
       wsRef.current = null
       setWsConnected(false)
     }
-  }, [autoRefresh, user?.id, getToken, qc, setHasUnread, setWsConnected])
+  }, [autoRefresh, getToken, qc, setHasUnread, setWsConnected])
 }

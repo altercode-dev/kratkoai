@@ -1,4 +1,4 @@
-import type { Chat, Stats, BotStatus, KnowledgeBase, KnowledgeSearchResult } from '@/types'
+import type { Chat, Stats, BotStatus, KnowledgeBase } from '@/types'
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL!
 
@@ -72,21 +72,24 @@ export function createApi(getToken: () => Promise<string | null>) {
     disconnectBot: () =>
       request<{ ok: boolean }>('/api/bot/disconnect', getToken, { method: 'POST' }),
 
-    searchKnowledge: (query: string) =>
-      request<{ results: KnowledgeSearchResult[] }>(`/api/knowledge?q=${encodeURIComponent(query)}`, getToken),
-
-    streamSuggest: async function* (chatId: string): AsyncGenerator<string> {
+    // POST /api/stream/ai — streams AI reply tokens for a given user message.
+    // Events: { type:"token", content:"..." } and { type:"done", confidence:N, grounded:bool }
+    streamSuggest: async function* (message: string): AsyncGenerator<string, number, unknown> {
       const token = await getToken()
-      const res = await fetch(`${BASE}/api/chat/${chatId}/suggest`, {
+      const res = await fetch(`${BASE}/api/stream/ai`, {
+        method: 'POST',
         headers: {
-          Accept: 'text/event-stream',
+          'Content-Type': 'application/json',
+          'Accept': 'text/event-stream',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        body: JSON.stringify({ message }),
       })
       if (!res.ok || !res.body) throw new Error(`${res.status}`)
       const reader = res.body.getReader()
       const dec = new TextDecoder()
       let buf = ''
+      let confidence = 0
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
@@ -96,16 +99,14 @@ export function createApi(getToken: () => Promise<string | null>) {
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue
           const payload = line.slice(6).trim()
-          if (payload === '[DONE]') return
           try {
-            const parsed = JSON.parse(payload) as { token?: string; done?: boolean }
-            if (parsed.token) yield parsed.token
-            if (parsed.done) return
-          } catch {
-            if (payload) yield payload
-          }
+            const parsed = JSON.parse(payload) as { type: string; content?: string; confidence?: number }
+            if (parsed.type === 'token' && parsed.content) yield parsed.content
+            if (parsed.type === 'done') { confidence = parsed.confidence ?? 0; return confidence }
+          } catch { /* skip malformed chunk */ }
         }
       }
+      return confidence
     },
   }
 }

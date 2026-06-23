@@ -1,7 +1,8 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  /* config options here */
-};
+  output: 'export',   // Static HTML export — works with Cloudflare Pages, no adapter needed
+  trailingSlash: true, // Cloudflare Pages serves index.html per directory
+}
 
-export default nextConfig;
+export default nextConfig

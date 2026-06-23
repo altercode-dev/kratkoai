@@ -10,7 +10,7 @@ import { useTypingIndicator } from '@/hooks/use-typing-indicator'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
 import { useToastStore } from '@/stores/toast'
-import { renderMarkdown } from '@/lib/markdown'
+import { renderMarkdown, renderMessage } from '@/lib/markdown'
 import type { Chat } from '@/types'
 import { formatTime, priorityColor, tagColor } from '@/lib/utils'
 
@@ -404,7 +404,8 @@ export function ConversationView({ chat, onBack }: Props) {
                               : 'bg-[#00e5ff]/10 text-[var(--kr-text)] rounded-tr-none border border-[#00e5ff]/20'
                         }`}
                       >
-                        {msg.text}
+                        {/* eslint-disable-next-line react/no-danger */}
+                        <span dangerouslySetInnerHTML={{ __html: renderMessage(msg.text) }} />
                         {msg.aiConfidence !== undefined && (
                           <span className="ml-2 font-mono text-[8px] opacity-40">✦ {msg.aiConfidence}%</span>
                         )}

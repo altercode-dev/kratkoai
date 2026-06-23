@@ -52,3 +52,9 @@ export interface BotStatus {
 export interface KnowledgeBase {
   content: string
 }
+
+export interface KnowledgeSearchResult {
+  id: string
+  content: string
+  score: number
+}

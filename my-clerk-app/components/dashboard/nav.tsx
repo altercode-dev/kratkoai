@@ -49,7 +49,7 @@ function ThemeToggle() {
 export function Nav() {
   const pathname = usePathname()
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const { setCommandPaletteOpen, hasUnread, setHasUnread, focusMode, setFocusMode } = useStore()
+  const { setCommandPaletteOpen, hasUnread, setHasUnread, focusMode, setFocusMode, wsConnected } = useStore()
   const t = useTranslations('nav')
 
   const tabs = [
@@ -160,6 +160,14 @@ export function Nav() {
           )}
         </button>
 
+        <span
+          title={wsConnected ? 'Live — connected' : 'Disconnected'}
+          aria-label={wsConnected ? 'Live connection active' : 'No live connection'}
+          className="flex items-center gap-1 font-mono text-[9px] text-[var(--kr-text-3)] select-none"
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${wsConnected ? 'bg-green-400' : 'bg-[var(--kr-text-3)]'}`} />
+          {wsConnected ? 'live' : 'offline'}
+        </span>
         <ThemeToggle />
         <UserButton />
       </div>

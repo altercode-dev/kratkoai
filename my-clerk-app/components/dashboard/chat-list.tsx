@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStore } from '@/stores/ui'
 import { useChats, useUpdateStatus } from '@/hooks/use-chats'
-import { useStreamPoll } from '@/hooks/use-stream-poll'
+import { useWebSocket } from '@/hooks/use-websocket'
 import { useNewChatAlert } from '@/hooks/use-new-chat-alert'
 import { useFaviconBadge } from '@/hooks/use-favicon-badge'
 import { ChatItem } from './chat-item'
@@ -69,7 +69,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
     { label: t('done'),   value: 'resolved' },
   ]
   const { data: chats, isLoading, error } = useChats(filter)
-  useStreamPoll()
+  useWebSocket()
   useNewChatAlert(chats)
 
   const usedTags = availableTags.filter((tag) =>

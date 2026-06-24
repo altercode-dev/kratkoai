@@ -95,9 +95,14 @@ export function Nav() {
       className="flex items-center justify-between px-7 h-14 border-b border-[var(--kr-border)] bg-[var(--kr-surface)]/95 backdrop-blur sticky top-0 z-50"
       role="navigation"
     >
-      <span className="font-mono text-xs font-bold tracking-widest uppercase" style={{ color: 'var(--kr-accent, #00e5ff)' }}>
+      <Link
+        href="/dashboard"
+        aria-label="Go to dashboard"
+        className="font-mono text-xs font-bold tracking-widest uppercase hover:opacity-80 transition-opacity"
+        style={{ color: 'var(--kr-accent, #00e5ff)' }}
+      >
         KratkoAI
-      </span>
+      </Link>
 
       <div className="flex gap-1" role="tablist" aria-label="Main navigation">
         {tabs.map((tab) => {

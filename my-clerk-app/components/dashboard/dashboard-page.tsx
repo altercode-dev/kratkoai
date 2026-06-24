@@ -11,7 +11,7 @@ import type { Chat } from '@/types'
 export function DashboardPage() {
   const {
     selectedChatId, setSelectedChat,
-    statsSidebarOpen, viewMode,
+    statsSidebarOpen, toggleStatsSidebar, viewMode,
     focusMode,
     chatListWidth, setChatListWidth,
   } = useStore()
@@ -103,11 +103,28 @@ export function DashboardPage() {
         <ConversationView chat={selectedChat} onBack={() => setSelectedChat(null)} />
       </div>
 
-      {/* Right: stats sidebar — hidden in focus mode */}
-      {statsSidebarOpen && !focusMode && (
-        <div className="w-[320px] shrink-0 border-l border-[var(--kr-border)] bg-[var(--kr-surface)] overflow-y-auto hidden lg:block">
-          <StatsSidebar />
-        </div>
+      {/* Right: stats sidebar — collapsible, hidden in focus mode */}
+      {!focusMode && (
+        statsSidebarOpen ? (
+          <div className="w-[320px] shrink-0 border-l border-[var(--kr-border)] bg-[var(--kr-surface)] overflow-y-auto hidden lg:block">
+            <StatsSidebar onCollapse={toggleStatsSidebar} />
+          </div>
+        ) : (
+          <button
+            onClick={toggleStatsSidebar}
+            title="Show live stats"
+            aria-label="Show live stats"
+            className="hidden lg:flex w-9 shrink-0 border-l border-[var(--kr-border)] bg-[var(--kr-surface)] flex-col items-center gap-3 pt-5 text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors group"
+          >
+            <span className="text-xs leading-none">‹</span>
+            <span
+              className="font-mono text-[9px] uppercase tracking-widest"
+              style={{ writingMode: 'vertical-rl' }}
+            >
+              Stats
+            </span>
+          </button>
+        )
       )}
     </div>
   )

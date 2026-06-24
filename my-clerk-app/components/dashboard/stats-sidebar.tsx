@@ -3,15 +3,27 @@
 import { useTranslations } from 'next-intl'
 import { useStats } from '@/hooks/use-stats'
 
-export function StatsSidebar() {
+export function StatsSidebar({ onCollapse }: { onCollapse?: () => void }) {
   const t = useTranslations('stats')
   const { data: stats, isLoading } = useStats()
 
   return (
     <div className="p-5 space-y-6">
-      <h2 className="font-mono text-[10px] uppercase tracking-widest text-[var(--kr-text-3)]">
-        {t('title')}
-      </h2>
+      <div className="flex items-center justify-between">
+        <h2 className="font-mono text-[10px] uppercase tracking-widest text-[var(--kr-text-3)]">
+          {t('title')}
+        </h2>
+        {onCollapse && (
+          <button
+            onClick={onCollapse}
+            title="Collapse stats"
+            aria-label="Collapse stats"
+            className="font-mono text-[var(--kr-text-3)] hover:text-[var(--kr-text)] transition-colors text-xs leading-none px-1"
+          >
+            ›
+          </button>
+        )}
+      </div>
 
       {isLoading && (
         <div className="space-y-3">

@@ -41,11 +41,15 @@ function getClerkJwks(env: Env): ReturnType<typeof createRemoteJWKSet> {
 export async function authenticate(request: Request, env: Env): Promise<AuthContext | null> {
   const header = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match) return null;
+
+  // Браузер не может слать заголовки на WS-upgrade — берём токен из ?token= как fallback
+  const queryToken = new URL(request.url).searchParams.get("token");
+  const token = match ? match[1] : queryToken;
+  if (!token) return null;
 
   let payload: JWTPayload;
   try {
-    ({ payload } = await jwtVerify(match[1], getClerkJwks(env), { issuer: env.CLERK_ISSUER }));
+    ({ payload } = await jwtVerify(token, getClerkJwks(env), { issuer: env.CLERK_ISSUER }));
   } catch (error) {
     console.error("[auth] Invalid Clerk token", error);
     return null;

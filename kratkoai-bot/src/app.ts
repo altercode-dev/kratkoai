@@ -29,10 +29,10 @@ app.use("/api/*", rateLimitMiddleware);
 app.use("/api/*", authMiddleware);
 
 app.route("/api", chatRoutes);
-app.route("/api", statsRoutes);
-app.route("/api", knowledgeRoutes);
-app.route("/api", botRoutes);
-app.route("/api", streamRoutes);
+app.route("/api/stats", statsRoutes);
+app.route("/api/knowledge", knowledgeRoutes);
+app.route("/api/bot", botRoutes);
+app.route("/api/stream", streamRoutes);
 
 app.notFound((c) => c.text("Not Found", 404));
 

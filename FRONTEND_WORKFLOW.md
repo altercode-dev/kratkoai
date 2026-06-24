@@ -20,14 +20,10 @@
 
 ## Быстрый старт
 
-### Клонируй и запусти
+### Получи код и запусти
 
 ```bash
-# Клонируй репозиторий
-git clone https://github.com/altercode-dev/kratkoai.git
-cd kratkoai
-
-# Frontend (Next.js dashboard)
+# Получи код от Альтеракода (прямая передача файлов)
 cd my-clerk-app
 npm install
 npm run dev
@@ -48,10 +44,10 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
 
 # Backend API URL
-NEXT_PUBLIC_API_URL=https://kratkoai-bot.vladobot20006.workers.dev
+NEXT_PUBLIC_API_URL=https://kratkoai-bot-git.vladobot20006.workers.dev
 
 # WebSocket URL
-NEXT_PUBLIC_WS_URL=wss://kratkoai-bot.vladobot20006.workers.dev
+NEXT_PUBLIC_WS_URL=wss://kratkoai-bot-git.vladobot20006.workers.dev
 ```
 
 ---
@@ -86,7 +82,7 @@ NEXT_PUBLIC_WS_URL=wss://kratkoai-bot.vladobot20006.workers.dev
 │   ├── src/db/        ← D1 database layer             │
 │   └── wrangler.jsonc ← Cloudflare config             │
 │                                                     │
-│   URL: https://kratkoai-bot.vladobot20006.workers.dev│
+│   URL: https://kratkoai-bot-git.vladobot20006.workers.dev│
 │                                                     │
 ├─────────────────────────────────────────────────────┤
 │              Cloudflare (общие ресурсы)              │
@@ -168,7 +164,7 @@ Backend bug: /api/chats возвращает 401
 ### Базовый URL
 
 ```
-https://kratkoai-bot.vladobot20006.workers.dev
+https://kratkoai-bot-git.vladobot20006.workers.dev
 ```
 
 ### Все эндпоинты
@@ -334,7 +330,7 @@ export default function RootLayout({ children }) {
 
 **Решение:**
 1. Проверь `NEXT_PUBLIC_API_URL` в `.env.local`
-2. Открой URL в браузере: `https://kratkoai-bot.vladobot20006.workers.dev/webhook`
+2. Открой URL в браузере: `https://kratkoai-bot-git.vladobot20006.workers.dev/webhook`
 3. Должен ответить `OK`
 4. Если нет → напиши мне
 
@@ -354,7 +350,7 @@ npm run build
 
 ### Frontend (Cloudflare Pages)
 
-**Твой деплой** — через `wrangler pages deploy`. Прямой API, без GitHub.
+**Твой деплой** — через `wrangler pages deploy`. Прямой API.
 
 #### Получение токена (один раз)
 

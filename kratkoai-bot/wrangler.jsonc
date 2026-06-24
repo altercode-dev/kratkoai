@@ -63,13 +63,6 @@
 				"queue": "ai-processing",
 				"binding": "AI_QUEUE"
 			}
-		],
-		"consumers": [
-			{
-				"queue": "ai-processing",
-				"max_retries": 3,
-				"dead_letter_queue": "ai-processing-dlq"
-			}
 		]
 	},
 	"assets": { "directory": "./public/", "binding": "ASSETS" }

@@ -2,6 +2,15 @@ import type { Chat, Stats, BotStatus, KnowledgeBase } from '@/types'
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL!
 
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
 async function request<T>(
   path: string,
   getToken: () => Promise<string | null>,
@@ -16,7 +25,15 @@ async function request<T>(
       ...options?.headers,
     },
   })
-  if (!res.ok) throw new Error(`API ${res.status}: ${res.statusText}`)
+  if (!res.ok) {
+    // Backend returns { error: "..." } — surface that message instead of a generic status.
+    let message = `API ${res.status}: ${res.statusText}`
+    try {
+      const body = await res.json()
+      if (body && typeof body.error === 'string' && body.error) message = body.error
+    } catch { /* non-JSON error body — keep the status message */ }
+    throw new ApiError(res.status, message)
+  }
   return res.json()
 }
 

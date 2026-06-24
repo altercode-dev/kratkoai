@@ -66,7 +66,7 @@ export function createApi(getToken: () => Promise<string | null>) {
     connectBot: (token: string, webhookUrl?: string) =>
       request<{ ok: boolean }>('/api/bot/connect', getToken, {
         method: 'POST',
-        body: JSON.stringify({ token, webhookUrl }),
+        body: JSON.stringify({ botToken: token, webhookUrl }),
       }),
 
     disconnectBot: () =>

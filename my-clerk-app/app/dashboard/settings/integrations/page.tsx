@@ -68,13 +68,13 @@ export default function IntegrationsPage() {
 
           {connected && botStatus ? (
             <div className="space-y-3">
-              {botStatus.username && (
+              {botStatus.bot?.username && (
                 <div className="bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-lg px-4 py-3">
                   <p className="font-mono text-[10px] text-[var(--kr-text-3)] mb-1">Bot username</p>
-                  <p className="font-mono text-xs text-[var(--kr-text)]">@{botStatus.username}</p>
-                  {botStatus.connectedAt && (
+                  <p className="font-mono text-xs text-[var(--kr-text)]">@{botStatus.bot.username}</p>
+                  {botStatus.bot.first_name && (
                     <p className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1">
-                      Connected {new Date(botStatus.connectedAt).toLocaleString()}
+                      {botStatus.bot.first_name}
                     </p>
                   )}
                 </div>

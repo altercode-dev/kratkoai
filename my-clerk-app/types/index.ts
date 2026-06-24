@@ -45,8 +45,12 @@ export interface Stats {
 
 export interface BotStatus {
   connected: boolean
-  username?: string
-  connectedAt?: number
+  bot?: {
+    id?: number
+    username?: string
+    first_name?: string
+  }
+  orgId?: string
 }
 
 export interface KnowledgeBase {

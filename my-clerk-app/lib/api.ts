@@ -38,13 +38,13 @@ export function createApi(getToken: () => Promise<string | null>) {
       }),
 
     updateStatus: (chatId: string, status: string) =>
-      request<{ ok: boolean }>(`/api/chat/${chatId}/status`, getToken, {
+      request<{ ok: boolean }>(`/api/${chatId}/status`, getToken, {
         method: 'POST',
         body: JSON.stringify({ status }),
       }),
 
     regenerate: (chatId: string) =>
-      request<{ ok: boolean; chat?: Chat }>(`/api/chat/${chatId}/regenerate`, getToken, {
+      request<{ ok: boolean; chat?: Chat }>(`/api/${chatId}/regenerate`, getToken, {
         method: 'POST',
       }),
 

@@ -104,11 +104,11 @@ NEXT_PUBLIC_WS_URL=wss://kratkoai-bot.vladobot20006.workers.dev
 
 | Что | Кто | Как |
 |-----|-----|-----|
-| **Frontend код** (React, Next.js, стили) | **Ты** | Коммит в `my-clerk-app/`, деплой на Vercel |
-| **Backend код** (Hono, AI, DB) | **Альтеракод** | Коммит в `kratkoai-bot/`, деплой на Cloudflare |
+| **Frontend код** (React, Next.js, стили) | **Ты** | Коммит, деплой на Cloudflare Pages через API |
+| **Backend код** (Hono, AI, DB) | **Альтеракод** | Коммит, деплой на Cloudflare Workers |
 | **Clerk настройка** | **Альтеракод** | Cloudflare Worker secrets |
-| **Vercel деплой** | **Ты** | GitHub → Vercel автоматически |
-| **Cloudflare деплой** | **Альтеракод** | `wrangler deploy` |
+| **Cloudflare Pages деплой** | **Ты** | `wrangler pages deploy` |
+| **Cloudflare Workers деплой** | **Альтеракод** | `wrangler deploy` |
 | **Ошибки бэкенда** | **Ты → Альтеракод** | Скриншот + описание |
 | **Ошибки фронтенда** | **Ты** | Исправляешь сам |
 
@@ -304,7 +304,7 @@ Clerk Organizations = multi-tenancy:
 ```typescript
 app.use('/api/*', cors({ origin: '*' }))
 ```
-В production нужно будет указать конкретный домен Vercel.
+В production нужно будет указать конкретный домен Cloudflare Pages.
 
 ### Clerk "SDK failed to load"
 
@@ -354,16 +354,13 @@ npm run build
 
 ### Frontend (Cloudflare Pages)
 
-**Твой деплой** — через Cloudflare Pages API. Тебе нужен API токен.
+**Твой деплой** — через `wrangler pages deploy`. Прямой API, без GitHub.
 
 #### Получение токена (один раз)
 
-1. Попроси меня (Альтеракод) создать токен **или** создай сам:
-   - Попроси Альтеракода добавить тебя как **Member** в Cloudflare аккаунт
-   - Или попроси создать токен с правами `Cloudflare Pages: Edit`
-2. Получи от меня:
-   - **Account ID:** `5c3fe1901d4e99fe360a1130624c6ae1`
-   - **API Token:** `cfut_...`
+Попроси меня (Альтеракод):
+- **Account ID:** `5c3fe1901d4e99fe360a1130624c6ae1`
+- **API Token:** скажи — я создам токен с правами `Cloudflare Pages: Edit`
 
 #### Настройка (один раз)
 
@@ -387,19 +384,18 @@ npm run build
 npx wrangler pages deploy .next --project-name=kratkoai-dashboard
 ```
 
-#### Автодеплой через GitHub (рекомендуется)
+#### Полный цикл деплоя
 
-Можно настроить автоматический деплой:
-1. В Cloudflare Dashboard → Pages → `kratkoai-dashboard`
-2. Settings → Builds & deployments
-3. Connect to Git → GitHub → выбери `altercode-dev/kratkoai`
-4. Настрой:
-   - **Framework:** Next.js
-   - **Build command:** `cd my-clerk-app && npm install && npm run build`
-   - **Build output:** `my-clerk-app/.next`
-   - **Root directory:** `my-clerk-app`
+```bash
+# 1. Внеси изменения
+# 2. Сбилдь
+cd my-clerk-app && npm run build
 
-После этого каждый push в `main` → автоматический деплой.
+# 3. Деплой
+npx wrangler pages deploy .next --project-name=kratkoai-dashboard
+
+# 4. Cloudflare вернёт URL: https://kratkoai-dashboard.pages.dev
+```
 
 ### Backend (Cloudflare Workers)
 
@@ -479,13 +475,11 @@ npx wrangler tail  # Live logs
 ## Контакты
 
 **Альтеракод** (Backend):  
-- GitHub: [@altercode-dev](https://github.com/altercode-dev)
-- Репо: https://github.com/altercode-dev/kratkoai
+- Cloudflare Account: Vladobot20006@gmail.com
 
 **Как связаться:**
-1. GitHub Issues: заведи issue в репозитории
-2. GitHub Discussions
-3. Прямое сообщение
+1. Прямое сообщение
+2. По ошибкам — скриншот + описание в чат
 
 ---
 

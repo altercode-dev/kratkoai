@@ -126,7 +126,7 @@
                         │
                         ▼
 ┌─────────────────────────────────────────────────────────┐
-│              Next.js 15 Dashboard (Vercel)               │
+│              Next.js 15 Dashboard (Cloudflare Pages)              │
 │  Clerk Auth → TanStack Query → WebSocket → UI           │
 └─────────────────────────────────────────────────────────┘
 ```

@@ -228,7 +228,7 @@ kratkoai-bot/
 - `src/services/rag.ts` — optional VECTORIZE handling
 
 #### Deployed
-- **Worker:** https://kratkoai-bot.vladobot20006.workers.dev
+- **Worker:** https://kratkoai-bot-git.vladobot20006.workers.dev
 - **Version ID:** ce706527-740a-44bc-b2f6-14e783362409
 
 ---
@@ -270,7 +270,7 @@ kratkoai-bot/
 | Static Assets | `ASSETS` | `public/` | ✅ |
 
 **Account ID:** `5c3fe1901d4e99fe360a1130624c6ae1`  
-**Worker URL:** https://kratkoai-bot.vladobot20006.workers.dev
+**Worker URL:** https://kratkoai-bot-git.vladobot20006.workers.dev
 
 ---
 

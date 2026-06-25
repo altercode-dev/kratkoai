@@ -97,6 +97,7 @@ export function Nav() {
     >
       <Link
         href="/dashboard"
+        prefetch={false}
         aria-label="Go to dashboard"
         className="font-mono text-xs font-bold tracking-widest uppercase hover:opacity-80 transition-opacity"
         style={{ color: 'var(--kr-accent, #00e5ff)' }}
@@ -115,6 +116,7 @@ export function Nav() {
             <Link
               key={tab.href}
               href={tab.href}
+              prefetch={false}
               role="tab"
               aria-selected={active}
               className={`relative font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-md transition-all ${

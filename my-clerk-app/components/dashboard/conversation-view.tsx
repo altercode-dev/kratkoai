@@ -80,6 +80,11 @@ export function ConversationView({ chat, onBack }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id])
 
+  // Auto-scroll to the newest message when the conversation grows (live updates)
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [chat?.messages.length])
+
   // Persist draft to store (debounced 400ms)
   useEffect(() => {
     if (!chat?.id) return

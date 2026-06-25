@@ -6,6 +6,7 @@ import { KanbanBoard } from './kanban-board'
 import { ConversationView } from './conversation-view'
 import { StatsSidebar } from './stats-sidebar'
 import { useStore } from '@/stores/ui'
+import { useChats } from '@/hooks/use-chats'
 import type { Chat } from '@/types'
 
 export function DashboardPage() {
@@ -14,11 +15,19 @@ export function DashboardPage() {
     statsSidebarOpen, toggleStatsSidebar, viewMode,
     focusMode,
     chatListWidth, setChatListWidth,
+    filter,
   } = useStore()
-  const [selectedChat, setChat] = useState<Chat | null>(null)
+  const { data: chats } = useChats(filter)
+  const [clickedChat, setClickedChat] = useState<Chat | null>(null)
+
+  // Always prefer the freshest version of the selected chat from the live query,
+  // so new customer messages appear in the open conversation in real time. Fall
+  // back to the clicked snapshot if the chat is filtered out of the current view.
+  const selectedChat =
+    (selectedChatId ? chats?.find((c) => c.id === selectedChatId) : null) ?? clickedChat
 
   function handleSelectChat(chat: Chat) {
-    setChat(chat)
+    setClickedChat(chat)
     setSelectedChat(chat.id)
   }
 

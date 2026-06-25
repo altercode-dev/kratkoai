@@ -2,7 +2,7 @@
 
 import { useStore } from '@/stores/ui'
 import type { Chat } from '@/types'
-import { formatTime, formatSLA, priorityColor, tagColor, highlightText } from '@/lib/utils'
+import { formatTime, formatSLA, slaColor, priorityColor, tagColor, highlightText } from '@/lib/utils'
 
 const STATUS_DOT: Record<string, string> = {
   new: 'bg-[#00e5ff]',
@@ -28,7 +28,7 @@ interface Props {
 export function ChatItem({ chat, selected, compact = false, onSelect, isChecked = false, onToggleCheck }: Props) {
   const lastMsg = chat.messages.at(-1)
   const sla = formatSLA(chat.slaMinutes, chat.createdAt)
-  const slaOverdue = sla === 'Overdue'
+  const isOpen = chat.status !== 'resolved' && chat.status !== 'closed'
   const tags = useStore((s) => s.chatTags[chat.id] ?? EMPTY_TAGS)
   const isPinned = useStore((s) => s.pinnedChats.includes(chat.id))
   const togglePin = useStore((s) => s.togglePin)
@@ -104,7 +104,7 @@ export function ChatItem({ chat, selected, compact = false, onSelect, isChecked 
           >
             ★
           </button>
-          <span className={`font-mono text-[9px] ${slaOverdue ? 'text-[#ff4d6a]' : 'text-[var(--kr-text-3)]'}`}>
+          <span className={`font-mono text-[9px] ${isOpen ? slaColor(chat.slaMinutes, chat.createdAt) : 'text-[var(--kr-text-3)]'}`}>
             {sla}
           </span>
           <span className={`font-mono text-[9px] font-bold ${priorityColor(chat.priority)}`}>

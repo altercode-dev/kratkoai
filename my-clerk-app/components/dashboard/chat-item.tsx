@@ -12,6 +12,10 @@ const STATUS_DOT: Record<string, string> = {
   escalated: 'bg-[#ff4d6a]',
 }
 
+// Stable reference: a Zustand selector returning a fresh [] each call triggers an
+// infinite render loop (React #185), since results are compared by identity.
+const EMPTY_TAGS: string[] = []
+
 interface Props {
   chat: Chat
   selected: boolean
@@ -25,7 +29,7 @@ export function ChatItem({ chat, selected, compact = false, onSelect, isChecked 
   const lastMsg = chat.messages.at(-1)
   const sla = formatSLA(chat.slaMinutes, chat.createdAt)
   const slaOverdue = sla === 'Overdue'
-  const tags = useStore((s) => s.chatTags[chat.id] ?? [])
+  const tags = useStore((s) => s.chatTags[chat.id] ?? EMPTY_TAGS)
   const isPinned = useStore((s) => s.pinnedChats.includes(chat.id))
   const togglePin = useStore((s) => s.togglePin)
   const searchQuery = useStore((s) => s.searchQuery)

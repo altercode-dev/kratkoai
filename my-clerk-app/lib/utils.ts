@@ -25,6 +25,29 @@ export function formatSLA(slaMinutes: number, createdAt: number): string {
   return `${Math.floor(remaining / 60)}h left`
 }
 
+// Rough language detection from a lead's text, used to adapt voice input to the
+// customer's language. Cyrillic → Russian; Turkish-specific letters → Turkish; else English.
+export function detectLang(text: string): 'ru' | 'tr' | 'en' {
+  if (/[Ѐ-ӿ]/.test(text)) return 'ru'
+  if (/[ğışİ]/.test(text)) return 'tr'
+  return 'en'
+}
+
+// BCP-47 codes for the Web Speech API.
+export const SPEECH_LANG: Record<'ru' | 'tr' | 'en', string> = {
+  ru: 'ru-RU',
+  tr: 'tr-TR',
+  en: 'en-US',
+}
+
+// 3-tier urgency color for the SLA timer: green (healthy) → amber (<25% left) → red (overdue)
+export function slaColor(slaMinutes: number, createdAt: number): string {
+  const remaining = slaMinutes - (Date.now() - createdAt) / 60000
+  if (remaining <= 0) return 'text-[#ff4d6a]'
+  if (remaining < slaMinutes * 0.25) return 'text-[#ff8c42]'
+  return 'text-[#00c48c]'
+}
+
 export function priorityColor(priority: string): string {
   if (priority === 'P1') return 'text-red-400'
   if (priority === 'P2') return 'text-yellow-400'

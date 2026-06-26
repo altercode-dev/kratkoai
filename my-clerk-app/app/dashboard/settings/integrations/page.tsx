@@ -3,8 +3,20 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@clerk/nextjs'
-import { createApi } from '@/lib/api'
+import { createApi, ApiError } from '@/lib/api'
 import { useToastStore } from '@/stores/toast'
+
+function connectErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    // 1 bot = 1 account: the most common confusing case.
+    if (err.status === 409) return 'This bot is already linked to another account. Disconnect it there first, then try again.'
+    if (err.status === 400 && /token/i.test(err.message)) return 'Invalid bot token. Re-copy it from @BotFather and try again.'
+    if (err.status === 502) return "Couldn't set the Telegram webhook — the backend may be unreachable. Tell altercode-dev."
+    // Fall back to the backend's own message if it sent one.
+    if (err.message && !err.message.startsWith('API ')) return err.message
+  }
+  return 'Failed to connect — check your token and try again.'
+}
 
 export default function IntegrationsPage() {
   const { getToken } = useAuth()
@@ -26,7 +38,7 @@ export default function IntegrationsPage() {
       qc.invalidateQueries({ queryKey: ['bot-status'] })
       push('Bot connected', 'success')
     },
-    onError: () => push('Failed to connect — check your token', 'error'),
+    onError: (err) => push(connectErrorMessage(err), 'error'),
   })
 
   const disconnect = useMutation({
@@ -68,13 +80,13 @@ export default function IntegrationsPage() {
 
           {connected && botStatus ? (
             <div className="space-y-3">
-              {botStatus.username && (
+              {botStatus.bot?.username && (
                 <div className="bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-lg px-4 py-3">
                   <p className="font-mono text-[10px] text-[var(--kr-text-3)] mb-1">Bot username</p>
-                  <p className="font-mono text-xs text-[var(--kr-text)]">@{botStatus.username}</p>
-                  {botStatus.connectedAt && (
+                  <p className="font-mono text-xs text-[var(--kr-text)]">@{botStatus.bot.username}</p>
+                  {botStatus.bot.first_name && (
                     <p className="font-mono text-[9px] text-[var(--kr-text-3)] mt-1">
-                      Connected {new Date(botStatus.connectedAt).toLocaleString()}
+                      {botStatus.bot.first_name}
                     </p>
                   )}
                 </div>
@@ -110,7 +122,7 @@ export default function IntegrationsPage() {
                 {connect.isPending ? 'Connecting…' : 'Connect Bot'}
               </button>
               {connect.isError && (
-                <p className="font-mono text-[10px] text-[#ff4d6a]">Failed to connect — check your token and try again</p>
+                <p className="font-mono text-[10px] text-[#ff4d6a]">{connectErrorMessage(connect.error)}</p>
               )}
             </form>
           )}

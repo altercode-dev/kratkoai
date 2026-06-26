@@ -53,6 +53,7 @@ interface UIState {
   pushNotificationsEnabled: boolean
   focusMode: boolean
   chatListWidth: number
+  wsConnected: boolean
   // Actions
   setSelectedChat: (id: string | null) => void
   setFilter: (f: Filter) => void
@@ -88,6 +89,7 @@ interface UIState {
   setPushNotificationsEnabled: (v: boolean) => void
   setFocusMode: (v: boolean) => void
   setChatListWidth: (width: number) => void
+  setWsConnected: (v: boolean) => void
 }
 
 export const useStore = create<UIState>()(
@@ -121,6 +123,7 @@ export const useStore = create<UIState>()(
       pushNotificationsEnabled: false,
       focusMode: false,
       chatListWidth: 300,
+      wsConnected: false,
       setSelectedChat: (id) => set({ selectedChatId: id }),
       setFilter: (filter) => set({ filter }),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
@@ -185,6 +188,7 @@ export const useStore = create<UIState>()(
       setPushNotificationsEnabled: (pushNotificationsEnabled) => set({ pushNotificationsEnabled }),
       setFocusMode: (focusMode) => set({ focusMode }),
       setChatListWidth: (chatListWidth) => set({ chatListWidth }),
+      setWsConnected: (wsConnected) => set({ wsConnected }),
     }),
     {
       name: 'kratkoai-ui',

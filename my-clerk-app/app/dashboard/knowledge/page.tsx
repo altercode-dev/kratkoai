@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@clerk/nextjs'
 import { createApi } from '@/lib/api'
@@ -18,6 +18,14 @@ export default function KnowledgePage() {
 
   const [content, setContent] = useState('')
   const [saved, setSaved] = useState(false)
+
+  // AI test panel
+  const [testQuery, setTestQuery] = useState('')
+  const [testResult, setTestResult] = useState<string | null>(null)
+  const [testConfidence, setTestConfidence] = useState<number | null>(null)
+  const [testing, setTesting] = useState(false)
+  const abortTest = useRef(false)
+
   const push = useToastStore((s) => s.push)
 
   useEffect(() => {
@@ -34,6 +42,33 @@ export default function KnowledgePage() {
     },
     onError: () => push('Save failed — try again', 'error'),
   })
+
+  async function handleTest() {
+    if (!testQuery.trim() || testing) return
+    abortTest.current = false
+    setTesting(true)
+    setTestResult('')
+    setTestConfidence(null)
+
+    try {
+      const gen = createApi(getToken).streamSuggest(testQuery.trim())
+      let accumulated = ''
+      let next = await gen.next()
+      while (!next.done) {
+        if (abortTest.current) { await gen.return(0); break }
+        accumulated += next.value
+        setTestResult(accumulated)
+        next = await gen.next()
+      }
+      if (!abortTest.current && typeof next.value === 'number') {
+        setTestConfidence(next.value)
+      }
+    } catch {
+      setTestResult('Could not reach the AI endpoint — make sure the backend is connected.')
+    } finally {
+      setTesting(false)
+    }
+  }
 
   if (isLoading) {
     return (
@@ -54,8 +89,14 @@ export default function KnowledgePage() {
     )
   }
 
+  const confidenceColor = testConfidence === null ? 'var(--kr-text-3)'
+    : testConfidence >= 80 ? '#00c48c'
+    : testConfidence >= 50 ? '#f5a623'
+    : '#ff4d6a'
+
   return (
     <div className="p-6 flex flex-col h-full gap-4">
+      {/* Header */}
       <div className="flex items-center justify-between shrink-0">
         <div>
           <h1 className="font-mono text-sm font-bold text-[var(--kr-text)] uppercase tracking-widest">Knowledge Base</h1>
@@ -72,6 +113,58 @@ export default function KnowledgePage() {
         </button>
       </div>
 
+      {/* AI test panel */}
+      <div className="shrink-0 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--kr-border)]">
+          <span className="font-mono text-[9px] uppercase tracking-widest text-[#7b5ea7]">✦ Test AI with this knowledge base</span>
+          <span className="font-mono text-[9px] text-[var(--kr-text-3)] ml-auto">type a customer question → see what the AI replies</span>
+        </div>
+        <div className="flex gap-2 p-3">
+          <input
+            value={testQuery}
+            onChange={(e) => setTestQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) handleTest() }}
+            placeholder="e.g. How do I return a product?"
+            className="flex-1 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-lg px-3 py-2 font-mono text-xs text-[var(--kr-text)] placeholder-[var(--kr-text-3)] focus:outline-none focus:border-[#7b5ea7]/40 transition-colors"
+          />
+          <button
+            onClick={testing ? () => { abortTest.current = true } : handleTest}
+            disabled={!testQuery.trim() && !testing}
+            className="font-mono text-[10px] px-4 py-2 rounded-lg bg-[#7b5ea7]/10 text-[#7b5ea7] border border-[#7b5ea7]/30 hover:bg-[#7b5ea7]/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
+          >
+            {testing ? 'Stop ✕' : 'Ask AI →'}
+          </button>
+        </div>
+
+        {testResult !== null && (
+          <div className="px-4 pb-4 space-y-2">
+            <div className="p-3 bg-[#7b5ea7]/8 border border-[#7b5ea7]/20 rounded-lg min-h-[48px]">
+              <p className="font-mono text-xs text-[var(--kr-text)] leading-relaxed whitespace-pre-wrap">
+                {testResult || <span className="text-[var(--kr-text-3)]">Generating…</span>}
+                {testing && (
+                  <span className="inline-block w-0.5 h-3.5 bg-[#7b5ea7] ml-0.5 align-middle animate-pulse" />
+                )}
+              </p>
+            </div>
+            {testConfidence !== null && (
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[9px] text-[var(--kr-text-3)]">Confidence</span>
+                <div className="flex-1 h-1 bg-[var(--kr-border)] rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${testConfidence}%`, backgroundColor: confidenceColor }}
+                  />
+                </div>
+                <span className="font-mono text-[9px] font-bold" style={{ color: confidenceColor }}>
+                  {testConfidence}%
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Editor */}
       <textarea
         value={content}
         onChange={(e) => { setContent(e.target.value); setSaved(false) }}

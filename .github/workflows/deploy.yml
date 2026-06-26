@@ -1,0 +1,149 @@
+# KratkoAI — CI/CD Pipeline
+# Runs tests on every push, deploys to production on main branch
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  # ============================================
+  # JOB 1: Lint + Typecheck
+  # ============================================
+  lint:
+    name: Lint & Typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kratkoai-bot
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: kratkoai-bot/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+  # ============================================
+  # JOB 2: Tests
+  # ============================================
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kratkoai-bot
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: kratkoai-bot/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test -- --run
+
+      - name: Run tests with coverage
+        run: npm test -- --run --coverage
+        continue-on-error: true  # Remove when coverage is stable
+
+  # ============================================
+  # JOB 3: Deploy to Staging (develop branch)
+  # ============================================
+  deploy-staging:
+    name: Deploy to Staging
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    defaults:
+      run:
+        working-directory: kratkoai-bot
+    environment:
+      name: staging
+      url: https://kratkoai-bot-staging.vladobot20006.workers.dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: kratkoai-bot/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy to Cloudflare Workers (staging)
+        run: npx wrangler deploy --env staging
+
+      - name: Health check
+        run: |
+          sleep 10
+          curl -f https://kratkoai-bot-staging.vladobot20006.workers.dev/health || exit 1
+
+  # ============================================
+  # JOB 4: Deploy to Production (main branch)
+  # ============================================
+  deploy-production:
+    name: Deploy to Production
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    defaults:
+      run:
+        working-directory: kratkoai-bot
+    environment:
+      name: production
+      url: https://kratkoai-bot-git.vladobot20006.workers.dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: kratkoai-bot/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy to Cloudflare Workers
+        run: npx wrangler deploy
+
+      - name: Health check
+        run: |
+          sleep 10
+          curl -f https://kratkoai-bot-git.vladobot20006.workers.dev/health || exit 1
+
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          echo "Deployment failed! Rolling back..."
+          npx wrangler rollback

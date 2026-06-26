@@ -12,6 +12,7 @@ export interface Env {
   PUBLIC_WEBHOOK_URL?: string;
   RATE_LIMITER?: RateLimit;
   AI_QUEUE?: Queue;
+  ENVIRONMENT?: string;
 }
 
 export type TicketStatus = "new" | "processing" | "resolved" | "closed" | "escalated";

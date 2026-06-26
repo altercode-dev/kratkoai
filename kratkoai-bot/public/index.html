@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -51,7 +51,7 @@
   --border: #1f2533; --border2: #2a3347;
   --accent: #00e5ff; --accent2: #7b5ea7;
   --green: #00c48c; --yellow: #f5c542; --red: #ff4d6a; --orange: #ff8c42;
-  --text: #e8eaf2; --text2: #8892a4; --text3: #4a5568;
+  --text: #e8eaf2; --text2: #8892a4; --text3: #6b7a90;
   --mono: 'JetBrains Mono', monospace;
   --display: 'Unbounded', sans-serif;
   --body: 'Manrope', sans-serif;
@@ -324,7 +324,7 @@ svg.donut{transform:rotate(-90deg);}
 @keyframes modalIn{from{opacity:0;transform:scale(0.96);}to{opacity:1;transform:scale(1);}}
 .modal-title{font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:6px;}
 .modal-sub{font-size:11px;color:var(--text2);margin-bottom:20px;}
-.agent-option{display:flex;align-items:center;gap:12px;padding:12px;border-radius:9px;border:1px solid var(--border);cursor:pointer;margin-bottom:8px;transition:all 0.15s;}
+.agent-option{display:flex;align-items:center;gap:12px;padding:12px;border-radius:9px;border:1px solid var(--border);cursor:pointer;margin-bottom:8px;transition:all 0.15s;width:100%;background:none;text-align:left;font-family:inherit;}
 .agent-option:hover{background:var(--surface2);border-color:var(--border2);}
 .agent-option.selected{border-color:rgba(0,229,255,0.35);background:rgba(0,229,255,0.05);}
 .agent-online{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
@@ -338,8 +338,22 @@ svg.donut{transform:rotate(-90deg);}
 .modal-btn.cancel:hover{color:var(--text);}
 
 /* TOAST */
-.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:var(--bg);font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:0.3px;padding:12px 20px;border-radius:10px;z-index:999;transform:translateY(60px);opacity:0;transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);display:flex;align-items:center;gap:8px;}
-.toast.show{transform:translateY(0);opacity:1;}
+#toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none;}
+.toast-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:8px;background:var(--surface);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;font-weight:500;min-width:240px;max-width:360px;pointer-events:all;box-shadow:0 4px 20px rgba(0,0,0,0.5);animation:toastIn 0.25s cubic-bezier(0.34,1.56,0.64,1);}
+.toast-item.out{animation:toastOut 0.2s ease forwards;}
+.toast-item.success{border-left:3px solid var(--green);}
+.toast-item.error{border-left:3px solid var(--red);}
+.toast-item.warning{border-left:3px solid var(--yellow);}
+.toast-item.info{border-left:3px solid var(--accent);}
+.toast-icon{font-size:14px;flex-shrink:0;}
+.toast-close{margin-left:auto;background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;line-height:1;padding:0 2px;flex-shrink:0;}
+.toast-close:hover{color:var(--text);}
+@keyframes toastIn{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0);}to{opacity:0;transform:translateX(16px);}}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,0.25);border-top-color:currentColor;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.skeleton-card{height:72px;border-radius:8px;background:linear-gradient(90deg,#111318 25%,#1a1f2b 50%,#111318 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;margin-bottom:8px;}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
 
 /* COLLAPSIBLE RIGHT SIDEBAR */
 .sidebar-right{transition:width 0.3s cubic-bezier(0.4,0,0.2,1),opacity 0.2s;}
@@ -363,6 +377,8 @@ svg.donut{transform:rotate(-90deg);}
 .btn-outline:hover{color:var(--text);border-color:var(--border2);}
 .btn-primary{background:var(--accent);color:var(--bg);font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;padding:8px 18px;border-radius:8px;cursor:pointer;transition:all 0.15s;border:none;font-weight:600;}
 .btn-primary:hover{background:#33ecff;box-shadow:0 0 20px rgba(0,229,255,0.25);}
+.btn-danger{background:none;border:1px solid rgba(255,77,106,0.35);color:var(--red);font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;padding:8px 16px;border-radius:8px;cursor:pointer;transition:all 0.15s;}
+.btn-danger:hover{background:rgba(255,77,106,0.08);border-color:var(--red);}
 
 /* ─── AUTH OVERLAY ──────────────────────────────── */
 #authOverlay{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;opacity:0;pointer-events:none;transition:opacity 0.3s;}
@@ -397,6 +413,34 @@ svg.donut{transform:rotate(-90deg);}
 .role-badge.admin{background:rgba(0,229,255,0.12);color:var(--accent);}
 .role-badge.agent{background:rgba(245,197,66,0.12);color:var(--yellow);}
 .role-badge.guest{background:rgba(74,85,104,0.2);color:var(--text3);}
+
+/* MOBILE BACK BUTTON */
+.mobile-back-btn{display:none;align-items:center;gap:6px;background:none;border:none;color:var(--text2);font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;cursor:pointer;padding:0 4px 0 0;transition:color 0.15s;flex-shrink:0;}
+.mobile-back-btn:hover{color:var(--text);}
+
+/* RESPONSIVE — TABLET (≤1024px) */
+@media (max-width:1024px){
+  .sidebar-right{display:none!important;}
+  .main-grid{grid-template-columns:300px 1fr!important;}
+  .main-grid.sidebar-collapsed{grid-template-columns:300px 1fr!important;}
+  .stats-toggle-btn{display:none!important;}
+}
+
+/* RESPONSIVE — MOBILE (≤768px) */
+@media (max-width:768px){
+  nav{padding:0 12px;}
+  .live-badge{display:none;}
+  .nav-tab{padding:5px 8px;font-size:10px;letter-spacing:0;}
+  .top-bar{padding:12px 16px;gap:12px;}
+  .stat-cards{gap:8px;flex-wrap:wrap;}
+  .stat-card{min-width:70px;padding:8px 12px;}
+  .main-grid{grid-template-columns:1fr!important;height:calc(100vh - 56px - 57px);}
+  .sidebar-left{width:100%;}
+  .center-panel{display:none;width:100%;}
+  .main-grid.mobile-chat-open .sidebar-left{display:none;}
+  .main-grid.mobile-chat-open .center-panel{display:flex;}
+  .mobile-back-btn{display:flex;}
+}
 </style>
 </head>
 <body>
@@ -418,28 +462,28 @@ svg.donut{transform:rotate(-90deg);}
          onmouseover="this.style.filter='drop-shadow(0 0 16px rgba(0,200,255,0.7))'"
          onmouseout="this.style.filter='drop-shadow(0 0 8px rgba(0,200,255,0.3))'"/>
   </div>
-  <div class="nav-center">
-    <button class="nav-tab active" onclick="showPage('dashboard',this)">Dashboard</button>
-    <button class="nav-tab" onclick="showPage('analytics',this)">Analytics</button>
-    <button class="nav-tab" onclick="showPage('knowledge',this)">Knowledge Base</button>
-    <button class="nav-tab" data-role-admin onclick="showPage('clients',this)">Clients <span id="clientsBadge" style="background:rgba(123,94,167,0.3);color:var(--accent2);font-size:8px;padding:1px 5px;border-radius:8px;margin-left:3px;">0</span></button>
-    <button class="nav-tab" data-role-admin onclick="showPage('settings',this)">Settings</button>
+  <div class="nav-center" role="tablist" aria-label="Main navigation">
+    <button class="nav-tab active" role="tab" aria-selected="true" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="nav-tab" role="tab" aria-selected="false" onclick="showPage('analytics',this)">Analytics</button>
+    <button class="nav-tab" role="tab" aria-selected="false" onclick="showPage('knowledge',this)">Knowledge Base</button>
+    <button class="nav-tab" role="tab" aria-selected="false" data-role-admin onclick="showPage('clients',this)">Clients <span id="clientsBadge" style="background:rgba(123,94,167,0.3);color:var(--accent2);font-size:8px;padding:1px 5px;border-radius:8px;margin-left:3px;">0</span></button>
+    <button class="nav-tab" role="tab" aria-selected="false" data-role-admin onclick="showPage('settings',this)">Settings</button>
   </div>
   <div class="nav-right">
     <div class="live-badge"><div class="live-dot"></div> Live</div>
-    <div class="user-nav" id="userNav" onclick="toggleUserDropdown(event)" style="display:none;">
+    <div class="user-nav" id="userNav" role="button" tabindex="0" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" onclick="toggleUserDropdown(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUserDropdown(event);}" style="display:none;">
       <div class="user-avatar" id="userAvatar">?</div>
       <div class="user-info">
         <div class="user-name" id="userName">Loading...</div>
         <div class="user-email" id="userEmail"></div>
       </div>
       <span class="role-badge" id="roleBadge"></span>
-      <div class="user-dropdown" id="userDropdown">
-        <div class="user-dropdown-item" onclick="showPage('settings',document.querySelectorAll('.nav-tab')[4])">⚙ Settings</div>
-        <div class="user-dropdown-item danger" onclick="signOutClerk()">↗ Sign Out</div>
+      <div class="user-dropdown" id="userDropdown" role="menu">
+        <button class="user-dropdown-item" role="menuitem" onclick="showPage('settings',document.querySelectorAll('.nav-tab')[4])">⚙ Settings</button>
+        <button class="user-dropdown-item danger" role="menuitem" onclick="signOutClerk()">↗ Sign Out</button>
       </div>
     </div>
-    <div class="avatar" id="fallbackAvatar" onclick="showPage('settings',document.querySelectorAll('.nav-tab')[4])" title="Account Settings" style="display:none;">AK</div>
+    <button class="avatar" id="fallbackAvatar" onclick="showPage('settings',document.querySelectorAll('.nav-tab')[4])" aria-label="Account Settings" style="display:none;background:none;border:none;cursor:pointer;">AK</button>
   </div>
 </nav>
 
@@ -487,7 +531,7 @@ svg.donut{transform:rotate(-90deg);}
         <button onclick="clearClientFilter()" style="background:none;border:1px solid var(--border);border-radius:5px;color:var(--text2);cursor:pointer;padding:2px 8px;font-size:10px;font-family:var(--mono);transition:all 0.15s;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">✕ Clear</button>
       </div>
       <!-- Tickets loaded dynamically from API -->
-      <div id="ticketList"></div>
+      <div id="ticketList" role="list" aria-label="Chat list"></div>
       <div id="noTicketsMsg" style="padding:40px 20px;text-align:center;color:var(--text3);font-size:12px;">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" style="margin-bottom:10px;opacity:0.4;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <div>No chats yet. Send a message to your Telegram bot to start a conversation.</div>
@@ -497,10 +541,11 @@ svg.donut{transform:rotate(-90deg);}
     <!-- CENTER -->
     <div class="center-panel">
       <div class="ticket-detail-header" id="ticketDetailHeader">
+        <button class="mobile-back-btn" aria-label="Back to chat list" onclick="mobileBackToList()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Back</button>
         <div class="ticket-title" id="ticketDetailTitle">Select a chat from the left</div>
         <div class="ticket-detail-meta" id="ticketDetailMeta"></div>
       </div>
-      <div class="conversation" id="conversation">
+      <div class="conversation" id="conversation" aria-live="polite" aria-label="Chat messages">
         <div id="noTicketSelected" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;">
           <div style="text-align:center;">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.2" style="margin-bottom:12px;opacity:0.3;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -517,11 +562,11 @@ svg.donut{transform:rotate(-90deg);}
         <div class="ai-response-text" id="aiResponseText">No chat selected. Click a chat to see the AI-suggested response.</div>
         <textarea class="edit-area" id="editArea" data-role-agent></textarea>
         <div class="action-row" data-role-agent>
-          <button class="btn btn-send" onclick="sendResponse()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Send via Telegram</button>
+          <button id="sendBtn" class="btn btn-send" onclick="sendResponse()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Send via Telegram</button>
           <button class="btn btn-save" onclick="saveEdit()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Save & Send</button>
           <button class="btn btn-edit" id="editBtn" onclick="toggleEdit()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</button>
           <button class="btn btn-regen" onclick="regenResponse()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Regenerate</button>
-          <button class="btn btn-delete" onclick="deleteResponse()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+          <button class="btn btn-delete" aria-label="Delete AI response" onclick="deleteResponse()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
         </div>
       </div>
     </div>
@@ -583,7 +628,6 @@ svg.donut{transform:rotate(-90deg);}
       <div class="a-kpi"><div class="a-kpi-label">Total Tickets</div><div class="a-kpi-val" style="color:var(--accent);" data-analytics="total">—</div><div class="a-kpi-delta" data-analytics="total-delta"></div></div>
       <div class="a-kpi"><div class="a-kpi-label">AI Approval Rate</div><div class="a-kpi-val" style="color:var(--green);" data-analytics="ai-approval">—</div><div class="a-kpi-delta" data-analytics="ai-approval-delta"></div></div>
       <div class="a-kpi"><div class="a-kpi-label">Avg Response Time</div><div class="a-kpi-val" style="color:var(--yellow);" data-analytics="avg-response">—</div><div class="a-kpi-delta" data-analytics="avg-response-delta"></div></div>
-      <div class="a-kpi"><div class="a-kpi-label">CSAT Score</div><div class="a-kpi-val" style="color:var(--accent2);" data-analytics="csat">N/A</div><div class="a-kpi-delta" data-analytics="csat-delta"><span style="color:var(--text3);">Not tracked yet</span></div></div>
     </div>
     <!-- Charts row -->
     <div class="charts-row">
@@ -628,7 +672,6 @@ svg.donut{transform:rotate(-90deg);}
 <div id="page-clients" class="page">
   <div style="padding:28px 28px 16px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;justify-content:space-between;align-items:center;">
     <div><div class="analytics-title">Clients</div><div class="analytics-sub" id="clientsPageSub">Loading senders...</div></div>
-    <button class="btn-primary" onclick="showToast('Not available yet','var(--yellow)')">+ Add Client</button>
   </div>
   <div style="padding:24px;overflow-y:auto;height:calc(100vh - 56px - 73px);">
     <div id="clientsPageContent" class="clients-grid">
@@ -646,26 +689,26 @@ svg.donut{transform:rotate(-90deg);}
   </div>
   <div style="padding:24px;overflow-y:auto;height:calc(100vh - 56px - 73px);">
     <div class="settings-layout">
-      <div class="settings-nav">
-        <button class="settings-nav-item active" onclick="showSettingsTab(this,'tab-general')">General</button>
-        <button class="settings-nav-item" onclick="showSettingsTab(this,'tab-team')">Team</button>
-        <button class="settings-nav-item" onclick="showSettingsTab(this,'tab-notifications')">Notifications</button>
-        <button class="settings-nav-item" onclick="showSettingsTab(this,'tab-integrations')">Integrations</button>
-        <button class="settings-nav-item" onclick="showSettingsTab(this,'tab-ai')" data-role-admin>AI Config</button>
+      <div class="settings-nav" role="tablist" aria-label="Settings sections">
+        <button class="settings-nav-item active" role="tab" aria-selected="true" aria-controls="tab-general" onclick="showSettingsTab(this,'tab-general')">General</button>
+        <button class="settings-nav-item" role="tab" aria-selected="false" aria-controls="tab-team" onclick="showSettingsTab(this,'tab-team')">Team</button>
+        <button class="settings-nav-item" role="tab" aria-selected="false" aria-controls="tab-notifications" onclick="showSettingsTab(this,'tab-notifications')">Notifications</button>
+        <button class="settings-nav-item" role="tab" aria-selected="false" aria-controls="tab-integrations" onclick="showSettingsTab(this,'tab-integrations')">Integrations</button>
+        <button class="settings-nav-item" role="tab" aria-selected="false" aria-controls="tab-ai" data-role-admin onclick="showSettingsTab(this,'tab-ai')">AI Config</button>
       </div>
       <div>
         <!-- GENERAL -->
         <div id="tab-general" class="settings-panel">
           <div class="settings-section">
             <div class="settings-section-title">Workspace</div>
-            <div class="setting-row"><div><div class="setting-label">Workspace Name</div><div class="setting-desc">Displayed in the nav and reports</div></div><input class="input-field" value="KratkoAI · Main Workspace"/></div>
-            <div class="setting-row"><div><div class="setting-label">Timezone</div><div class="setting-desc">Used for reports and time display</div></div><input class="input-field" value="Europe/Moscow (UTC+3)"/></div>
-            <div class="setting-row"><div><div class="setting-label">Default Language</div><div class="setting-desc">Fallback language for AI responses</div></div><input class="input-field" value="Russian (RU)"/></div>
+            <div class="setting-row"><div><div class="setting-label">Workspace Name</div><div class="setting-desc">Displayed in the nav and reports</div></div><input class="input-field" data-setting-input="workspaceName" value="KratkoAI · Main Workspace" onchange="Settings.set('workspaceName',this.value)"/></div>
+            <div class="setting-row"><div><div class="setting-label">Timezone</div><div class="setting-desc">Used for reports and time display</div></div><input class="input-field" data-setting-input="timezone" value="Europe/Moscow (UTC+3)" onchange="Settings.set('timezone',this.value)"/></div>
+            <div class="setting-row"><div><div class="setting-label">Default Language</div><div class="setting-desc">Fallback language for AI responses</div></div><input class="input-field" data-setting-input="defaultLanguage" value="Russian (RU)" onchange="Settings.set('defaultLanguage',this.value)"/></div>
           </div>
           <div class="settings-section">
             <div class="settings-section-title">Display</div>
-            <div class="setting-row"><div><div class="setting-label">Auto-refresh Queue</div><div class="setting-desc">Refresh ticket list every 30 seconds</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="setting-row"><div><div class="setting-label">Compact Ticket Cards</div><div class="setting-desc">Show 1-line preview instead of 2-line</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Auto-refresh Queue</div><div class="setting-desc">Refresh ticket list every 30 seconds</div></div><button class="toggle on" data-setting="autoRefreshQueue" onclick="toggleSetting(this,'autoRefreshQueue')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Compact Ticket Cards</div><div class="setting-desc">Show 1-line preview instead of 2-line</div></div><button class="toggle" data-setting="compactTicketCards" onclick="toggleSetting(this,'compactTicketCards')"></button></div>
           </div>
         </div>
         <!-- TEAM -->
@@ -707,9 +750,9 @@ svg.donut{transform:rotate(-90deg);}
         <div id="tab-notifications" class="settings-panel" style="display:none;">
           <div class="settings-section">
             <div class="settings-section-title">Alerts</div>
-            <div class="setting-row"><div><div class="setting-label">P1 Instant Alert</div><div class="setting-desc">Push notification immediately on new P1 ticket</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="setting-row"><div><div class="setting-label">Low Confidence Draft</div><div class="setting-desc">Alert when AI confidence drops below 70%</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="setting-row"><div><div class="setting-label">Daily Summary Email</div><div class="setting-desc">Send performance digest each morning at 09:00</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">P1 Instant Alert</div><div class="setting-desc">Push notification immediately on new P1 ticket</div></div><button class="toggle on" data-setting="p1Alert" onclick="toggleSetting(this,'p1Alert')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Low Confidence Draft</div><div class="setting-desc">Alert when AI confidence drops below 70%</div></div><button class="toggle on" data-setting="lowConfidenceAlert" onclick="toggleSetting(this,'lowConfidenceAlert')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Daily Summary Email</div><div class="setting-desc">Send performance digest each morning at 09:00</div></div><button class="toggle" data-setting="dailySummaryEmail" onclick="toggleSetting(this,'dailySummaryEmail')"></button></div>
           </div>
         </div>
         <!-- INTEGRATIONS -->
@@ -795,9 +838,9 @@ svg.donut{transform:rotate(-90deg);}
           </div>
           <div class="settings-section">
             <div class="settings-section-title">AI Behaviour</div>
-            <div class="setting-row"><div><div class="setting-label">Auto-Draft on New Ticket</div><div class="setting-desc">AI prepares a reply as soon as a ticket arrives</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="setting-row"><div><div class="setting-label">Confidence Threshold</div><div class="setting-desc">Only show drafts above this confidence level</div></div><input class="input-field" value="70%" style="min-width:80px;width:80px;"/></div>
-            <div class="setting-row"><div><div class="setting-label">Tone</div><div class="setting-desc">Default writing style for AI responses</div></div><input class="input-field" value="Friendly & Professional" style="min-width:180px;"/></div>
+            <div class="setting-row"><div><div class="setting-label">Auto-Draft on New Ticket</div><div class="setting-desc">AI prepares a reply as soon as a ticket arrives</div></div><button class="toggle on" data-setting="autoDraft" onclick="toggleSetting(this,'autoDraft')"></button></div>
+            <div class="setting-row"><div><div class="setting-label">Confidence Threshold</div><div class="setting-desc">Only show drafts above this confidence level</div></div><input class="input-field" data-setting-input="confidenceThreshold" value="70%" style="min-width:80px;width:80px;" onchange="Settings.set('confidenceThreshold',this.value)"/></div>
+            <div class="setting-row"><div><div class="setting-label">Tone</div><div class="setting-desc">Default writing style for AI responses</div></div><input class="input-field" data-setting-input="aiTone" value="Friendly & Professional" style="min-width:180px;" onchange="Settings.set('aiTone',this.value)"/></div>
           </div>
           <!-- Guardrails removed — handled by system prompt + SOP + human review -->
         </div>
@@ -808,27 +851,27 @@ svg.donut{transform:rotate(-90deg);}
 
 <!-- ASSIGN MODAL -->
 <div class="modal-overlay" id="assignModal">
-  <div class="modal">
-    <div class="modal-title">Assign Ticket #TK-0471</div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assignModalTitle">
+    <div class="modal-title" id="assignModalTitle">Assign Ticket #TK-0471</div>
     <div class="modal-sub">Choose an agent to handle Mikhail V.'s refund request. The agent will be notified via Telegram.</div>
-    <div class="agent-option selected" onclick="selectAgent(this)">
+    <button class="agent-option selected" onclick="selectAgent(this)">
       <div class="agent-online" style="background:var(--green);"></div>
       <div class="team-avatar" style="width:34px;height:34px;font-size:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));">AK</div>
       <div style="flex:1;"><div class="agent-name">Anna Kuznetsova</div><div class="agent-load">3 active tickets · Support Lead</div></div>
       <span style="font-family:var(--mono);font-size:8px;color:var(--green);">● Online</span>
-    </div>
-    <div class="agent-option" onclick="selectAgent(this)">
+    </button>
+    <button class="agent-option" onclick="selectAgent(this)">
       <div class="agent-online" style="background:var(--green);"></div>
       <div class="team-avatar" style="width:34px;height:34px;font-size:12px;background:linear-gradient(135deg,var(--green),var(--accent));">MV</div>
       <div style="flex:1;"><div class="agent-name">Mikhail Voronov</div><div class="agent-load">1 active ticket · Agent</div></div>
       <span style="font-family:var(--mono);font-size:8px;color:var(--green);">● Online</span>
-    </div>
-    <div class="agent-option" onclick="selectAgent(this)">
+    </button>
+    <button class="agent-option" onclick="selectAgent(this)">
       <div class="agent-online" style="background:var(--yellow);"></div>
       <div class="team-avatar" style="width:34px;height:34px;font-size:12px;background:linear-gradient(135deg,var(--yellow),var(--orange));">EL</div>
       <div style="flex:1;"><div class="agent-name">Elena Lebedeva</div><div class="agent-load">5 active tickets · Agent</div></div>
       <span style="font-family:var(--mono);font-size:8px;color:var(--yellow);">● Busy</span>
-    </div>
+    </button>
     <div class="modal-actions">
       <button class="modal-btn cancel" onclick="closeAssignModal()">Cancel</button>
       <button class="modal-btn confirm" onclick="confirmAssign()">Assign & Notify →</button>
@@ -837,10 +880,7 @@ svg.donut{transform:rotate(-90deg);}
 </div>
 
 <!-- TOAST -->
-<div class="toast" id="toast">
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-  <span id="toastMsg">Done!</span>
-</div>
+<div id="toast-container"></div>
 
 <script src="api.js"></script>
 <script>
@@ -879,6 +919,56 @@ function toggleStatsSidebar(){
 // ─────────────────────────────────────────────────────
 
 const WORKER_URL = window.location.origin;
+
+// ─── SETTINGS (localStorage) ──────────────────────────
+const Settings = {
+  DEFAULTS: {
+    autoRefreshQueue:   true,
+    compactTicketCards: false,
+    p1Alert:            true,
+    lowConfidenceAlert: true,
+    dailySummaryEmail:  false,
+    autoDraft:          true,
+    workspaceName:      'KratkoAI · Main Workspace',
+    timezone:           'Europe/Moscow (UTC+3)',
+    defaultLanguage:    'Russian (RU)',
+    confidenceThreshold:'70%',
+    aiTone:             'Friendly & Professional',
+  },
+  load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('kratkoai_settings') || '{}');
+      return { ...this.DEFAULTS, ...saved };
+    } catch { return { ...this.DEFAULTS }; }
+  },
+  save(settings) {
+    localStorage.setItem('kratkoai_settings', JSON.stringify(settings));
+  },
+  get(key) { return this.load()[key]; },
+  set(key, value) {
+    const s = this.load();
+    s[key] = value;
+    this.save(s);
+  }
+};
+
+function toggleSetting(el, key) {
+  const isOn = el.classList.toggle('on');
+  Settings.set(key, isOn);
+}
+
+function initSettings() {
+  const s = Settings.load();
+  document.querySelectorAll('[data-setting]').forEach(el => {
+    const key = el.dataset.setting;
+    if (s[key]) el.classList.add('on');
+    else el.classList.remove('on');
+  });
+  document.querySelectorAll('[data-setting-input]').forEach(el => {
+    const key = el.dataset.settingInput;
+    if (s[key] !== undefined) el.value = s[key];
+  });
+}
 
 const CLERK_PUBLISHABLE_KEY = window.KRATKOAI_CONFIG.clerkPublishableKey;
 let clerkInstance = null;  // Clerk SDK instance
@@ -1133,13 +1223,13 @@ async function handleCreateOrg() {
   try {
     const org = await ensureOrganization();
     if (org) {
-      showToast('Organization "' + (org.name || 'KratkoAI Team') + '" created ✓', 'var(--green)');
+      showToast('Organization "' + (org.name || 'KratkoAI Team') + '" created ✓', 'success');
       await loadAndRenderTeam();
     } else {
-      showToast('Could not create organization. Check Clerk Dashboard for Organization settings.', 'var(--yellow)');
+      showToast('Could not create organization. Check Clerk Dashboard for Organization settings.', 'warning');
     }
   } catch(e) {
-    showToast('Failed: ' + (e.message || 'Unknown error'), 'var(--red)');
+    showToast('Failed: ' + (e.message || 'Unknown error'), 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Create Organization';
@@ -1322,7 +1412,7 @@ async function handleInviteMember() {
   // ── Guard: check org FIRST ──
   if (!hasActiveOrg()) {
     setTeamStatus('⚠ No active organization. Create one first.', true);
-    showToast('No organization selected — team features require an active org', 'var(--yellow)');
+    showToast('No organization selected — team features require an active org', 'warning');
     return;
   }
 
@@ -1346,7 +1436,7 @@ async function handleInviteMember() {
     await inviteMember(email, role);
     setTeamStatus('Invitation sent to ' + email + ' ✓', false);
     emailInput.value = '';
-    showToast('Invitation sent to ' + email, 'var(--green)');
+    showToast('Invitation sent to ' + email, 'success');
     // Refresh member list
     await loadAndRenderTeam();
   } catch(e) {
@@ -1361,7 +1451,7 @@ async function handleInviteMember() {
       userMsg = 'Authentication is still loading. Please wait a moment.';
     }
     setTeamStatus('Invite failed: ' + userMsg, true);
-    showToast('Invite failed: ' + userMsg, 'var(--red)');
+    showToast('Invite failed: ' + userMsg, 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = '✉ Invite';
@@ -1373,12 +1463,12 @@ async function handleRemoveMember(userId, userName) {
 
   try {
     await removeMember(userId);
-    showToast(userName + ' removed from team', 'var(--yellow)');
+    showToast(userName + ' removed from team', 'warning');
     setTeamStatus(userName + ' has been removed.', false);
     await loadAndRenderTeam();
   } catch(e) {
     setTeamStatus('Remove failed: ' + (e.message || 'Unknown error'), true);
-    showToast('Failed to remove member', 'var(--red)');
+    showToast('Failed to remove member', 'error');
   }
 }
 
@@ -1407,6 +1497,7 @@ async function loadAndRenderTeam() {
 
 // Allow Enter key in invite email field
 document.addEventListener('DOMContentLoaded', () => {
+  initSettings();
   const emailField = document.getElementById('invite-email');
   if (emailField) {
     emailField.addEventListener('keydown', (e) => {
@@ -1632,14 +1723,14 @@ async function bootDashboard() {
     const uniqueSenders = new Set(allTickets.map(t => t.chatId));
     const clientsBadge = document.getElementById('clientsBadge');
     if (clientsBadge) clientsBadge.textContent = uniqueSenders.size;
-    showToast('Connected to backend' + (clerkLoaded ? ' + authenticated ✓' : ' (no auth)'), 'var(--green)');
+    showToast('Connected to backend' + (clerkLoaded ? ' + authenticated ✓' : ' (no auth)'), 'success');
   } catch(e) {
     console.error('Init failed:', e);
     if (e.message.includes('Unauthorized') || e.message.includes('401')) {
-      showToast('Sign in required to access dashboard', 'var(--red)');
+      showToast('Sign in required to access dashboard', 'error');
       onClerkSignedOut();
     } else {
-      showToast('Connection failed: ' + e.message, 'var(--red)');
+      showToast('Connection failed: ' + e.message, 'error');
     }
   }
 
@@ -1652,7 +1743,7 @@ async function bootDashboard() {
       }
     });
     rebuildTicketList();
-    showToast(`📩 ${newTickets.length} new chat(s)`, 'var(--accent)');
+    showToast(`📩 ${newTickets.length} new chat(s)`, 'info');
     KratkoAPI.getStats().then(updateStatCards).catch(() => {});
     // Refresh sidebar to show new data
     updateDashboardSidebar().catch(() => {});
@@ -1668,14 +1759,14 @@ async function bootDashboard() {
   // ── 401: session expired → show sign-in ──
   KratkoAPI.on('auth:required', () => {
     console.warn('[Auth] API returned 401 — session may have expired');
-    showToast('Session expired. Please sign in again.', 'var(--red)');
+    showToast('Session expired. Please sign in again.', 'error');
     onClerkSignedOut();
   });
 
   // ── 403: legitimate permission denial (cross-tenant access is now 404) ──
   KratkoAPI.on('forbidden', (data) => {
     console.warn('[Auth] API returned 403:', data.message);
-    showToast('⚠ ' + (data.message || 'Action not permitted for your account.'), 'var(--yellow)');
+    showToast('⚠ ' + (data.message || 'Action not permitted for your account.'), 'warning');
   });
 
   // Pause polling when tab hidden
@@ -1713,6 +1804,7 @@ function updateStatCards(stats) {
 // ─── LOAD & RENDER TICKETS ─────────────────────────
 async function loadTickets() {
   try {
+    renderChatListSkeleton();
     const filters = { limit: 50 };
     if (currentFilter !== 'all') filters.status = currentFilter;
     if (clientChatIdFilter) filters.chatId = clientChatIdFilter;
@@ -1750,9 +1842,15 @@ async function loadTickets() {
     if (e.__auth) {
       // Already handled by auth:required listener
     } else {
-      showToast('Failed to load tickets: ' + (e.message || 'Unknown error'), 'var(--red)');
+      showToast('Failed to load tickets: ' + (e.message || 'Unknown error'), 'error');
     }
   }
+}
+
+function renderChatListSkeleton(count = 6) {
+  const container = document.getElementById('ticketList');
+  if (!container) return;
+  container.innerHTML = Array.from({ length: count }, () => '<div class="skeleton-card"></div>').join('');
 }
 
 function rebuildTicketList() {
@@ -1781,7 +1879,7 @@ function rebuildTicketList() {
   container.innerHTML = allTickets.map(ticket => {
     const ui = KratkoAPI.formatTicketForUI(ticket);
     const isSelected = currentTicket && currentTicket.id === ticket.id ? ' selected' : '';
-    return `<div class="ticket-item${isSelected}" onclick="selectTicketById('${ui.id}')" data-ticket-id="${ui.id}">
+    return `<div class="ticket-item${isSelected}" role="listitem" onclick="selectTicketById('${ui.id}')" data-ticket-id="${ui.id}">
       <div class="ticket-top"><span class="ticket-id">#${ui.id}</span><span class="ticket-time">${ui.timeLabel}</span></div>
       <div class="ticket-user"><span class="priority-dot ${ui.priorityClass}"></span>${KratkoAPI.escHtml(ui.senderName)}<span class="tg-icon">✈</span></div>
       <div class="ticket-preview">${KratkoAPI.escHtml(ui.text)}</div>
@@ -1804,6 +1902,12 @@ function selectTicketById(ticketId) {
   document.querySelectorAll('.ticket-item').forEach(el => el.classList.remove('selected'));
   const selected = document.querySelector(`.ticket-item[data-ticket-id="${ticketId}"]`);
   if (selected) selected.classList.add('selected');
+  // Mobile: show center panel
+  document.querySelector('.main-grid').classList.add('mobile-chat-open');
+}
+
+function mobileBackToList() {
+  document.querySelector('.main-grid').classList.remove('mobile-chat-open');
 }
 
 function openTicket(ticket) {
@@ -1861,6 +1965,11 @@ function openTicket(ticket) {
   }
 
   document.getElementById('conversation').innerHTML = conversationHtml || '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;"><div style="text-align:center;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.2" style="margin-bottom:12px;opacity:0.3;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div>No messages in this chat</div></div></div>';
+  // F5: scroll to last message
+  requestAnimationFrame(() => {
+    const msgs = document.querySelectorAll('#conversation .msg');
+    if (msgs.length > 0) msgs[msgs.length - 1].scrollIntoView({ behavior: 'smooth', block: 'end' });
+  });
 
   // AI Response panel
   const panel = document.getElementById('aiPanel');
@@ -1883,9 +1992,9 @@ async function doRefresh() {
     await loadTickets();
     const stats = await KratkoAPI.getStats();
     updateStatCards(stats);
-    showToast('Refreshed!', 'var(--accent)');
+    showToast('Refreshed!', 'info');
   } catch(e) {
-    showToast('Refresh failed: ' + e.message, 'var(--red)');
+    showToast('Refresh failed: ' + e.message, 'error');
   } finally {
     btn.classList.remove('spinning');
   }
@@ -1895,7 +2004,7 @@ async function doRefresh() {
 async function sendResponse() {
   const panel = document.getElementById('aiPanel');
   const ticketId = panel.dataset.ticketId;
-  if (!ticketId) { showToast('No chat selected', 'var(--red)'); return; }
+  if (!ticketId) { showToast('No chat selected', 'error'); return; }
 
   let text;
   if (panel.classList.contains('editing')) {
@@ -1903,23 +2012,30 @@ async function sendResponse() {
   } else {
     text = document.getElementById('aiResponseText').innerText.trim();
   }
-  if (!text) { showToast('Empty response', 'var(--red)'); return; }
+  if (!text) { showToast('Empty response', 'error'); return; }
+
+  const preview = text.length > 80 ? text.slice(0, 80) + '…' : text;
+  if (!confirm(`Send this message to the client?\n\n"${preview}"`)) return;
 
   try {
-    panel.style.opacity = '0.5';
+    const sendBtn = document.getElementById('sendBtn');
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.innerHTML = '<span class="spinner"></span> Sending…'; }
+    panel.style.opacity = '0.85';
     const chatId = Number(ticketId);
     const result = await KratkoAPI.sendReply(chatId, text);
     const updatedChat = result.chat || result.ticket;
-    showToast('✓ Response sent via Telegram!', 'var(--green)');
+    showToast('Response sent via Telegram!', 'success');
     // Update local cache
     const idx = allTickets.findIndex(t => t.id === ticketId);
     if (idx !== -1 && updatedChat) allTickets[idx] = updatedChat;
     rebuildTicketList();
     if (updatedChat) openTicket(updatedChat);
   } catch(e) {
-    showToast('Error: ' + e.message, 'var(--red)');
+    showToast('Error: ' + e.message, 'error');
   } finally {
     panel.style.opacity = '1';
+    const sendBtn = document.getElementById('sendBtn');
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Send via Telegram'; }
   }
 }
 
@@ -1951,7 +2067,7 @@ function deleteResponse() {
   if (confirm('Delete this AI response?')) {
     document.getElementById('aiResponseText').innerHTML = '<span style="color:var(--text3);font-style:italic;">AI response deleted. Write a manual reply below.</span>';
     document.getElementById('editArea').value = '';
-    showToast('Response deleted', 'var(--red)');
+    showToast('Response deleted', 'error');
   }
 }
 
@@ -1975,9 +2091,9 @@ async function regenResponse() {
     if (idx !== -1 && updatedChat) allTickets[idx] = updatedChat;
     rebuildTicketList();
     if (updatedChat) openTicket(updatedChat);
-    showToast('New AI response generated', 'var(--accent2)');
+    showToast('New AI response generated', 'info');
   } catch(e) {
-    showToast('Error: ' + e.message, 'var(--red)');
+    showToast('Error: ' + e.message, 'error');
   }
 }
 
@@ -2057,18 +2173,18 @@ async function loadKnowledge() {
 async function saveKnowledge() {
   const content = document.getElementById('kbTextarea').value.trim();
   const status = document.getElementById('kbUploadStatus');
-  if (!content) { showToast('Cannot save empty content', 'var(--red)'); return; }
+  if (!content) { showToast('Cannot save empty content', 'error'); return; }
   status.textContent = 'Saving...';
   status.style.color = 'var(--text3)';
   try {
     const result = await KratkoAPI.uploadKnowledge(content);
     status.textContent = `Saved! ${result.size} characters uploaded.`;
     status.style.color = 'var(--green)';
-    showToast('Knowledge base updated! ✓', 'var(--green)');
+    showToast('Knowledge base updated! ✓', 'success');
   } catch(e) {
     status.textContent = 'Error: ' + e.message;
     status.style.color = 'var(--red)';
-    showToast('Save failed: ' + e.message, 'var(--red)');
+    showToast('Save failed: ' + e.message, 'error');
   }
 }
 
@@ -2076,20 +2192,20 @@ async function handleKBFileUpload() {
   const input = document.getElementById('kbFileInput');
   const status = document.getElementById('kbUploadStatus');
   const file = input.files[0];
-  if (!file) { showToast('Please select a file first', 'var(--yellow)'); return; }
+  if (!file) { showToast('Please select a file first', 'warning'); return; }
   status.textContent = 'Uploading ' + file.name + '...';
   status.style.color = 'var(--text3)';
   try {
     const result = await KratkoAPI.uploadKnowledgeFromFile(file);
     status.textContent = `✓ ${file.name} uploaded — ${result.size} characters`;
     status.style.color = 'var(--green)';
-    showToast(`✓ ${file.name} uploaded!`, 'var(--green)');
+    showToast(`✓ ${file.name} uploaded!`, 'success');
     // Reload textarea
     await loadKnowledge();
   } catch(e) {
     status.textContent = 'Error: ' + e.message;
     status.style.color = 'var(--red)';
-    showToast('Upload failed: ' + e.message, 'var(--red)');
+    showToast('Upload failed: ' + e.message, 'error');
   }
   input.value = '';
 }
@@ -2098,8 +2214,8 @@ async function handleKBFileUpload() {
 function showPage(name, tabEl) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-  if(tabEl) tabEl.classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
+  if(tabEl) { tabEl.classList.add('active'); tabEl.setAttribute('aria-selected','true'); }
   // Show/hide stats toggle button (only on dashboard)
   var stb = window._statsToggleBtn;
   if (stb) {
@@ -2123,8 +2239,8 @@ function showPage(name, tabEl) {
 }
 
 function showSettingsTab(btn, tabId) {
-  document.querySelectorAll('.settings-nav-item').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  document.querySelectorAll('.settings-nav-item').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+  btn.classList.add('active'); btn.setAttribute('aria-selected','true');
   document.querySelectorAll('.settings-panel').forEach(p => p.style.display='none');
   document.getElementById(tabId).style.display='block';
   // Always update org status when switching settings tabs
@@ -2164,7 +2280,7 @@ function setBotUI(state, data) {
         + '</div>'
         + '<div style="display:flex;gap:6px;flex-shrink:0;">'
         +   '<span style="font-family:var(--mono);font-size:9px;color:var(--green);background:rgba(0,196,140,0.1);padding:3px 10px;border-radius:4px;">● Active</span>'
-        +   '<button class="btn-outline" style="font-size:9px;padding:5px 12px;color:var(--red);border-color:rgba(255,77,106,0.3);" onclick="handleBotDisconnect()">Disconnect</button>'
+        +   '<button class="btn-danger" style="font-size:9px;padding:5px 12px;" onclick="handleBotDisconnect()">Disconnect</button>'
         + '</div>'
         + '</div>';
       break;
@@ -2296,7 +2412,7 @@ async function handleBotConnect() {
         + '\nMake sure the Webhook URL is correct and your worker has an /api/webhook endpoint.';
     }
     setBotUI('disconnected');
-    showToast('Webhook setup failed: ' + e.message, 'var(--red)');
+    showToast('Webhook setup failed: ' + e.message, 'error');
     handleWebhookDiag();
     return;
   }
@@ -2314,7 +2430,7 @@ async function handleBotConnect() {
     const msg = e.message || '';
     if (e.__conflict) {
       // 409 — token already bound to a different org. Hard stop.
-      showToast('This bot token is already connected to another organization. Disconnect it there first.', 'var(--red)');
+      showToast('This bot token is already connected to another organization. Disconnect it there first.', 'error');
       const errEl = document.getElementById('bot-connect-error');
       if (errEl) errEl.textContent = 'Bot token is already in use by another team. Use a different bot or disconnect it from the other workspace.';
       setBotUI('disconnected');
@@ -2325,9 +2441,9 @@ async function handleBotConnect() {
     if (isServerErr) {
       // Webhook is live but backend didn't save the token.
       // Polling /api/stream and /api/history might still work if backend already has a token.
-      showToast('⚠ Webhook is set, but backend registration failed. Messages will arrive if the backend already has your bot token saved.', 'var(--yellow)');
+      showToast('⚠ Webhook is set, but backend registration failed. Messages will arrive if the backend already has your bot token saved.', 'warning');
     } else {
-      showToast('Backend error: ' + msg, 'var(--yellow)');
+      showToast('Backend error: ' + msg, 'warning');
     }
     // Don't return — webhook is working, let user test
   }
@@ -2336,9 +2452,9 @@ async function handleBotConnect() {
   try {
     const info = await KratkoAPI.checkWebhookInfo(token);
     if (info.url === webhookUrl && !info.last_error_date) {
-      showToast('✅ Webhook is live at ' + webhookUrl + (botUsername ? ' (@' + botUsername + ')' : ''), 'var(--green)');
+      showToast('✅ Webhook is live at ' + webhookUrl + (botUsername ? ' (@' + botUsername + ')' : ''), 'success');
     } else if (info.url === webhookUrl && info.last_error_date) {
-      showToast('⚠ Webhook set but Telegram reports last error. Send a test message to check.', 'var(--yellow)');
+      showToast('⚠ Webhook set but Telegram reports last error. Send a test message to check.', 'warning');
     }
   } catch(e) {
     // Verification failed but webhook was set — not critical
@@ -2461,22 +2577,30 @@ async function handleBotDisconnect() {
         console.warn('[Bot] Direct webhook delete failed (non-fatal):', e.message);
       }
     }
-    showToast('Bot disconnected', 'var(--yellow)');
+    showToast('Bot disconnected', 'warning');
     await loadBotStatus();
     await loadTickets();
     updateDashboardSidebar().catch(() => {});
   } catch(e) {
-    showToast('Disconnect failed: ' + (e.message || 'Unknown error'), 'var(--red)');
+    showToast('Disconnect failed: ' + (e.message || 'Unknown error'), 'error');
     await loadBotStatus();
   }
 }
 
-function showToast(msg, color) {
-  const t = document.getElementById('toast');
-  document.getElementById('toastMsg').textContent = msg;
-  t.style.background = color || 'var(--green)';
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 3000);
+function showToast(msg, type = 'success', duration = 4000) {
+  const icons = { success: '✓', error: '✗', warning: '△', info: 'ℹ' };
+  const container = document.getElementById('toast-container');
+  const item = document.createElement('div');
+  item.className = 'toast-item ' + (icons[type] ? type : 'info');
+  item.innerHTML =
+    '<span class="toast-icon">' + (icons[type] || icons.info) + '</span>' +
+    '<span style="flex:1">' + msg + '</span>' +
+    '<button class="toast-close" onclick="this.parentElement.remove()">×</button>';
+  container.appendChild(item);
+  setTimeout(() => {
+    item.classList.add('out');
+    setTimeout(() => item.remove(), 200);
+  }, duration);
 }
 
 // ─── ASSIGN MODAL ─────────────────────────────────
@@ -2490,7 +2614,7 @@ function selectAgent(el) { document.querySelectorAll('.agent-option').forEach(o=
 async function confirmAssign() {
   const sel = document.querySelector('.agent-option.selected .agent-name');
   closeAssignModal();
-  showToast('Ticket assigned to ' + (sel?sel.textContent:'agent'), 'var(--green)');
+  showToast('Ticket assigned to ' + (sel?sel.textContent:'agent'), 'success');
   if (currentTicket) {
     try { await KratkoAPI.setStatus(currentTicket.id, 'processing'); } catch(e) {}
   }
@@ -2617,7 +2741,7 @@ async function loadAnalyticsPage() {
             '<td style="color:var(--text);font-family:var(--mono);">' + s.tickets.length + '</td>' +
             '<td><span style="color:var(--green);font-family:var(--mono);font-weight:600;">' + avgConf + '%</span></td>' +
             '<td style="font-family:var(--mono);">' + resolvedCount + '</td>' +
-            '<td><span style="color:var(--text3);font-family:var(--mono);">N/A</span></td>' +
+            '<td><span style="color:var(--text3);font-family:var(--mono);">—</span></td>' +
             '<td><div class="trend-bar" style="width:' + barWidth + 'px;background:linear-gradient(90deg,var(--accent2),var(--accent));height:4px;border-radius:2px;"></div></td>' +
             '</tr>';
         }).join('');
@@ -2634,7 +2758,7 @@ async function loadAnalyticsPage() {
 // ─── EXPORT ANALYTICS CSV ─────────────────────────
 async function exportAnalyticsCSV() {
   try {
-    showToast('Generating CSV...', 'var(--accent)');
+    showToast('Generating CSV...', 'info');
     const [stats, historyData] = await Promise.all([
       KratkoAPI.getStats(),
       KratkoAPI.getChats({ limit: 100 }),
@@ -2670,10 +2794,10 @@ async function exportAnalyticsCSV() {
     a.download = `analytics_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('CSV exported successfully', 'var(--green)');
+    showToast('CSV exported successfully', 'success');
   } catch(e) {
     console.error('Failed to export CSV:', e);
-    showToast('Export failed: ' + e.message, 'var(--red)');
+    showToast('Export failed: ' + e.message, 'error');
   }
 }
 
@@ -2779,8 +2903,8 @@ async function loadClientsPage() {
         '</div>' +
         '<div style="font-size:10px;color:var(--text2);margin-bottom:10px;padding:8px 10px;background:var(--surface2);border-radius:7px;border:1px solid var(--border);">Last activity: ' + lastTime + '</div>' +
         '<div class="client-actions">' +
-          '<div class="client-btn primary" onclick="viewClientTickets(' + s.chatId + ',\'' + KratkoAPI.escHtml(s.name).replace(/'/g, "\\'") + '\')">View Tickets</div>' +
-          '<div class="client-btn" onclick="showToast(\'Settings for ' + KratkoAPI.escHtml(s.name) + ' — not available yet\',\'var(--accent2)\')">Settings</div>' +
+          '<button class="client-btn primary" onclick="viewClientTickets(' + s.chatId + ',\'' + KratkoAPI.escHtml(s.name).replace(/'/g, "\\'") + '\')">View Tickets</button>' +
+          '<button class="client-btn" onclick="showToast(\'Settings for ' + KratkoAPI.escHtml(s.name) + ' — not available yet\',\'var(--accent2)\')">Settings</button>' +
         '</div>' +
       '</div>';
     }).join('');

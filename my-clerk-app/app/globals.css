@@ -33,7 +33,7 @@
   --kr-border-2: #cbd5e1;
   --kr-text: #1e293b;
   --kr-text-2: #475569;
-  --kr-text-3: #94a3b8;
+  --kr-text-3: #5e6b7c; /* darkened from #94a3b8 — passes WCAG AA 4.5:1 on white */
   --kr-accent: #00e5ff;
 }
 

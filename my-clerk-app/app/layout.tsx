@@ -12,17 +12,16 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
       <body className="h-full font-sans">
-        {/* Skip navigation — visible only on keyboard focus */}
+        {/* Skip navigation — sr-only until focused, then snaps into view */}
         <a
           href="#main-content"
-          className="absolute left-2 top-2 z-[9999] -translate-y-20 focus:translate-y-0 transition-transform px-4 py-2 bg-[#00e5ff] text-[#0a0c10] font-mono text-xs font-bold rounded-md"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-[#00e5ff] focus:text-[#0a0c10] focus:font-mono focus:text-xs focus:font-bold focus:rounded-md focus:no-underline"
         >
           Skip to main content
         </a>

@@ -36,7 +36,7 @@ export function CookieConsent() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="font-mono text-[11px] leading-relaxed text-[var(--kr-text-2)]">
           We use essential cookies to keep you signed in and run the dashboard. See our{' '}
-          <Link href="/privacy" className="text-[#00e5ff] underline underline-offset-2">
+          <Link href="/privacy" prefetch={false} className="text-[#00e5ff] underline underline-offset-2">
             Privacy Policy
           </Link>
           .
@@ -44,7 +44,7 @@ export function CookieConsent() {
         <div className="flex shrink-0 gap-2">
           <button
             onClick={() => decide('declined')}
-            className="font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-lg border border-[var(--kr-border)] text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)] transition-colors"
+            className="font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-lg border border-[var(--kr-border)] text-[var(--kr-text-2)] hover:text-[var(--kr-text)] hover:border-[var(--kr-border-2)] transition-colors"
           >
             Decline
           </button>

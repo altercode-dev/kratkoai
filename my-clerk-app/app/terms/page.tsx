@@ -10,10 +10,11 @@ const UPDATED = 'June 27, 2026'
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-[var(--kr-bg)] text-[var(--kr-text)]">
+    <main id="main-content" className="min-h-screen bg-[var(--kr-bg)] text-[var(--kr-text)]">
       <div className="mx-auto max-w-3xl px-6 py-12">
         <Link
           href="/"
+          prefetch={false}
           className="font-mono text-[11px] text-[#00e5ff] hover:underline underline-offset-2"
         >
           ← Back
@@ -63,7 +64,7 @@ export default function TermsPage() {
           <Section title="5. Data">
             <p>
               Your use of the Service is also governed by our{' '}
-              <Link href="/privacy" className="text-[#00e5ff] underline underline-offset-2">
+              <Link href="/privacy" prefetch={false} className="text-[#00e5ff] underline underline-offset-2">
                 Privacy Policy
               </Link>
               , which explains how we process personal data.
@@ -92,7 +93,7 @@ export default function TermsPage() {
           </Section>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

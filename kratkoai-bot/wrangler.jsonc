@@ -95,7 +95,7 @@
 				{
 					"binding": "DB",
 					"database_name": "kratkoai-db-staging",
-					"database_id": "staging-db-id-placeholder",
+					"database_id": "ee598d09-4033-420d-883c-c3e6c8f84366",
 					"migrations_dir": "migrations",
 					"migrations_table": "d1_migrations"
 				}

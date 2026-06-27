@@ -220,6 +220,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
           <button
             onClick={() => setSortOrder(NEXT_SORT[sortOrder])}
             title={SORT_TITLE[sortOrder]}
+            aria-label={SORT_TITLE[sortOrder]}
             className="w-7 h-7 flex items-center justify-center rounded-lg font-mono text-[11px] font-bold text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
           >
             {SORT_ICON[sortOrder]}
@@ -228,6 +229,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
           <button
             onClick={saveCurrentFilter}
             title={t('saveFilter')}
+            aria-label={t('saveFilter')}
             className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -239,6 +241,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
             <button
               onClick={() => exportCsv(filtered)}
               title="Export to CSV"
+              aria-label="Export chats to CSV"
               className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -251,6 +254,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
             <button
               onClick={() => setViewMode('list')}
               title={tk('listView')}
+              aria-label={tk('listView')}
               className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
                 viewMode === 'list'
                   ? 'bg-[#00e5ff]/10 text-[#00e5ff]'
@@ -265,6 +269,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
             <button
               onClick={() => setViewMode('kanban')}
               title={tk('kanbanView')}
+              aria-label={tk('kanbanView')}
               className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
                 viewMode === 'kanban'
                   ? 'bg-[#00e5ff]/10 text-[#00e5ff]'

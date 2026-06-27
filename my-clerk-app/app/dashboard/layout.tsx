@@ -27,7 +27,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <ThemeAccentProvider />
         <Nav />
         <OfflineBanner />
-        <main className="flex-1 overflow-hidden pb-14 sm:pb-0">{children}</main>
+        <main id="main-content" className="flex-1 overflow-hidden pb-14 sm:pb-0">{children}</main>
       </QueryProvider>
     </div>
   )

@@ -301,6 +301,7 @@ function SlaInput({
           min={1}
           value={value}
           disabled={disabled}
+          aria-label={`${label} in minutes`}
           onChange={(e) => onChange(Number(e.target.value))}
           onBlur={onBlur}
           className="w-20 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-md px-2 py-1 font-mono text-xs text-[var(--kr-text)] text-right disabled:opacity-50 focus:outline-none focus:border-[#00e5ff]/50"

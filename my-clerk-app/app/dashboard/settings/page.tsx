@@ -1,8 +1,10 @@
 'use client'
 
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStore } from '@/stores/ui'
 import { usePushNotifications } from '@/hooks/use-push-notifications'
+import { useSettings, useSaveSettings } from '@/hooks/use-settings'
 
 const LOCALES = [
   { value: 'en' as const, label: 'English' },
@@ -29,6 +31,19 @@ export default function SettingsPage() {
     pushNotificationsEnabled, setPushNotificationsEnabled,
   } = useStore()
   const { isSupported: pushSupported, permission, requestPermission } = usePushNotifications()
+
+  // Server-backed org settings (persisted to D1, shared across the team)
+  const { data: settings, isLoading } = useSettings()
+  const save = useSaveSettings()
+
+  // Local draft for SLA number inputs — commit to server on blur
+  const [slaDraft, setSlaDraft] = useState<{ p1?: number; p2?: number; p3?: number }>({})
+  const sla1 = slaDraft.p1 ?? settings?.sla_p1_minutes ?? 30
+  const sla2 = slaDraft.p2 ?? settings?.sla_p2_minutes ?? 60
+  const sla3 = slaDraft.p3 ?? settings?.sla_p3_minutes ?? 1440
+
+  const notificationsEnabled = settings?.notifications_enabled ?? true
+  const autoAssign = settings?.auto_assign ?? false
 
   async function handlePushToggle(enabled: boolean) {
     if (enabled) {
@@ -118,6 +133,22 @@ export default function SettingsPage() {
         {/* Notifications */}
         <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-5 space-y-4">
           <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--kr-text-3)]">{t('notifications')}</p>
+          {/* Server-backed master toggle */}
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <span className="font-mono text-xs text-[var(--kr-text)] block">Enable notifications</span>
+              <span className="font-mono text-[10px] text-[var(--kr-text-3)]">Receive alerts for new leads and status changes.</span>
+            </div>
+            <button
+              role="switch"
+              aria-checked={notificationsEnabled}
+              disabled={isLoading || save.isPending}
+              onClick={() => save.mutate({ notifications_enabled: !notificationsEnabled })}
+              className={`w-10 h-5 rounded-full transition-colors relative shrink-0 disabled:opacity-50 ${notificationsEnabled ? 'bg-[#00e5ff]' : 'bg-[var(--kr-border-2)]'}`}
+            >
+              <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${notificationsEnabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
+            </button>
+          </div>
           <Toggle
             label={t('soundAlert')}
             description={t('soundAlertHint')}
@@ -154,6 +185,65 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* Assignment (server-backed) */}
+        <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-5 space-y-4">
+          <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--kr-text-3)]">Assignment</p>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <span className="font-mono text-xs text-[var(--kr-text)] block">Auto-assign leads</span>
+              <span className="font-mono text-[10px] text-[var(--kr-text-3)]">Automatically assign incoming leads to available agents.</span>
+            </div>
+            <button
+              role="switch"
+              aria-checked={autoAssign}
+              disabled={isLoading || save.isPending}
+              onClick={() => save.mutate({ auto_assign: !autoAssign })}
+              className={`w-10 h-5 rounded-full transition-colors relative shrink-0 disabled:opacity-50 ${autoAssign ? 'bg-[#00e5ff]' : 'bg-[var(--kr-border-2)]'}`}
+            >
+              <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${autoAssign ? 'translate-x-5' : 'translate-x-0.5'}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* SLA Targets (server-backed) */}
+        <div className="bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl p-5 space-y-4">
+          <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--kr-text-3)]">SLA Targets</p>
+          <p className="font-mono text-[10px] text-[var(--kr-text-3)]">Response time targets in minutes before escalation.</p>
+          <SlaInput
+            label="P1 — Critical"
+            value={sla1}
+            disabled={isLoading}
+            onChange={(v) => setSlaDraft((d) => ({ ...d, p1: v }))}
+            onBlur={() => {
+              save.mutate({ sla_p1_minutes: sla1 })
+              setSlaDraft((d) => ({ ...d, p1: undefined }))
+            }}
+          />
+          <SlaInput
+            label="P2 — High"
+            value={sla2}
+            disabled={isLoading}
+            onChange={(v) => setSlaDraft((d) => ({ ...d, p2: v }))}
+            onBlur={() => {
+              save.mutate({ sla_p2_minutes: sla2 })
+              setSlaDraft((d) => ({ ...d, p2: undefined }))
+            }}
+          />
+          <SlaInput
+            label="P3 — Normal"
+            value={sla3}
+            disabled={isLoading}
+            onChange={(v) => setSlaDraft((d) => ({ ...d, p3: v }))}
+            onBlur={() => {
+              save.mutate({ sla_p3_minutes: sla3 })
+              setSlaDraft((d) => ({ ...d, p3: undefined }))
+            }}
+          />
+          <p className="font-mono text-[9px] text-[var(--kr-text-3)]">
+            {save.isPending ? 'Saving…' : save.isError ? 'Save failed' : 'Saved to workspace'}
+          </p>
+        </div>
+
         <p className="font-mono text-[10px] text-[var(--kr-text-3)]">{t('savedHint')}</p>
       </div>
     </div>
@@ -185,6 +275,38 @@ function Toggle({
       >
         <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${value ? 'translate-x-5' : 'translate-x-0.5'}`} />
       </button>
+    </div>
+  )
+}
+
+function SlaInput({
+  label,
+  value,
+  disabled,
+  onChange,
+  onBlur,
+}: {
+  label: string
+  value: number
+  disabled: boolean
+  onChange: (v: number) => void
+  onBlur: () => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="font-mono text-xs text-[var(--kr-text)]">{label}</span>
+      <div className="flex items-center gap-2">
+        <input
+          type="number"
+          min={1}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(Number(e.target.value))}
+          onBlur={onBlur}
+          className="w-20 bg-[var(--kr-bg)] border border-[var(--kr-border)] rounded-md px-2 py-1 font-mono text-xs text-[var(--kr-text)] text-right disabled:opacity-50 focus:outline-none focus:border-[#00e5ff]/50"
+        />
+        <span className="font-mono text-[10px] text-[var(--kr-text-3)]">min</span>
+      </div>
     </div>
   )
 }

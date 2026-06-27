@@ -28,6 +28,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
               <Link
                 key={tab.href}
                 href={tab.href}
+                prefetch={false}
                 className={`font-mono text-[11px] px-3 py-2 rounded-md transition-colors ${
                   active
                     ? 'text-[#00e5ff] bg-[#00e5ff]/10'
@@ -50,6 +51,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
               <Link
                 key={tab.href}
                 href={tab.href}
+                prefetch={false}
                 className={`shrink-0 font-mono text-[10px] px-3 py-2 rounded-md transition-colors whitespace-nowrap min-h-[44px] flex items-center ${
                   active
                     ? 'text-[#00e5ff] bg-[#00e5ff]/10'

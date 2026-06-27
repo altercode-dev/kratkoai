@@ -56,3 +56,17 @@ export interface BotStatus {
 export interface KnowledgeBase {
   content: string
 }
+
+// Org-level settings persisted server-side in D1 via /api/settings.
+// Mirrors the backend DEFAULT_SETTINGS contract.
+export interface OrgSettings {
+  theme: 'dark' | 'light'
+  language: 'en' | 'ru' | 'tr'
+  notifications_enabled: boolean
+  auto_assign: boolean
+  ai_auto_reply: boolean
+  ai_confidence_threshold: number
+  sla_p1_minutes: number
+  sla_p2_minutes: number
+  sla_p3_minutes: number
+}

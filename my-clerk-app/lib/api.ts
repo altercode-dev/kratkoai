@@ -1,4 +1,4 @@
-import type { Chat, Stats, BotStatus, KnowledgeBase } from '@/types'
+import type { Chat, Stats, BotStatus, KnowledgeBase, OrgSettings } from '@/types'
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL!
 
@@ -76,6 +76,14 @@ export function createApi(getToken: () => Promise<string | null>) {
       request<{ ok: boolean }>('/api/knowledge', getToken, {
         method: 'POST',
         body: JSON.stringify({ content }),
+      }),
+
+    getSettings: () => request<OrgSettings>('/api/settings', getToken),
+
+    saveSettings: (patch: Partial<OrgSettings>) =>
+      request<OrgSettings>('/api/settings', getToken, {
+        method: 'POST',
+        body: JSON.stringify(patch),
       }),
 
     getBotStatus: () => request<BotStatus>('/api/bot/status', getToken),

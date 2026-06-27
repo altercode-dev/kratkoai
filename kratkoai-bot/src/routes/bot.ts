@@ -1,16 +1,16 @@
 import { Hono } from "hono";
 import { Env, AuthContext } from "../types/env";
-import { saveBotToken, getBotToken, deleteBotToken } from "../services/bot";
+import { saveBotToken, getBotToken, deleteBotToken, getOrgIdByToken } from "../services/bot";
 import { getBotInfo, setWebhook, deleteWebhook } from "../services/telegram";
 import { resolvePublicBaseUrl } from "../utils/helpers";
 import { BotDB } from "../db/bot";
+import { hashToken } from "../utils/crypto";
 
 const bot = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
 
 bot.get("/status", async (c) => {
   const auth = c.get("auth");
 
-  // D1-first, KV-fallback
   let botToken: string | null = null;
   if (c.env.DB) {
     const botDB = new BotDB(c.env.DB);
@@ -58,7 +58,7 @@ bot.post("/connect", async (c) => {
     existingOwner = await botDB.getOrgByToken(botToken);
   }
   if (!existingOwner) {
-    existingOwner = await c.env.MESSAGES_DB.get(`bot_token_index:${botToken}`);
+    existingOwner = await getOrgIdByToken(c.env, botToken);
   }
 
   if (existingOwner && existingOwner !== auth.orgId) {
@@ -73,21 +73,25 @@ bot.post("/connect", async (c) => {
   }
 
   const webhookBase = resolvePublicBaseUrl(c.req.raw, c.env);
-  const fallbackWebhookUrl = `${webhookBase}/api/webhook?token=${encodeURIComponent(botToken)}`;
-  const webhookUrl = customWebhookUrl || fallbackWebhookUrl;
+  const webhookUrl = customWebhookUrl || `${webhookBase}/api/webhook`;
 
-  // Dual-write: KV + D1
+  const webhookSecret = crypto.randomUUID();
+
   await Promise.all([
     saveBotToken(c.env, auth.orgId, botToken),
     c.env.DB ? new BotDB(c.env.DB).save(auth.orgId, botToken, checkData.result.username ?? "") : Promise.resolve(),
+    c.env.MESSAGES_DB.put(`webhook_secret:${webhookSecret}`, auth.orgId),
+    c.env.MESSAGES_DB.put(`bot_webhook_secret:${auth.orgId}`, webhookSecret),
   ]);
 
-  const whData = await setWebhook(botToken, webhookUrl);
+  const whData = await setWebhook(botToken, webhookUrl, webhookSecret);
   if (!whData.ok) {
     if (!existingOwner) {
       await Promise.all([
         deleteBotToken(c.env, auth.orgId, botToken).catch(() => {}),
         c.env.DB ? new BotDB(c.env.DB).delete(auth.orgId).catch(() => {}) : Promise.resolve(),
+        c.env.MESSAGES_DB.delete(`webhook_secret:${webhookSecret}`).catch(() => {}),
+        c.env.MESSAGES_DB.delete(`bot_webhook_secret:${auth.orgId}`).catch(() => {}),
       ]);
     }
     return c.json(
@@ -120,7 +124,7 @@ bot.post("/disconnect", async (c) => {
     owner = await botDB.getOrgByToken(botToken);
   }
   if (!owner) {
-    owner = await c.env.MESSAGES_DB.get(`bot_token_index:${botToken}`);
+    owner = await getOrgIdByToken(c.env, botToken);
   }
   if (owner && owner !== auth.orgId) {
     return c.json({ error: "Этот токен привязан к другой команде", ownerOrgId: owner }, 409);
@@ -128,9 +132,13 @@ bot.post("/disconnect", async (c) => {
 
   await deleteWebhook(botToken);
 
+  const webhookSecret = await c.env.MESSAGES_DB.get(`bot_webhook_secret:${auth.orgId}`);
+
   await Promise.all([
     deleteBotToken(c.env, auth.orgId, botToken),
     c.env.DB ? new BotDB(c.env.DB).delete(auth.orgId).catch(() => {}) : Promise.resolve(),
+    webhookSecret ? c.env.MESSAGES_DB.delete(`webhook_secret:${webhookSecret}`).catch(() => {}) : Promise.resolve(),
+    c.env.MESSAGES_DB.delete(`bot_webhook_secret:${auth.orgId}`).catch(() => {}),
   ]);
 
   console.log(`[bot] Disconnected org=${auth.orgId}`);

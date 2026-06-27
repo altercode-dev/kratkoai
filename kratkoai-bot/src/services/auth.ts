@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import { Context, Next } from "hono";
 import { Env, AuthContext } from "../types/env";
+import { createLogger, Logger } from "../utils/logger";
 
 const ORG_CLAIM_KEYS = ["org_id", "organization_id", "orgId"] as const;
 
@@ -51,7 +52,8 @@ export async function authenticate(request: Request, env: Env): Promise<AuthCont
   try {
     ({ payload } = await jwtVerify(token, getClerkJwks(env), { issuer: env.CLERK_ISSUER }));
   } catch (error) {
-    console.error("[auth] Invalid Clerk token", error);
+    const logger = createLogger();
+    logger.error("Invalid Clerk token", { error: String(error) });
     return null;
   }
 

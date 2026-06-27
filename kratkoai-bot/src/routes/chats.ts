@@ -5,8 +5,9 @@ import { getBotToken } from "../services/bot";
 import { sendMessage } from "../services/telegram";
 import { parsePositiveInt } from "../utils/helpers";
 import { ChatDB } from "../db/chats";
+import { Logger } from "../utils/logger";
 
-const chats = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
+const chats = new Hono<{ Bindings: Env; Variables: { auth: AuthContext; logger: Logger } }>();
 
 function getAuth(c: any): AuthContext {
   return c.get("auth");
@@ -32,6 +33,7 @@ chats.get("/history", async (c) => {
 
 chats.post("/send", async (c) => {
   const auth = getAuth(c);
+  const logger = c.get("logger");
   let body: unknown;
   try {
     body = await c.req.json();
@@ -57,12 +59,12 @@ chats.post("/send", async (c) => {
   try {
     tgData = await sendMessage(token, chat.chatId, trimmed);
   } catch (error) {
-    console.error("[send] Telegram fetch failed:", error);
+    logger.error("Telegram fetch failed", { error: String(error), orgId: auth.orgId });
     return c.json({ error: "Telegram upstream unavailable" }, 502);
   }
 
   if (!tgData.ok) {
-    console.error("[send] Telegram error:", tgData.description);
+    logger.error("Telegram error", { description: tgData.description, orgId: auth.orgId });
     return c.json({ error: tgData.description ?? "Telegram error" }, 502);
   }
 

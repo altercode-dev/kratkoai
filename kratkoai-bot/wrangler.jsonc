@@ -88,23 +88,123 @@
 			"kv_namespaces": [
 				{
 					"binding": "MESSAGES_DB",
-					"id": "staging-kv-id-placeholder"
+					"id": "4c32db0383d54156a983ee41b2ff78c4"
 				}
 			],
 			"d1_databases": [
 				{
 					"binding": "DB",
 					"database_name": "kratkoai-db-staging",
-					"database_id": "staging-db-id-placeholder",
+					"database_id": "ee598d09-4033-420d-883c-c3e6c8f84366",
 					"migrations_dir": "migrations",
 					"migrations_table": "d1_migrations"
 				}
-			]
+			],
+			"vectorize": [
+				{
+					"binding": "VECTORIZE",
+					"index_name": "knowledge-base-staging"
+				}
+			],
+			"ai": {
+				"binding": "AI"
+			},
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "CHAT_ROOM",
+						"class_name": "ChatRoom"
+					}
+				]
+			},
+			"migrations": [
+				{
+					"tag": "v1",
+					"new_sqlite_classes": ["ChatRoom"]
+				}
+			],
+			"ratelimits": [
+				{
+					"name": "RATE_LIMITER",
+					"namespace_id": "1002",
+					"simple": {
+						"limit": 100,
+						"period": 60
+					}
+				}
+			],
+			"queues": {
+				"producers": [
+					{
+						"queue": "ai-processing-staging",
+						"binding": "AI_QUEUE"
+					}
+				],
+				"consumers": [
+					{
+						"queue": "ai-processing-staging",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 3,
+						"dead_letter_queue": "ai-processing-dlq-staging"
+					}
+				]
+			}
 		},
 		"production": {
 			"name": "kratkoai-bot-git",
 			"vars": {
 				"ENVIRONMENT": "production"
+			},
+			"vectorize": [
+				{
+					"binding": "VECTORIZE",
+					"index_name": "knowledge-base"
+				}
+			],
+			"ai": {
+				"binding": "AI"
+			},
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "CHAT_ROOM",
+						"class_name": "ChatRoom"
+					}
+				]
+			},
+			"migrations": [
+				{
+					"tag": "v1",
+					"new_sqlite_classes": ["ChatRoom"]
+				}
+			],
+			"ratelimits": [
+				{
+					"name": "RATE_LIMITER",
+					"namespace_id": "1001",
+					"simple": {
+						"limit": 100,
+						"period": 60
+					}
+				}
+			],
+			"queues": {
+				"producers": [
+					{
+						"queue": "ai-processing",
+						"binding": "AI_QUEUE"
+					}
+				],
+				"consumers": [
+					{
+						"queue": "ai-processing",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 3,
+						"dead_letter_queue": "ai-processing-dlq"
+					}
+				]
 			}
 		}
 	}

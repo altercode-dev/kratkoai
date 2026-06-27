@@ -1,4 +1,5 @@
 import { Env, TicketPriority, AIResult } from "../types/env";
+import { createLogger } from "../utils/logger";
 
 interface AIConfig {
   provider: "workers-ai" | "openrouter";
@@ -176,13 +177,14 @@ export async function callAI(
       return await callOpenRouter(messages, config, env);
     }
   } catch (error) {
-    console.error(`[AI] Failed (${config.provider}):`, error);
+    const logger = createLogger();
+    logger.error("AI call failed", { provider: config.provider, error: String(error) });
 
     if (config.provider === "workers-ai") {
       try {
         return await callOpenRouter(messages, config, env);
       } catch (fallbackError) {
-        console.error("[AI] OpenRouter fallback also failed:", fallbackError);
+        logger.error("OpenRouter fallback also failed", { error: String(fallbackError) });
       }
     }
   }

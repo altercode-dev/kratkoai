@@ -16,24 +16,44 @@ webhook.on("HEAD", "/", (c) => c.text("OK"));
 
 webhook.post("/", async (c) => {
   const env = c.env;
-  const url = new URL(c.req.url);
-  const incomingToken = url.searchParams.get("token") ?? env.TELEGRAM_TOKEN;
+  const secretHeader = c.req.header("X-Telegram-Bot-Api-Secret-Token");
 
-  // D1-first, KV-fallback for token lookup
   let orgId: string | null = null;
-  if (env.DB) {
-    const botDB = new BotDB(env.DB);
-    orgId = await botDB.getOrgByToken(incomingToken);
+
+  // Webhook secret validation (new approach)
+  if (secretHeader) {
+    orgId = await env.MESSAGES_DB.get(`webhook_secret:${secretHeader}`);
+    if (!orgId && env.WEBHOOK_SECRET && secretHeader === env.WEBHOOK_SECRET) {
+      // Global webhook secret — look up default bot owner
+      const defaultToken = env.TELEGRAM_TOKEN;
+      if (env.DB) {
+        const botDB = new BotDB(env.DB);
+        orgId = await botDB.getOrgByToken(defaultToken);
+      }
+      if (!orgId) {
+        const { getOrgIdByToken } = await import("../services/bot");
+        orgId = await getOrgIdByToken(env, defaultToken);
+      }
+    }
   }
+
+  // Fallback: token-in-URL approach (backward compat)
   if (!orgId) {
-    const { getOrgIdByToken } = await import("../services/bot");
-    orgId = await getOrgIdByToken(env, incomingToken);
+    const url = new URL(c.req.url);
+    const incomingToken = url.searchParams.get("token") ?? env.TELEGRAM_TOKEN;
+
+    if (env.DB) {
+      const botDB = new BotDB(env.DB);
+      orgId = await botDB.getOrgByToken(incomingToken);
+    }
+    if (!orgId) {
+      const { getOrgIdByToken } = await import("../services/bot");
+      orgId = await getOrgIdByToken(env, incomingToken);
+    }
   }
 
   if (!orgId) {
-    console.error(
-      `[webhook] no tenant binding for token suffix=…${incomingToken.slice(-6)}; returning 503 for retry`
-    );
+    console.error("[webhook] no tenant binding; returning 503 for retry");
     return c.text("Service Unavailable", 503);
   }
 
@@ -59,7 +79,6 @@ webhook.post("/", async (c) => {
   const senderName = [from.first_name, from.last_name].filter(Boolean).join(" ") || "Unknown";
   const senderUsername = from.username ?? "";
 
-  // RAG: query knowledge base via Vectorize (if available), fallback to raw KB
   let knowledge = "";
   try {
     if (env.VECTORIZE && env.AI) {
@@ -113,9 +132,11 @@ webhook.post("/", async (c) => {
   });
 
   chat.updatedAt = now;
-  chat.status = "new";
 
-  // Dual-write: KV (primary) + D1 (new)
+  if (!existing) {
+    chat.status = "new";
+  }
+
   const kvPromise = Promise.all([
     saveChat(env, chat),
     ensureChatIndex(env, orgId, chatId),
@@ -129,7 +150,6 @@ webhook.post("/", async (c) => {
 
   await Promise.all([kvPromise, d1Promise]);
 
-  // Broadcast via Durable Object WebSocket
   if (env.CHAT_ROOM) {
     try {
       const durableId = env.CHAT_ROOM.idFromName(`org:${orgId}`);

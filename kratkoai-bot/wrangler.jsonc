@@ -88,7 +88,7 @@
 			"kv_namespaces": [
 				{
 					"binding": "MESSAGES_DB",
-					"id": "staging-kv-id-placeholder"
+					"id": "4c32db0383d54156a983ee41b2ff78c4"
 				}
 			],
 			"d1_databases": [

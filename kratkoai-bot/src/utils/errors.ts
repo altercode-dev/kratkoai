@@ -1,4 +1,5 @@
 import { Context } from "hono";
+import { createLogger } from "./logger";
 
 export class AppError extends Error {
   constructor(
@@ -11,7 +12,7 @@ export class AppError extends Error {
   }
 }
 
-export function handleAppError(c: Context, err: unknown): Response {
+export function handleAppError(err: unknown, c: Context): Response {
   if (err instanceof AppError) {
     return c.json(
       { error: err.message, ...(err.details ? { details: err.details } : {}) },
@@ -19,6 +20,7 @@ export function handleAppError(c: Context, err: unknown): Response {
     );
   }
 
-  console.error("[error]", err);
+  const logger = (c as any).get?.("logger") ?? createLogger();
+  logger.error("Unhandled error", { error: String(err) });
   return c.json({ error: "Internal Server Error" }, 500);
 }

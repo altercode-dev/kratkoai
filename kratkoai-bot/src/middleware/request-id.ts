@@ -1,0 +1,8 @@
+import { Context, Next } from "hono";
+
+export async function requestIdMiddleware(c: Context, next: Next): Promise<void> {
+  const requestId = crypto.randomUUID();
+  c.set("requestId", requestId);
+  c.header("X-Request-Id", requestId);
+  await next();
+}

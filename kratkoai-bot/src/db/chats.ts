@@ -4,6 +4,34 @@ import { SLA_MAP } from "../utils/helpers";
 const isTicketPriority = (v: string): v is TicketPriority =>
   v === "P1" || v === "P2" || v === "P3";
 
+function parseChatRow(r: Record<string, unknown>, messages: ChatMessage[]): Chat {
+  return {
+    id: String(r.id),
+    chatId: Number(r.chat_id),
+    orgId: String(r.org_id),
+    senderName: String(r.sender_name ?? "Unknown"),
+    senderUsername: String(r.sender_username ?? ""),
+    status: (typeof r.status === "string" ? r.status : "new") as TicketStatus,
+    priority: isTicketPriority(String(r.priority)) ? String(r.priority) as TicketPriority : "P2",
+    category: String(r.category ?? "Other"),
+    messages,
+    createdAt: Number(r.created_at) * 1000,
+    updatedAt: Number(r.updated_at) * 1000,
+    slaMinutes: Number(r.sla_minutes ?? 120),
+    version: typeof r.version === "number" ? r.version : undefined,
+  };
+}
+
+function parseMessageRow(r: Record<string, unknown>): ChatMessage {
+  return {
+    role: (typeof r.role === "string" ? r.role : "user") as "user" | "manager",
+    text: String(r.text ?? ""),
+    aiSuggestion: typeof r.ai_suggestion === "string" ? r.ai_suggestion : undefined,
+    aiConfidence: typeof r.ai_confidence === "number" ? r.ai_confidence : undefined,
+    timestamp: Number(r.created_at) * 1000,
+  };
+}
+
 export class ChatDB {
   constructor(private db: D1Database) {}
 
@@ -34,27 +62,16 @@ export class ChatDB {
 
     const { results } = await this.db.prepare(query).bind(...params).all();
 
-    const chats: Chat[] = [];
-    for (const row of results) {
+    if (results.length === 0) return [];
+
+    const chatIds = results.map((row) => String((row as Record<string, unknown>).id));
+    const messagesByChatId = await this.getMessagesBulk(chatIds);
+
+    return results.map((row) => {
       const r = row as Record<string, unknown>;
       const chatId = String(r.id);
-      const messages = await this.getMessages(chatId);
-      chats.push({
-        id: chatId,
-        chatId: Number(r.chat_id),
-        orgId: String(r.org_id),
-        senderName: String(r.sender_name ?? "Unknown"),
-        senderUsername: String(r.sender_username ?? ""),
-        status: (typeof r.status === "string" ? r.status : "new") as TicketStatus,
-        priority: isTicketPriority(String(r.priority)) ? String(r.priority) as TicketPriority : "P2",
-        category: String(r.category ?? "Other"),
-        messages,
-        createdAt: Number(r.created_at) * 1000,
-        updatedAt: Number(r.updated_at) * 1000,
-        slaMinutes: Number(r.sla_minutes ?? 120),
-      });
-    }
-    return chats;
+      return parseChatRow(r, messagesByChatId.get(chatId) ?? []);
+    });
   }
 
   async getChat(orgId: string, chatId: string): Promise<Chat | null> {
@@ -66,20 +83,7 @@ export class ChatDB {
 
     const r = row as Record<string, unknown>;
     const messages = await this.getMessages(chatId);
-    return {
-      id: chatId,
-      chatId: Number(r.chat_id),
-      orgId: String(r.org_id),
-      senderName: String(r.sender_name ?? "Unknown"),
-      senderUsername: String(r.sender_username ?? ""),
-      status: (typeof r.status === "string" ? r.status : "new") as TicketStatus,
-      priority: isTicketPriority(String(r.priority)) ? String(r.priority) as TicketPriority : "P2",
-      category: String(r.category ?? "Other"),
-      messages,
-      createdAt: Number(r.created_at) * 1000,
-      updatedAt: Number(r.updated_at) * 1000,
-      slaMinutes: Number(r.sla_minutes ?? 120),
-    };
+    return parseChatRow(r, messages);
   }
 
   async createChat(data: {
@@ -139,7 +143,7 @@ export class ChatDB {
     if (existing) {
       await this.db.prepare(`
         UPDATE chats SET sender_name = ?, sender_username = ?, status = ?, priority = ?,
-          category = ?, updated_at = unixepoch(), sla_minutes = ?
+          category = ?, updated_at = unixepoch(), sla_minutes = ?, version = version + 1
         WHERE id = ? AND org_id = ?
       `).bind(
         chat.senderName, chat.senderUsername, chat.status, chat.priority,
@@ -147,31 +151,27 @@ export class ChatDB {
       ).run();
     } else {
       await this.db.prepare(`
-        INSERT INTO chats (id, chat_id, org_id, sender_name, sender_username, status, priority, category, sla_minutes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO chats (id, chat_id, org_id, sender_name, sender_username, status, priority, category, sla_minutes, version)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
       `).bind(
         chat.id, chat.chatId, chat.orgId, chat.senderName, chat.senderUsername,
         chat.status, chat.priority, chat.category, chat.slaMinutes
       ).run();
     }
 
-    // Upsert messages
-    for (const msg of chat.messages) {
-      const existingMsg = await this.db.prepare(
-        "SELECT id FROM messages WHERE chat_id = ? AND created_at = ? AND role = ?"
-      ).bind(chat.id, Math.floor(msg.timestamp / 1000), msg.role).first();
+    if (chat.messages.length === 0) return;
 
-      if (!existingMsg) {
-        await this.db.prepare(`
-          INSERT INTO messages (chat_id, role, text, ai_suggestion, ai_confidence, created_at)
-          VALUES (?, ?, ?, ?, ?, ?)
-        `).bind(
-          chat.id, msg.role, msg.text,
-          msg.aiSuggestion ?? null, msg.aiConfidence ?? null,
-          Math.floor(msg.timestamp / 1000)
-        ).run();
-      }
-    }
+    const stmts = chat.messages.map((msg) =>
+      this.db.prepare(`
+        INSERT OR IGNORE INTO messages (chat_id, role, text, ai_suggestion, ai_confidence, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).bind(
+        chat.id, msg.role, msg.text,
+        msg.aiSuggestion ?? null, msg.aiConfidence ?? null,
+        Math.floor(msg.timestamp / 1000)
+      )
+    );
+    await this.db.batch(stmts);
   }
 
   async getStats(orgId: string): Promise<{
@@ -230,27 +230,16 @@ export class ChatDB {
       LIMIT 50
     `).bind(orgId, `%${query}%`, `%${query}%`, `%${query}%`).all();
 
-    const chats: Chat[] = [];
-    for (const row of results) {
+    if (results.length === 0) return [];
+
+    const chatIds = results.map((row) => String((row as Record<string, unknown>).id));
+    const messagesByChatId = await this.getMessagesBulk(chatIds);
+
+    return results.map((row) => {
       const r = row as Record<string, unknown>;
       const chatId = String(r.id);
-      const messages = await this.getMessages(chatId);
-      chats.push({
-        id: chatId,
-        chatId: Number(r.chat_id),
-        orgId: String(r.org_id),
-        senderName: String(r.sender_name ?? "Unknown"),
-        senderUsername: String(r.sender_username ?? ""),
-        status: (typeof r.status === "string" ? r.status : "new") as TicketStatus,
-        priority: isTicketPriority(String(r.priority)) ? String(r.priority) as TicketPriority : "P2",
-        category: String(r.category ?? "Other"),
-        messages,
-        createdAt: Number(r.created_at) * 1000,
-        updatedAt: Number(r.updated_at) * 1000,
-        slaMinutes: Number(r.sla_minutes ?? 120),
-      });
-    }
-    return chats;
+      return parseChatRow(r, messagesByChatId.get(chatId) ?? []);
+    });
   }
 
   private async getMessages(chatId: string): Promise<ChatMessage[]> {
@@ -258,15 +247,29 @@ export class ChatDB {
       "SELECT * FROM messages WHERE chat_id = ? ORDER BY created_at ASC"
     ).bind(chatId).all();
 
-    return results.map((row) => {
+    return results.map((row) => parseMessageRow(row as Record<string, unknown>));
+  }
+
+  private async getMessagesBulk(chatIds: string[]): Promise<Map<string, ChatMessage[]>> {
+    if (chatIds.length === 0) return new Map();
+
+    const placeholders = chatIds.map(() => "?").join(",");
+    const { results } = await this.db.prepare(
+      `SELECT * FROM messages WHERE chat_id IN (${placeholders}) ORDER BY created_at ASC`
+    ).bind(...chatIds).all();
+
+    const map = new Map<string, ChatMessage[]>();
+    for (const chatId of chatIds) {
+      map.set(chatId, []);
+    }
+    for (const row of results) {
       const r = row as Record<string, unknown>;
-      return {
-        role: (typeof r.role === "string" ? r.role : "user") as "user" | "manager",
-        text: String(r.text ?? ""),
-        aiSuggestion: typeof r.ai_suggestion === "string" ? r.ai_suggestion : undefined,
-        aiConfidence: typeof r.ai_confidence === "number" ? r.ai_confidence : undefined,
-        timestamp: Number(r.created_at) * 1000,
-      };
-    });
+      const chatId = String(r.chat_id);
+      const list = map.get(chatId);
+      if (list) {
+        list.push(parseMessageRow(r));
+      }
+    }
+    return map;
   }
 }

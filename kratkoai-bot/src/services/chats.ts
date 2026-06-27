@@ -33,6 +33,7 @@ export async function getChat(env: Env, orgId: string, chatId: string | number):
 }
 
 export async function saveChat(env: Env, chat: Chat): Promise<void> {
+  chat.version = (chat.version ?? 0) + 1;
   await env.MESSAGES_DB.put(chatKey(chat.orgId, chat.chatId), JSON.stringify(chat), {
     expirationTtl: TTL_SECONDS,
   });

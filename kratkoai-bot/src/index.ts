@@ -1,6 +1,8 @@
 import { app } from "./app";
 import { ChatRoom } from "./durable/chat-room";
 import { processAIMessage } from "./queues/ai-processor";
+import { createLogger } from "./utils/logger";
+import { runRetention } from "./services/retention";
 
 export interface Env {
   TELEGRAM_TOKEN: string;
@@ -21,14 +23,18 @@ export interface Env {
 export default {
   fetch: app.fetch,
   async queue(batch: MessageBatch, env: Env): Promise<void> {
+    const logger = createLogger();
     for (const message of batch.messages) {
       try {
         await processAIMessage(message.body as any, env);
       } catch (error) {
-        console.error("[queue] Failed to process message:", error);
+        logger.error("Failed to process queue message", { error: String(error), messageId: message.id });
         throw error;
       }
     }
+  },
+  async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(runRetention(env));
   },
 };
 

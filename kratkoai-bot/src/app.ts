@@ -1,10 +1,11 @@
 import { Hono } from "hono";
-import { logger } from "hono/logger";
 import { cors } from "hono/cors";
 import { Env } from "./types/env";
 import { AppError, handleAppError } from "./utils/errors";
 import { authMiddleware } from "./services/auth";
 import { rateLimitMiddleware } from "./middleware/rate-limit";
+import { requestIdMiddleware } from "./middleware/request-id";
+import { createLogger, Logger } from "./utils/logger";
 import webhookRoutes from "./routes/webhook";
 import chatRoutes from "./routes/chats";
 import statsRoutes from "./routes/stats";
@@ -12,14 +13,24 @@ import knowledgeRoutes from "./routes/knowledge";
 import botRoutes from "./routes/bot";
 import streamRoutes from "./routes/stream";
 import settingsRoutes from "./routes/settings";
+import gdprRoutes from "./routes/gdpr";
 
-const app = new Hono<{ Bindings: Env }>();
+export type { Logger };
+
+const app = new Hono<{ Bindings: Env; Variables: { logger: Logger; requestId: string } }>();
 
 // ============================================
 // MIDDLEWARE
 // ============================================
 
-app.use("*", logger());
+app.use("*", requestIdMiddleware);
+
+app.use("*", async (c, next) => {
+  const requestId = c.get("requestId");
+  const logger = createLogger({ requestId });
+  c.set("logger", logger);
+  await next();
+});
 
 // CORS: restrict to production domains
 const ALLOWED_ORIGINS = [
@@ -68,6 +79,7 @@ app.route("/api/knowledge", knowledgeRoutes);
 app.route("/api/bot", botRoutes);
 app.route("/api/stream", streamRoutes);
 app.route("/api/settings", settingsRoutes);
+app.route("/api/gdpr", gdprRoutes);
 
 // ============================================
 // ERROR HANDLING
@@ -76,7 +88,7 @@ app.route("/api/settings", settingsRoutes);
 app.onError(handleAppError);
 
 app.notFound((c) => {
-  throw new AppError("Not Found", 404);
+  throw new AppError(404, "Not Found");
 });
 
 export { app };

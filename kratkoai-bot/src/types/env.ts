@@ -13,6 +13,8 @@ export interface Env {
   RATE_LIMITER?: RateLimit;
   AI_QUEUE?: Queue;
   ENVIRONMENT?: string;
+  ENCRYPTION_KEY?: string;
+  WEBHOOK_SECRET?: string;
 }
 
 export type TicketStatus = "new" | "processing" | "resolved" | "closed" | "escalated";
@@ -55,6 +57,7 @@ export interface Chat {
   createdAt: number;
   updatedAt: number;
   slaMinutes: number;
+  version?: number;
 }
 
 export interface AuthContext {

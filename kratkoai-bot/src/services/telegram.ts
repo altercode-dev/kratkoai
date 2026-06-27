@@ -89,15 +89,20 @@ export async function getBotInfo(
 export async function setWebhook(
   botToken: string,
   url: string,
+  secretToken?: string,
 ): Promise<TelegramApiResponse<unknown>> {
+  const body: Record<string, unknown> = {
+    url,
+    drop_pending_updates: false,
+    allowed_updates: ["message", "edited_message", "channel_post", "callback_query"],
+  };
+  if (secretToken) {
+    body.secret_token = secretToken;
+  }
   const res = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      url,
-      drop_pending_updates: false,
-      allowed_updates: ["message", "edited_message", "channel_post", "callback_query"],
-    }),
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
   });
   return (await res.json()) as TelegramApiResponse<unknown>;

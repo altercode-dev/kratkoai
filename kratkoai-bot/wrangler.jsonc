@@ -99,12 +99,112 @@
 					"migrations_dir": "migrations",
 					"migrations_table": "d1_migrations"
 				}
-			]
+			],
+			"vectorize": [
+				{
+					"binding": "VECTORIZE",
+					"index_name": "knowledge-base-staging"
+				}
+			],
+			"ai": {
+				"binding": "AI"
+			},
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "CHAT_ROOM",
+						"class_name": "ChatRoom"
+					}
+				]
+			},
+			"migrations": [
+				{
+					"tag": "v1",
+					"new_sqlite_classes": ["ChatRoom"]
+				}
+			],
+			"ratelimits": [
+				{
+					"name": "RATE_LIMITER",
+					"namespace_id": "1002",
+					"simple": {
+						"limit": 100,
+						"period": 60
+					}
+				}
+			],
+			"queues": {
+				"producers": [
+					{
+						"queue": "ai-processing-staging",
+						"binding": "AI_QUEUE"
+					}
+				],
+				"consumers": [
+					{
+						"queue": "ai-processing-staging",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 3,
+						"dead_letter_queue": "ai-processing-dlq-staging"
+					}
+				]
+			}
 		},
 		"production": {
 			"name": "kratkoai-bot-git",
 			"vars": {
 				"ENVIRONMENT": "production"
+			},
+			"vectorize": [
+				{
+					"binding": "VECTORIZE",
+					"index_name": "knowledge-base"
+				}
+			],
+			"ai": {
+				"binding": "AI"
+			},
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "CHAT_ROOM",
+						"class_name": "ChatRoom"
+					}
+				]
+			},
+			"migrations": [
+				{
+					"tag": "v1",
+					"new_sqlite_classes": ["ChatRoom"]
+				}
+			],
+			"ratelimits": [
+				{
+					"name": "RATE_LIMITER",
+					"namespace_id": "1001",
+					"simple": {
+						"limit": 100,
+						"period": 60
+					}
+				}
+			],
+			"queues": {
+				"producers": [
+					{
+						"queue": "ai-processing",
+						"binding": "AI_QUEUE"
+					}
+				],
+				"consumers": [
+					{
+						"queue": "ai-processing",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 3,
+						"dead_letter_queue": "ai-processing-dlq"
+					}
+				]
 			}
 		}
 	}

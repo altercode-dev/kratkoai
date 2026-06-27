@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ChatList } from './chat-list'
 import { KanbanBoard } from './kanban-board'
 import { ConversationView } from './conversation-view'
@@ -85,8 +85,9 @@ export function DashboardPage() {
       {/* Left: chat list — hidden in focus mode or on mobile when chat selected */}
       {!focusMode && (
         <div
-          style={{ width: chatListWidth }}
+          style={{ '--chat-w': `${chatListWidth}px` } as React.CSSProperties}
           className={`shrink-0 border-r border-[var(--kr-border)] bg-[var(--kr-surface)] flex flex-col overflow-hidden
+            w-full md:w-[var(--chat-w)]
             ${selectedChatId ? 'hidden md:flex' : 'flex'}`}
         >
           <ChatList selectedId={selectedChatId} onSelect={handleSelectChat} />

@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS chats_new (
   version INTEGER NOT NULL DEFAULT 1
 );
 INSERT INTO chats_new (id, chat_id, org_id, sender_name, sender_username, status, priority, category, created_at, updated_at, sla_minutes, version)
-  SELECT id, chat_id, org_id, sender_name, sender_username, status, priority, category, created_at, updated_at, sla_minutes, COALESCE(version, 1) FROM chats;
+  SELECT id, chat_id, org_id, sender_name, sender_username, status, priority, category, created_at, updated_at, sla_minutes, 1 FROM chats;
 DROP TABLE chats;
 ALTER TABLE chats_new RENAME TO chats;
 CREATE INDEX IF NOT EXISTS idx_chats_org ON chats(org_id);

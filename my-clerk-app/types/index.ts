@@ -56,3 +56,11 @@ export interface BotStatus {
 export interface KnowledgeBase {
   content: string
 }
+
+export interface Settings {
+  theme?: 'light' | 'dark' | 'system'
+  language?: string
+  autoRefresh?: boolean
+  notificationsEnabled?: boolean
+  [key: string]: unknown
+}

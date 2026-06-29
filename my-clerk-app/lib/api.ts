@@ -1,4 +1,4 @@
-import type { Chat, Stats, BotStatus, KnowledgeBase } from '@/types'
+import type { Chat, Stats, BotStatus, KnowledgeBase, Settings } from '@/types'
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL!
 
@@ -88,6 +88,21 @@ export function createApi(getToken: () => Promise<string | null>) {
 
     disconnectBot: () =>
       request<{ ok: boolean }>('/api/bot/disconnect', getToken, { method: 'POST' }),
+
+    // Settings (F-1)
+    getSettings: () => request<Settings>('/api/settings', getToken),
+
+    saveSettings: (settings: Partial<Settings>) =>
+      request<Settings>('/api/settings', getToken, {
+        method: 'POST',
+        body: JSON.stringify(settings),
+      }),
+
+    // GDPR
+    exportData: () => request<unknown>('/api/gdpr/export', getToken),
+
+    deleteData: () =>
+      request<{ ok: boolean }>('/api/gdpr/delete', getToken, { method: 'POST' }),
 
     // POST /api/stream/ai — streams AI reply tokens for a given user message.
     // Events: { type:"token", content:"..." } and { type:"done", confidence:N, grounded:bool }

@@ -32,18 +32,29 @@ app.use("*", async (c, next) => {
   await next();
 });
 
-// CORS: restrict to production domains
-const ALLOWED_ORIGINS = [
+// CORS: restrict to known production domains + any Cloudflare Pages preview
+const STATIC_ORIGINS = new Set([
   "https://kratkoai.com",
   "https://www.kratkoai.com",
   "https://app.kratkoai.com",
+  "https://kratkoai-dashboard.pages.dev",
+  "https://kratkoai-3oh.pages.dev",
   "https://kratkoai-bot-git.vladobot20006.workers.dev",
-  "http://localhost:3000",  // Next.js dev
-  "http://localhost:8788",  // Wrangler dev
-];
+  "http://localhost:3000",
+  "http://localhost:8788",
+]);
+
+// Also allow any Cloudflare Pages preview deployment (*.pages.dev)
+// and any Cloudflare Workers preview (*.workers.dev).
+function isAllowedOrigin(origin: string): string {
+  if (STATIC_ORIGINS.has(origin)) return origin;
+  if (/^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(origin)) return origin;
+  if (/^https:\/\/[a-z0-9-]+\.workers\.dev$/.test(origin)) return origin;
+  return "";
+}
 
 app.use("/api/*", cors({
-  origin: ALLOWED_ORIGINS,
+  origin: isAllowedOrigin,
   allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"],
   allowHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
   maxAge: 86400,

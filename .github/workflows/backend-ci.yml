@@ -110,14 +110,14 @@ jobs:
       - name: Run D1 migrations (staging)
         run: npx wrangler d1 migrations apply kratkoai-db-staging --env staging --remote || echo 'D1 migration skipped (resource may not exist in this account)'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.BACKEND_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.BACKEND_CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Deploy to Cloudflare Workers (staging)
         run: npx wrangler deploy --env staging
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.BACKEND_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.BACKEND_CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Smoke test staging
         run: |
@@ -152,14 +152,14 @@ jobs:
       - name: Run D1 migrations (production)
         run: npx wrangler d1 migrations apply kratkoai-db --env production --remote || echo 'D1 migration skipped (resource may not exist in this account)'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.BACKEND_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.BACKEND_CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Deploy to Cloudflare Workers (production)
         run: npx wrangler deploy --env production
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.BACKEND_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.BACKEND_CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Smoke test production
         run: |

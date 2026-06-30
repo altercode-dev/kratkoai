@@ -1,7 +1,7 @@
-﻿import { SignUp } from '@clerk/nextjs'
+import { SignUp } from '@clerk/nextjs'
 
 export function generateStaticParams() {
-  return []
+  return [{}]
 }
 
 export default function SignUpPage() {

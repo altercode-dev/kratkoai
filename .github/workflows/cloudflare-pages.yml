@@ -1,12 +1,10 @@
-# Frontend CI/CD — Cloudflare Pages
+# Frontend CI/CD - Cloudflare Pages
 #
 # Required GitHub Secrets:
-#   CLOUDFLARE_API_TOKEN  — API token with Cloudflare Pages:Edit permission
-#   CLOUDFLARE_ACCOUNT_ID — Your Cloudflare account ID
-#
-# On first run, wrangler will create the Pages project automatically.
+#   CLOUDFLARE_API_TOKEN  - API token with Cloudflare Pages:Edit permission
+#   CLOUDFLARE_ACCOUNT_ID - Your Cloudflare account ID
 
-name: Frontend — Cloudflare Pages
+name: Frontend - Cloudflare Pages
 
 on:
   push:
@@ -18,6 +16,7 @@ on:
     branches: [main]
     paths:
       - my-clerk-app/**
+  workflow_dispatch:
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -48,6 +47,13 @@ jobs:
         env:
           NEXT_PUBLIC_API_BASE_URL: https://kratkoai-bot-git.vladobot20006.workers.dev
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+
+      - name: Create Pages project if needed
+        working-directory: my-clerk-app
+        run: npx wrangler pages project create kratkoai-dashboard --production-branch main || true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Deploy to Cloudflare Pages
         run: npx wrangler pages deploy out --project-name kratkoai-dashboard --commit-dirty=true

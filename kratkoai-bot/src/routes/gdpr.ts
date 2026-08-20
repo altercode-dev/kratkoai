@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { Env, AuthContext } from "../types/env";
-import { GDPRDB, GdprExportData, GdprDeletionSummary } from "../db/gdpr";
-import { BotDB } from "../db/bot";
+import { D1GdprRepository, GdprExportData, GdprDeletionSummary } from "../adapters/cloudflare/d1-gdpr-repository";
+import { D1BotRepository } from "../adapters/cloudflare/d1-bot-repository";
 import { deleteWebhook } from "../services/telegram";
 
 const gdpr = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
@@ -16,7 +16,7 @@ gdpr.get("/export", async (c) => {
   const auth = getAuth(c);
 
   try {
-    const gdprDB = new GDPRDB(c.env.DB);
+    const gdprDB = new D1GdprRepository(c.env.DB);
 
     const [chats, messages, settings, knowledgeBase, bot] = await Promise.all([
       gdprDB.exportChats(auth.orgId),
@@ -67,11 +67,11 @@ gdpr.delete("/delete", async (c) => {
   }
 
   try {
-    const gdprDB = new GDPRDB(c.env.DB);
+    const gdprDB = new D1GdprRepository(c.env.DB);
 
     let botToken: string | null = null;
     if (c.env.DB) {
-      const botDB = new BotDB(c.env.DB);
+      const botDB = new D1BotRepository(c.env.DB);
       botToken = await botDB.getBotToken(auth.orgId);
     }
     if (!botToken) {

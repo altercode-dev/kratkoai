@@ -4,9 +4,9 @@ import { normalizeUpdate, TelegramUpdate } from "../services/telegram";
 import { getChat, saveChat, ensureChatIndex, bumpLastUpdate } from "../services/chats";
 import { callAI } from "../services/ai";
 import { SLA_MAP } from "../utils/helpers";
-import { BotDB } from "../db/bot";
-import { ChatDB } from "../db/chats";
-import { KnowledgeDB } from "../db/knowledge";
+import { D1BotRepository } from "../adapters/cloudflare/d1-bot-repository";
+import { D1ChatRepository } from "../adapters/cloudflare/d1-chat-repository";
+import { D1KnowledgeRepository } from "../adapters/cloudflare/d1-knowledge-repository";
 import { queryKnowledge } from "../services/rag";
 
 const webhook = new Hono<{ Bindings: Env }>();
@@ -27,7 +27,7 @@ webhook.post("/", async (c) => {
       // Global webhook secret — look up default bot owner
       const defaultToken = env.TELEGRAM_TOKEN;
       if (env.DB) {
-        const botDB = new BotDB(env.DB);
+        const botDB = new D1BotRepository(env.DB);
         orgId = await botDB.getOrgByToken(defaultToken);
       }
       if (!orgId) {
@@ -43,7 +43,7 @@ webhook.post("/", async (c) => {
     const incomingToken = url.searchParams.get("token") ?? env.TELEGRAM_TOKEN;
 
     if (env.DB) {
-      const botDB = new BotDB(env.DB);
+      const botDB = new D1BotRepository(env.DB);
       orgId = await botDB.getOrgByToken(incomingToken);
     }
     if (!orgId) {
@@ -89,7 +89,7 @@ webhook.post("/", async (c) => {
   }
   if (!knowledge) {
     if (env.DB) {
-      const kbDB = new KnowledgeDB(env.DB);
+      const kbDB = new D1KnowledgeRepository(env.DB);
       const kb = await kbDB.get(orgId);
       knowledge = kb.content;
     } else {
@@ -144,7 +144,7 @@ webhook.post("/", async (c) => {
   ]);
 
   const d1Promise = env.DB ? (async () => {
-    const chatDB = new ChatDB(env.DB);
+    const chatDB = new D1ChatRepository(env.DB);
     await chatDB.upsertChat(chat);
   })() : Promise.resolve();
 

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { Env, AuthContext } from "../types/env";
 import { getKnowledge, setKnowledge } from "../services/knowledge";
-import { KnowledgeDB } from "../db/knowledge";
+import { D1KnowledgeRepository } from "../adapters/cloudflare/d1-knowledge-repository";
 import { ingestKnowledgeBase } from "../services/rag";
 
 const knowledge = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
@@ -11,7 +11,7 @@ knowledge.get("/", async (c) => {
 
   // D1-first, KV-fallback
   if (c.env.DB) {
-    const kbDB = new KnowledgeDB(c.env.DB);
+    const kbDB = new D1KnowledgeRepository(c.env.DB);
     const kb = await kbDB.get(auth.orgId);
     return c.json({
       content: kb.content,
@@ -53,7 +53,7 @@ knowledge.post("/", async (c) => {
 
   // Dual-write: KV + D1
   const kvPromise = setKnowledge(c.env, auth.orgId, content);
-  const d1Promise = c.env.DB ? new KnowledgeDB(c.env.DB).upsert(auth.orgId, content) : Promise.resolve(0);
+  const d1Promise = c.env.DB ? new D1KnowledgeRepository(c.env.DB).upsert(auth.orgId, content) : Promise.resolve(0);
 
   const [now] = await Promise.all([kvPromise, d1Promise]);
 

@@ -1,5 +1,12 @@
-import { Chat, ChatMessage, TicketPriority, TicketStatus, Env } from "../types/env";
-import { SLA_MAP } from "../utils/helpers";
+import { Chat, ChatMessage, TicketPriority, TicketStatus } from "../../types/env";
+import { SLA_MAP } from "../../utils/helpers";
+import type {
+  ChatRepository,
+  ChatFilters,
+  ChatStats,
+  NewChat,
+  NewMessage,
+} from "../../ports";
 
 const isTicketPriority = (v: string): v is TicketPriority =>
   v === "P1" || v === "P2" || v === "P3";
@@ -32,15 +39,10 @@ function parseMessageRow(r: Record<string, unknown>): ChatMessage {
   };
 }
 
-export class ChatDB {
+export class D1ChatRepository implements ChatRepository {
   constructor(private db: D1Database) {}
 
-  async getChats(orgId: string, filters?: {
-    status?: string;
-    limit?: number;
-    since?: number;
-    chatId?: string;
-  }): Promise<Chat[]> {
+  async getChats(orgId: string, filters?: ChatFilters): Promise<Chat[]> {
     let query = "SELECT * FROM chats WHERE org_id = ?";
     const params: unknown[] = [orgId];
 
@@ -86,15 +88,7 @@ export class ChatDB {
     return parseChatRow(r, messages);
   }
 
-  async createChat(data: {
-    id: string;
-    chatId: number;
-    orgId: string;
-    senderName: string;
-    senderUsername?: string;
-    priority?: string;
-    category?: string;
-  }): Promise<void> {
+  async createChat(data: NewChat): Promise<void> {
     const priority = data.priority ?? "P2";
     const slaMinutes = SLA_MAP[priority] ?? 120;
 
@@ -108,12 +102,7 @@ export class ChatDB {
     ).run();
   }
 
-  async addMessage(chatId: string, message: {
-    role: "user" | "manager" | "system";
-    text: string;
-    aiSuggestion?: string;
-    aiConfidence?: number;
-  }): Promise<void> {
+  async addMessage(chatId: string, message: NewMessage): Promise<void> {
     await this.db.prepare(`
       INSERT INTO messages (chat_id, role, text, ai_suggestion, ai_confidence)
       VALUES (?, ?, ?, ?, ?)
@@ -174,12 +163,7 @@ export class ChatDB {
     await this.db.batch(stmts);
   }
 
-  async getStats(orgId: string): Promise<{
-    total: number;
-    today: number;
-    byStatus: Record<string, number>;
-    byCategory: Record<string, number>;
-  }> {
+  async getStats(orgId: string): Promise<ChatStats> {
     const total = await this.db.prepare(
       "SELECT COUNT(*) as count FROM chats WHERE org_id = ?"
     ).bind(orgId).first<{ count: number }>();
@@ -240,6 +224,17 @@ export class ChatDB {
       const chatId = String(r.id);
       return parseChatRow(r, messagesByChatId.get(chatId) ?? []);
     });
+  }
+
+  async listOrgIdsByStatus(statuses: string[]): Promise<string[]> {
+    if (statuses.length === 0) return [];
+
+    const placeholders = statuses.map(() => "?").join(",");
+    const { results } = await this.db.prepare(
+      `SELECT DISTINCT org_id FROM chats WHERE status IN (${placeholders})`
+    ).bind(...statuses).all();
+
+    return results.map((row) => String((row as Record<string, unknown>).org_id));
   }
 
   private async getMessages(chatId: string): Promise<ChatMessage[]> {

@@ -1,46 +1,18 @@
-export interface GdprExportData {
-  exportedAt: string;
-  orgId: string;
-  chats: GdprChatExport[];
-  messages: GdprMessageExport[];
-  settings: Record<string, unknown> | null;
-  knowledgeBase: { content: string; updatedAt: number } | null;
-  bot: { botUsername: string; connectedAt: number } | null;
-}
+import type {
+  GdprRepository,
+  GdprChatExport,
+  GdprMessageExport,
+} from "../../ports";
 
-export interface GdprChatExport {
-  id: string;
-  chatId: number;
-  senderName: string;
-  senderUsername: string;
-  status: string;
-  priority: string;
-  category: string;
-  slaMinutes: number;
-  createdAt: number;
-  updatedAt: number;
-}
+// Re-exported for callers that still import these names from the adapter.
+export type {
+  GdprExportData,
+  GdprChatExport,
+  GdprMessageExport,
+  GdprDeletionSummary,
+} from "../../ports";
 
-export interface GdprMessageExport {
-  id: number;
-  chatId: string;
-  role: string;
-  text: string;
-  aiSuggestion: string | null;
-  aiConfidence: number | null;
-  createdAt: number;
-}
-
-export interface GdprDeletionSummary {
-  messagesDeleted: number;
-  chatsDeleted: number;
-  knowledgeBaseDeleted: boolean;
-  botTokenDeleted: boolean;
-  settingsDeleted: boolean;
-  kvEntriesDeleted: number;
-}
-
-export class GDPRDB {
+export class D1GdprRepository implements GdprRepository {
   constructor(private db: D1Database) {}
 
   async exportChats(orgId: string): Promise<GdprChatExport[]> {

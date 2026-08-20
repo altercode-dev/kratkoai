@@ -1,0 +1,146 @@
+# Migration Findings
+
+Issues found while reading the codebase for the Cloudflare → Yandex Cloud migration.
+Recorded here because several change what the migration has to do, not just how.
+
+Assessed at commit `8fb2a0e`, 20 August 2026.
+
+---
+
+## 1. Every D1 write fails its foreign key check — CONFIRMED
+
+**Severity: critical. Blocks the PostgreSQL port.**
+
+Every dependent table declares a foreign key to `organizations`:
+
+| Table | Constraint | Migration |
+|---|---|---|
+| `chats` | `org_id REFERENCES organizations(id)` | 0001, rebuilt in 0003 |
+| `knowledge_base` | `org_id REFERENCES organizations(id)` | 0001, rebuilt in 0003 |
+| `bot_tokens` | `org_id REFERENCES organizations(id)` | 0001, rebuilt in 0003 |
+| `organization_settings` | `org_id REFERENCES organizations(id)` | 0002 |
+
+**No code path anywhere in the repository inserts a row into `organizations`.**
+The only reference to that table in the entire codebase is its `CREATE TABLE`
+in `0001_init.sql`.
+
+D1 enforces foreign keys by default. Reproduced locally against SQLite with
+`PRAGMA foreign_keys = ON`, applying migrations 0001–0003 unchanged and then
+running the exact inserts the application performs:
+
+```
+chats                 -> FOREIGN KEY constraint failed (19)
+knowledge_base        -> FOREIGN KEY constraint failed (19)
+bot_tokens            -> FOREIGN KEY constraint failed (19)
+organization_settings -> FOREIGN KEY constraint failed (19)
+```
+
+### Why this went unnoticed
+
+D1 is a secondary store. Cloudflare KV is the primary one — `services/chats.ts`
+and `services/knowledge.ts` keep chats and knowledge as JSON blobs in KV with a
+hand-maintained index, and D1 is written alongside as a shadow copy. Almost
+every D1 call site is guarded and best-effort:
+
+```ts
+c.env.DB ? new D1ChatRepository(c.env.DB).upsertChat(chat) : Promise.resolve(),
+```
+
+The product therefore works off KV while the D1 mirror stays empty.
+
+`routes/settings.ts` is the one path with **no** KV fallback and no guard, which
+is why it surfaces as the known P0 bug *"Frontend: Settings не сохраняются"* in
+`PROJECT_STATUS.md`. It is not a frontend bug.
+
+### To confirm against production
+
+```sh
+wrangler d1 execute kratkoai-db --remote --command "SELECT COUNT(*) FROM organizations;"
+wrangler d1 execute kratkoai-db --remote --command "SELECT COUNT(*) FROM chats;"
+```
+
+If both return 0, the D1 mirror has never held data and there is nothing to
+migrate out of it — which simplifies the port considerably.
+
+### Fix
+
+`OrganizationRepository.ensure(orgId)` exists in `src/ports/repositories.ts`
+with a D1 implementation. It is deliberately **not yet wired in**, because doing
+so changes behaviour and this phase is a pure refactor. Wire it into every write
+path during the PostgreSQL port: PostgreSQL enforces foreign keys
+unconditionally, so shipping this schema as-is would fail exactly the same way,
+but without KV underneath to hide it.
+
+---
+
+## 2. RAG embeddings use an English-only model on Russian text — CONFIRMED
+
+**Severity: high. Degrades answer quality silently.**
+
+`services/rag.ts` embeds both the knowledge base and every incoming query with
+`@cf/baai/bge-base-en-v1.5`, an English-only model. KratkoAI's system prompts
+are written in Russian and its market is Russian.
+
+Russian text embedded by an English model yields near-meaningless vectors, so
+`queryKnowledge()` returns weak matches and the LLM answers without proper
+grounding. The failure is invisible in testing: answers still look fluent, they
+just are not based on the knowledge base.
+
+**Fix:** switch to a multilingual embedding model during the vector store
+migration. The vector index must be rebuilt from source content — embeddings
+from different models are not comparable, so existing vectors cannot be reused.
+
+---
+
+## 3. Personal data leaves Russia on two paths — CONFIRMED
+
+**Severity: blocker for Russian launch.**
+
+1. **OpenRouter** (`services/ai.ts`) — `routeByComplexity()` sends any message
+   over 50 words to `openai/gpt-4o-mini` via OpenRouter. That is the verbatim
+   text of customer support conversations crossing to a US API.
+2. **Clerk** (`services/auth.ts`, all of `my-clerk-app`) — user names, email
+   addresses, organisation membership and sessions are stored on US
+   infrastructure.
+
+Both are cross-border transfers of personal data under 152-FZ and both must be
+removed before the first Russian customer, independently of where the API runs.
+
+---
+
+## 4. Two parallel stores for the same entities — DESIGN DEBT
+
+Chats and knowledge each exist in two places:
+
+| Entity | Primary (KV) | Shadow (D1) |
+|---|---|---|
+| Chats | `services/chats.ts` — JSON blob + manual index | `d1-chat-repository.ts` |
+| Knowledge | `services/knowledge.ts` — two KV keys | `d1-knowledge-repository.ts` |
+
+The KV path carries the product; the D1 path is dual-written and, per finding 1,
+never actually succeeds. The KV chat index is also capped at `MAX_CHATS` and
+trimmed by hand, which silently drops the oldest chats.
+
+**Fix:** collapse both onto PostgreSQL during the database port. Do not port the
+KV blob pattern to Redis — Redis should hold cache, tokens and pub/sub only.
+
+---
+
+## 5. Timestamp units are inconsistent — MINOR
+
+`organization_settings.updated_at` stores unix **milliseconds** (`Date.now()`),
+while every other table stores unix **seconds** (`unixepoch()`). Any query
+comparing the two is wrong. Normalise to seconds during the PostgreSQL port,
+or move everything to `timestamptz`.
+
+---
+
+## 6. `Vectorize` has no delete-by-organisation — GAP
+
+`VectorizeStore.deleteByOrg()` throws. Vectorize offers no filtered delete, so
+GDPR/152-FZ erasure currently cannot remove an organisation's vectors — the
+GDPR deletion path in `routes/gdpr.ts` does not touch the vector index at all.
+
+Qdrant supports filtered deletes natively, so this closes with the migration.
+Worth noting that right now, a data subject erasure request cannot be fully
+honoured.

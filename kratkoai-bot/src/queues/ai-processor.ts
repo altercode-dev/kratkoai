@@ -1,7 +1,7 @@
 import { Env } from "../types/env";
 import { queryKnowledge } from "../services/rag";
 import { callAI } from "../services/ai";
-import { ChatDB } from "../db/chats";
+import { D1ChatRepository } from "../adapters/cloudflare/d1-chat-repository";
 
 interface QueueMessage {
   chatId: string;
@@ -38,7 +38,7 @@ export async function processAIMessage(
 
     // 3. Save message to D1
     if (env.DB) {
-      const chatDB = new ChatDB(env.DB);
+      const chatDB = new D1ChatRepository(env.DB);
       await chatDB.addMessage(chatId, {
         role: "user",
         text: userMessage,

@@ -3,7 +3,7 @@ import { Env, AuthContext } from "../types/env";
 import { saveBotToken, getBotToken, deleteBotToken, getOrgIdByToken } from "../services/bot";
 import { getBotInfo, setWebhook, deleteWebhook } from "../services/telegram";
 import { resolvePublicBaseUrl } from "../utils/helpers";
-import { BotDB } from "../db/bot";
+import { D1BotRepository } from "../adapters/cloudflare/d1-bot-repository";
 import { hashToken } from "../utils/crypto";
 
 const bot = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
@@ -13,7 +13,7 @@ bot.get("/status", async (c) => {
 
   let botToken: string | null = null;
   if (c.env.DB) {
-    const botDB = new BotDB(c.env.DB);
+    const botDB = new D1BotRepository(c.env.DB);
     botToken = await botDB.getBotToken(auth.orgId);
   }
   if (!botToken) {
@@ -54,7 +54,7 @@ bot.post("/connect", async (c) => {
   // D1-first ownership check
   let existingOwner: string | null = null;
   if (c.env.DB) {
-    const botDB = new BotDB(c.env.DB);
+    const botDB = new D1BotRepository(c.env.DB);
     existingOwner = await botDB.getOrgByToken(botToken);
   }
   if (!existingOwner) {
@@ -79,7 +79,7 @@ bot.post("/connect", async (c) => {
 
   await Promise.all([
     saveBotToken(c.env, auth.orgId, botToken),
-    c.env.DB ? new BotDB(c.env.DB).save(auth.orgId, botToken, checkData.result.username ?? "") : Promise.resolve(),
+    c.env.DB ? new D1BotRepository(c.env.DB).save(auth.orgId, botToken, checkData.result.username ?? "") : Promise.resolve(),
     c.env.MESSAGES_DB.put(`webhook_secret:${webhookSecret}`, auth.orgId),
     c.env.MESSAGES_DB.put(`bot_webhook_secret:${auth.orgId}`, webhookSecret),
   ]);
@@ -89,7 +89,7 @@ bot.post("/connect", async (c) => {
     if (!existingOwner) {
       await Promise.all([
         deleteBotToken(c.env, auth.orgId, botToken).catch(() => {}),
-        c.env.DB ? new BotDB(c.env.DB).delete(auth.orgId).catch(() => {}) : Promise.resolve(),
+        c.env.DB ? new D1BotRepository(c.env.DB).delete(auth.orgId).catch(() => {}) : Promise.resolve(),
         c.env.MESSAGES_DB.delete(`webhook_secret:${webhookSecret}`).catch(() => {}),
         c.env.MESSAGES_DB.delete(`bot_webhook_secret:${auth.orgId}`).catch(() => {}),
       ]);
@@ -109,7 +109,7 @@ bot.post("/disconnect", async (c) => {
 
   let botToken: string | null = null;
   if (c.env.DB) {
-    const botDB = new BotDB(c.env.DB);
+    const botDB = new D1BotRepository(c.env.DB);
     botToken = await botDB.getBotToken(auth.orgId);
   }
   if (!botToken) {
@@ -120,7 +120,7 @@ bot.post("/disconnect", async (c) => {
   // Ownership check
   let owner: string | null = null;
   if (c.env.DB) {
-    const botDB = new BotDB(c.env.DB);
+    const botDB = new D1BotRepository(c.env.DB);
     owner = await botDB.getOrgByToken(botToken);
   }
   if (!owner) {
@@ -136,7 +136,7 @@ bot.post("/disconnect", async (c) => {
 
   await Promise.all([
     deleteBotToken(c.env, auth.orgId, botToken),
-    c.env.DB ? new BotDB(c.env.DB).delete(auth.orgId).catch(() => {}) : Promise.resolve(),
+    c.env.DB ? new D1BotRepository(c.env.DB).delete(auth.orgId).catch(() => {}) : Promise.resolve(),
     webhookSecret ? c.env.MESSAGES_DB.delete(`webhook_secret:${webhookSecret}`).catch(() => {}) : Promise.resolve(),
     c.env.MESSAGES_DB.delete(`bot_webhook_secret:${auth.orgId}`).catch(() => {}),
   ]);

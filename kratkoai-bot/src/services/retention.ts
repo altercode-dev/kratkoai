@@ -1,5 +1,5 @@
 import { Env } from "../types/env";
-import { GDPRDB } from "../db/gdpr";
+import { D1GdprRepository } from "../adapters/cloudflare/d1-gdpr-repository";
 
 const DEFAULT_RETENTION_DAYS = 90;
 const RETENTION_STATUSES = ["resolved", "closed"];
@@ -14,7 +14,7 @@ export async function runRetention(env: Env): Promise<{
     return { orgsProcessed: 0, chatsDeleted: 0, messagesDeleted: 0 };
   }
 
-  const gdprDB = new GDPRDB(env.DB);
+  const gdprDB = new D1GdprRepository(env.DB);
 
   const { results } = await env.DB.prepare(
     "SELECT DISTINCT org_id FROM chats WHERE status IN (?, ?)"

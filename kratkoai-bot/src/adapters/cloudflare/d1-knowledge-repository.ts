@@ -1,13 +1,15 @@
+import type { KnowledgeRepository, KnowledgeRecord } from "../../ports";
+
 export interface KnowledgeRow {
   org_id: string;
   content: string;
   updated_at: number;
 }
 
-export class KnowledgeDB {
+export class D1KnowledgeRepository implements KnowledgeRepository {
   constructor(private db: D1Database) {}
 
-  async get(orgId: string): Promise<{ content: string; updatedAt: number }> {
+  async get(orgId: string): Promise<KnowledgeRecord> {
     const row = await this.db.prepare(
       "SELECT content, updated_at FROM knowledge_base WHERE org_id = ?"
     ).bind(orgId).first<KnowledgeRow>();

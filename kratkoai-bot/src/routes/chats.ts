@@ -4,7 +4,7 @@ import { listChats, loadOwnedChat, saveChat, ensureChatIndex, bumpLastUpdate } f
 import { getBotToken } from "../services/bot";
 import { sendMessage } from "../services/telegram";
 import { parsePositiveInt } from "../utils/helpers";
-import { ChatDB } from "../db/chats";
+import { D1ChatRepository } from "../adapters/cloudflare/d1-chat-repository";
 import { Logger } from "../utils/logger";
 
 const chats = new Hono<{ Bindings: Env; Variables: { auth: AuthContext; logger: Logger } }>();
@@ -77,7 +77,7 @@ chats.post("/send", async (c) => {
     saveChat(c.env, chat),
     ensureChatIndex(c.env, auth.orgId, chat.chatId),
     bumpLastUpdate(c.env, auth.orgId),
-    c.env.DB ? new ChatDB(c.env.DB).upsertChat(chat) : Promise.resolve(),
+    c.env.DB ? new D1ChatRepository(c.env.DB).upsertChat(chat) : Promise.resolve(),
   ]);
 
   // Broadcast via Durable Object
@@ -121,7 +121,7 @@ chats.post("/:id/status", async (c) => {
     saveChat(c.env, chat),
     ensureChatIndex(c.env, auth.orgId, chat.chatId),
     bumpLastUpdate(c.env, auth.orgId),
-    c.env.DB ? new ChatDB(c.env.DB).upsertChat(chat) : Promise.resolve(),
+    c.env.DB ? new D1ChatRepository(c.env.DB).upsertChat(chat) : Promise.resolve(),
   ]);
 
   return c.json({ ok: true, chat, ticket: chat });
@@ -148,10 +148,10 @@ chats.post("/:id/regenerate", async (c) => {
   }
 
   const { callAI } = await import("../services/ai");
-  const { KnowledgeDB } = await import("../db/knowledge");
+  const { D1KnowledgeRepository } = await import("../adapters/cloudflare/d1-knowledge-repository");
   let knowledge = "";
   if (c.env.DB) {
-    const kbDB = new KnowledgeDB(c.env.DB);
+    const kbDB = new D1KnowledgeRepository(c.env.DB);
     const kb = await kbDB.get(auth.orgId);
     knowledge = kb.content;
   } else {
@@ -173,7 +173,7 @@ chats.post("/:id/regenerate", async (c) => {
   await Promise.all([
     saveChat(c.env, chat),
     bumpLastUpdate(c.env, auth.orgId),
-    c.env.DB ? new ChatDB(c.env.DB).upsertChat(chat) : Promise.resolve(),
+    c.env.DB ? new D1ChatRepository(c.env.DB).upsertChat(chat) : Promise.resolve(),
   ]);
 
   return c.json({ ok: true, chat, ticket: chat });
@@ -205,7 +205,7 @@ chats.post("/ticket/:id/status", async (c) => {
     saveChat(c.env, chat),
     ensureChatIndex(c.env, auth.orgId, chat.chatId),
     bumpLastUpdate(c.env, auth.orgId),
-    c.env.DB ? new ChatDB(c.env.DB).upsertChat(chat) : Promise.resolve(),
+    c.env.DB ? new D1ChatRepository(c.env.DB).upsertChat(chat) : Promise.resolve(),
   ]);
 
   return c.json({ ok: true, chat, ticket: chat });

@@ -1,3 +1,5 @@
+import type { BotRepository } from "../../ports";
+
 export interface BotTokenRow {
   org_id: string;
   bot_token: string;
@@ -5,7 +7,7 @@ export interface BotTokenRow {
   connected_at: number;
 }
 
-export class BotDB {
+export class D1BotRepository implements BotRepository {
   constructor(private db: D1Database) {}
 
   async getBotToken(orgId: string): Promise<string | null> {

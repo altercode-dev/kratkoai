@@ -38,6 +38,18 @@ export class WorkersAiLlm implements LlmProvider {
     const decoder = new TextDecoder();
     let buffer = "";
 
+    const tokenFrom = (line: string): string | null => {
+      if (!line.startsWith("data: ")) return null;
+      const data = line.slice(6).trim();
+      if (!data || data === "[DONE]") return null;
+      try {
+        const parsed = JSON.parse(data);
+        return typeof parsed.response === "string" ? parsed.response : null;
+      } catch {
+        return null; // Skip malformed frames rather than failing the stream.
+      }
+    };
+
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -50,17 +62,14 @@ export class WorkersAiLlm implements LlmProvider {
       buffer = lines.pop() ?? "";
 
       for (const line of lines) {
-        if (!line.startsWith("data: ")) continue;
-        const data = line.slice(6).trim();
-        if (data === "[DONE]") continue;
-        try {
-          const parsed = JSON.parse(data);
-          if (parsed.response) yield parsed.response as string;
-        } catch {
-          // Skip malformed frames rather than failing the whole stream.
-        }
+        const token = tokenFrom(line);
+        if (token !== null) yield token;
       }
     }
+
+    // A final frame without a trailing newline is still in the buffer.
+    const tail = tokenFrom(buffer);
+    if (tail !== null) yield tail;
   }
 }
 
@@ -80,10 +89,16 @@ export class WorkersAiEmbeddings implements EmbeddingProvider {
 
   constructor(private ai: Ai) {}
 
-  async embed(texts: string[]): Promise<number[][]> {
+  // bge-base-en-v1.5 is symmetric: documents and queries use the same model.
+  async embedDocuments(texts: string[]): Promise<number[][]> {
     const result = await this.ai.run(WorkersAiEmbeddings.MODEL as keyof AiModels, {
       text: texts,
     });
     return (result as { data: number[][] }).data;
+  }
+
+  async embedQuery(text: string): Promise<number[]> {
+    const [vector] = await this.embedDocuments([text]);
+    return vector;
   }
 }

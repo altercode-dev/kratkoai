@@ -37,7 +37,7 @@ export async function ingestKnowledgeBase(
 
   for (let i = 0; i < chunks.length; i += EMBED_BATCH_SIZE) {
     const batch = chunks.slice(i, i + EMBED_BATCH_SIZE);
-    const vectorValues = await embeddings.embed(batch.map((c) => c.text));
+    const vectorValues = await embeddings.embedDocuments(batch.map((c) => c.text));
 
     const records: VectorRecord[] = batch.map((chunk, j) => ({
       id: chunk.id,
@@ -63,7 +63,7 @@ export async function queryKnowledge(
 ): Promise<string> {
   if (!vectors || !embeddings) return "";
 
-  const [queryVector] = await embeddings.embed([userQuery]);
+  const queryVector = await embeddings.embedQuery(userQuery);
   const matches = await vectors.query(queryVector, { topK: TOP_K, orgId });
 
   return matches

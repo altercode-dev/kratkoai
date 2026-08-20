@@ -40,10 +40,26 @@ export interface LlmProvider {
   streamTokens?(request: CompletionRequest): AsyncIterable<string>;
 }
 
+/**
+ * Text embeddings for the RAG knowledge base.
+ *
+ * Documents and queries are embedded through separate methods because several
+ * providers — YandexGPT among them — use *asymmetric* models: one tuned for
+ * indexing passages, another for short search queries. Mixing them up costs
+ * retrieval quality silently. Providers with a single symmetric model
+ * implement both the same way.
+ *
+ * Vectors from different models are not comparable, so changing the provider
+ * or the model means re-indexing every document from source.
+ */
 export interface EmbeddingProvider {
   readonly name: string;
-  /** Returns one vector per input string, in the same order. */
-  embed(texts: string[]): Promise<number[][]>;
   /** Vector width, so the vector store can be provisioned to match. */
   readonly dimensions: number;
+
+  /** Embed passages for indexing. One vector per input, in the same order. */
+  embedDocuments(texts: string[]): Promise<number[][]>;
+
+  /** Embed a single search query. */
+  embedQuery(text: string): Promise<number[]>;
 }

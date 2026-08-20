@@ -21,6 +21,47 @@ export class WorkersAiLlm implements LlmProvider {
     const response = result as { response?: string };
     return { content: response.response ?? "" };
   }
+
+  /**
+   * Workers AI streams SSE frames shaped `data: {"response":"..."}`.
+   * Decoding them here keeps the wire format out of the streaming route.
+   */
+  async *streamTokens(request: CompletionRequest): AsyncIterable<string> {
+    const result = await this.ai.run(request.model as keyof AiModels, {
+      messages: request.messages,
+      max_tokens: request.maxTokens,
+      temperature: request.temperature,
+      stream: true,
+    });
+
+    const reader = (result as ReadableStream).getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      // Keep the trailing partial line in the buffer for the next chunk;
+      // splitting per chunk would drop tokens split across boundaries.
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+        const data = line.slice(6).trim();
+        if (data === "[DONE]") continue;
+        try {
+          const parsed = JSON.parse(data);
+          if (parsed.response) yield parsed.response as string;
+        } catch {
+          // Skip malformed frames rather than failing the whole stream.
+        }
+      }
+    }
+  }
 }
 
 /**

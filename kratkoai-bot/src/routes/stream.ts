@@ -1,13 +1,13 @@
 import { Hono } from "hono";
-import { Env, AuthContext } from "../types/env";
+import { AppEnv } from "../types/hono";
 import { getLastUpdate } from "../services/chats";
 import { streamAIResponse } from "../services/streaming";
 
-const stream = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
+const stream = new Hono<AppEnv>();
 
 stream.get("/", async (c) => {
   const auth = c.get("auth");
-  const lastUpdate = await getLastUpdate(c.env, auth.orgId);
+  const lastUpdate = await getLastUpdate(c.get("services").cache, auth.orgId);
   return c.json({ lastUpdate });
 });
 
@@ -15,15 +15,13 @@ stream.post("/ai", streamAIResponse);
 
 // WebSocket upgrade endpoint
 stream.get("/ws", async (c) => {
-  if (!c.env.CHAT_ROOM) {
+  const realtime = c.get("services").realtime;
+  if (!realtime) {
     return c.json({ error: "WebSocket not available" }, 503);
   }
 
   const auth = c.get("auth");
-  const roomId = `org:${auth.orgId}`;
-  const durableId = c.env.CHAT_ROOM.idFromName(roomId);
-  const stub = c.env.CHAT_ROOM.get(durableId);
-  return stub.fetch(c.req.raw);
+  return realtime.connect(`org:${auth.orgId}`, c.req.raw);
 });
 
 export default stream;

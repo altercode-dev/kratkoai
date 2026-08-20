@@ -1,45 +1,34 @@
-import { Env } from "../types/env";
+import type { Container } from "../container";
+import type { AiTask } from "../ports";
 import { queryKnowledge } from "../services/rag";
 import { callAI } from "../services/ai";
-import { D1ChatRepository } from "../adapters/cloudflare/d1-chat-repository";
-
-interface QueueMessage {
-  chatId: string;
-  orgId: string;
-  userMessage: string;
-  chatRoomId?: string;
-}
+import { createLogger } from "../utils/logger";
 
 /**
- * Queue processor for async AI processing
- * Handles background AI tasks to reduce webhook response time
+ * Queue consumer for asynchronous AI processing, so the Telegram webhook can
+ * return before inference completes.
+ *
+ * Delivery is at-least-once on both Cloudflare Queues and Yandex Message
+ * Queue, so this must stay idempotent.
  */
-export async function processAIMessage(
-  message: QueueMessage,
-  env: Env,
-): Promise<void> {
-  const { chatId, orgId, userMessage, chatRoomId } = message;
+export async function processAIMessage(task: AiTask, svc: Container): Promise<void> {
+  const { chatId, orgId, userMessage, chatRoomId } = task;
+  const logger = createLogger();
 
-  console.log(`[queue] Processing AI message for chat=${chatId} org=${orgId}`);
+  logger.info("Processing queued AI message", { chatId, orgId });
 
   try {
-    // 1. Query RAG for context
     let knowledge = "";
     try {
-      if (env.VECTORIZE && env.AI) {
-        knowledge = await queryKnowledge(orgId, userMessage, env);
-      }
+      knowledge = await queryKnowledge(orgId, userMessage, svc.vectors, svc.embeddings);
     } catch (ragError) {
-      console.error("[queue] RAG query failed:", ragError);
+      logger.error("RAG query failed", { error: String(ragError), chatId });
     }
 
-    // 2. Call AI with context
-    const aiResult = await callAI(userMessage, knowledge, env);
+    const aiResult = await callAI(userMessage, knowledge, svc.llm);
 
-    // 3. Save message to D1
-    if (env.DB) {
-      const chatDB = new D1ChatRepository(env.DB);
-      await chatDB.addMessage(chatId, {
+    if (svc.chats) {
+      await svc.chats.addMessage(chatId, {
         role: "user",
         text: userMessage,
         aiSuggestion: aiResult.reply,
@@ -47,31 +36,23 @@ export async function processAIMessage(
       });
     }
 
-    // 4. Broadcast via WebSocket (Durable Object)
-    if (env.CHAT_ROOM && chatRoomId) {
+    if (svc.realtime && chatRoomId) {
       try {
-        const durableId = env.CHAT_ROOM.idFromName(chatRoomId);
-        const stub = env.CHAT_ROOM.get(durableId);
-        await stub.fetch(`http://do/broadcast`, {
-          method: "POST",
-          body: JSON.stringify({
-            type: "ai:response",
-            chatId,
-            reply: aiResult.reply,
-            confidence: aiResult.confidence,
-            timestamp: Date.now(),
-          }),
+        await svc.realtime.broadcast(chatRoomId, {
+          type: "ai:response",
+          chatId,
+          reply: aiResult.reply,
+          confidence: aiResult.confidence,
+          timestamp: Date.now(),
         });
-      } catch (doError) {
-        console.error("[queue] WebSocket broadcast failed:", doError);
+      } catch (broadcastError) {
+        logger.error("Realtime broadcast failed", { error: String(broadcastError), chatId });
       }
     }
 
-    console.log(
-      `[queue] Processed AI message for chat=${chatId} confidence=${aiResult.confidence}`
-    );
+    logger.info("Processed queued AI message", { chatId, confidence: aiResult.confidence });
   } catch (error) {
-    console.error(`[queue] Failed to process AI message for chat=${chatId}:`, error);
-    throw error; // Will trigger retry
+    logger.error("Failed to process queued AI message", { error: String(error), chatId });
+    throw error; // triggers queue retry
   }
 }

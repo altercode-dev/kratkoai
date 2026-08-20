@@ -11,10 +11,12 @@ import {
 	getLastUpdate,
 	bumpLastUpdate,
 } from '../src/services/chats';
+import { KvCache } from '../src/adapters/cloudflare/kv-cache';
 import type { Chat, AuthContext, ChatMessage } from '../src/types/env';
 
 describe('Chat Service', () => {
 	const TEST_ORG = 'org_test123';
+	let cache: KvCache;
 
 	function makeChat(overrides?: Partial<Chat>): Chat {
 		return {
@@ -39,18 +41,19 @@ describe('Chat Service', () => {
 		for (const key of list.keys) {
 			await env.MESSAGES_DB.delete(key.name);
 		}
+		cache = new KvCache(env.MESSAGES_DB);
 	});
 
 	describe('getChat / saveChat', () => {
 		it('returns null for non-existent chat', async () => {
-			const result = await getChat(env, TEST_ORG, 999);
+			const result = await getChat(cache, TEST_ORG, 999);
 			expect(result).toBeNull();
 		});
 
 		it('saves and retrieves a chat', async () => {
 			const chat = makeChat();
-			await saveChat(env, chat);
-			const retrieved = await getChat(env, TEST_ORG, 123);
+			await saveChat(cache, chat);
+			const retrieved = await getChat(cache, TEST_ORG, 123);
 			expect(retrieved).not.toBeNull();
 			expect(retrieved!.chatId).toBe(123);
 			expect(retrieved!.orgId).toBe(TEST_ORG);
@@ -59,37 +62,37 @@ describe('Chat Service', () => {
 
 		it('increments version on save', async () => {
 			const chat = makeChat({ version: 0 });
-			await saveChat(env, chat);
-			const first = await getChat(env, TEST_ORG, 123);
+			await saveChat(cache, chat);
+			const first = await getChat(cache, TEST_ORG, 123);
 			expect(first!.version).toBe(1);
 
-			await saveChat(env, first!);
-			const second = await getChat(env, TEST_ORG, 123);
+			await saveChat(cache, first!);
+			const second = await getChat(cache, TEST_ORG, 123);
 			expect(second!.version).toBe(2);
 		});
 
 		it('starts version at 1 when undefined', async () => {
 			const chat = makeChat();
 			expect(chat.version).toBeUndefined();
-			await saveChat(env, chat);
-			const retrieved = await getChat(env, TEST_ORG, 123);
+			await saveChat(cache, chat);
+			const retrieved = await getChat(cache, TEST_ORG, 123);
 			expect(retrieved!.version).toBe(1);
 		});
 
 		it('overwrites existing chat on save', async () => {
 			const chat = makeChat({ senderName: 'Original' });
-			await saveChat(env, chat);
+			await saveChat(cache, chat);
 			const updated = makeChat({ senderName: 'Updated' });
-			await saveChat(env, updated);
-			const retrieved = await getChat(env, TEST_ORG, 123);
+			await saveChat(cache, updated);
+			const retrieved = await getChat(cache, TEST_ORG, 123);
 			expect(retrieved!.senderName).toBe('Updated');
 		});
 	});
 
 	describe('ensureChatIndex', () => {
 		it('adds chat ID to index', async () => {
-			await ensureChatIndex(env, TEST_ORG, 456);
-			const chats = await listChats(env, TEST_ORG);
+			await ensureChatIndex(cache, TEST_ORG, 456);
+			const chats = await listChats(cache, TEST_ORG);
 			expect(chats).toHaveLength(0);
 			const list = await env.MESSAGES_DB.list();
 			const indexKey = list.keys.find((k) => k.name.includes('__index__'));
@@ -97,9 +100,9 @@ describe('Chat Service', () => {
 		});
 
 		it('does not duplicate existing ID', async () => {
-			await ensureChatIndex(env, TEST_ORG, 456);
-			await ensureChatIndex(env, TEST_ORG, 456);
-			await ensureChatIndex(env, TEST_ORG, 456);
+			await ensureChatIndex(cache, TEST_ORG, 456);
+			await ensureChatIndex(cache, TEST_ORG, 456);
+			await ensureChatIndex(cache, TEST_ORG, 456);
 			const list = await env.MESSAGES_DB.list();
 			const indexRaw = await env.MESSAGES_DB.get(`__index__:${TEST_ORG}`);
 			const index = JSON.parse(indexRaw!);
@@ -110,7 +113,7 @@ describe('Chat Service', () => {
 		it('respects MAX_CHATS limit by evicting oldest', async () => {
 			const ids = Array.from({ length: 500 }, (_, i) => String(i));
 			await env.MESSAGES_DB.put(`__index__:${TEST_ORG}`, JSON.stringify({ ids, counter: 500 }));
-			await ensureChatIndex(env, TEST_ORG, 999);
+			await ensureChatIndex(cache, TEST_ORG, 999);
 			const indexRaw = await env.MESSAGES_DB.get(`__index__:${TEST_ORG}`);
 			const index = JSON.parse(indexRaw!);
 			expect(index.ids).toHaveLength(500);
@@ -121,7 +124,7 @@ describe('Chat Service', () => {
 
 	describe('listChats', () => {
 		it('returns empty array when no chats', async () => {
-			const chats = await listChats(env, TEST_ORG);
+			const chats = await listChats(cache, TEST_ORG);
 			expect(chats).toEqual([]);
 		});
 
@@ -131,14 +134,14 @@ describe('Chat Service', () => {
 			const chat2 = makeChat({ chatId: 2, id: '2', updatedAt: now });
 			const chat3 = makeChat({ chatId: 3, id: '3', updatedAt: now - 500 });
 
-			await saveChat(env, chat1);
-			await saveChat(env, chat2);
-			await saveChat(env, chat3);
-			await ensureChatIndex(env, TEST_ORG, 1);
-			await ensureChatIndex(env, TEST_ORG, 2);
-			await ensureChatIndex(env, TEST_ORG, 3);
+			await saveChat(cache, chat1);
+			await saveChat(cache, chat2);
+			await saveChat(cache, chat3);
+			await ensureChatIndex(cache, TEST_ORG, 1);
+			await ensureChatIndex(cache, TEST_ORG, 2);
+			await ensureChatIndex(cache, TEST_ORG, 3);
 
-			const chats = await listChats(env, TEST_ORG);
+			const chats = await listChats(cache, TEST_ORG);
 			expect(chats).toHaveLength(3);
 			expect(chats[0].chatId).toBe(2);
 			expect(chats[1].chatId).toBe(3);
@@ -147,9 +150,9 @@ describe('Chat Service', () => {
 
 		it('filters out chats with mismatched orgId', async () => {
 			const chat = makeChat({ chatId: 1, id: '1', orgId: 'other_org' });
-			await saveChat(env, chat);
-			await ensureChatIndex(env, TEST_ORG, 1);
-			const chats = await listChats(env, TEST_ORG);
+			await saveChat(cache, chat);
+			await ensureChatIndex(cache, TEST_ORG, 1);
+			const chats = await listChats(cache, TEST_ORG);
 			expect(chats).toHaveLength(0);
 		});
 	});
@@ -159,21 +162,21 @@ describe('Chat Service', () => {
 
 		it('returns chat when owner matches', async () => {
 			const chat = makeChat();
-			await saveChat(env, chat);
-			const result = await loadOwnedChat(env, auth, 123);
+			await saveChat(cache, chat);
+			const result = await loadOwnedChat(cache, auth, 123);
 			expect(result).not.toHaveProperty('error');
 			expect((result as Chat).chatId).toBe(123);
 		});
 
 		it('returns error when chat not found', async () => {
-			const result = await loadOwnedChat(env, auth, 999);
+			const result = await loadOwnedChat(cache, auth, 999);
 			expect(result).toHaveProperty('error');
 			const err = result as { error: Response };
 			expect(err.error.status).toBe(404);
 		});
 
 		it('returns error for invalid chatId', async () => {
-			const result = await loadOwnedChat(env, auth, 'not-a-number');
+			const result = await loadOwnedChat(cache, auth, 'not-a-number');
 			expect(result).toHaveProperty('error');
 			const err = result as { error: Response };
 			expect(err.error.status).toBe(400);
@@ -181,8 +184,8 @@ describe('Chat Service', () => {
 
 		it('returns error when orgId does not match', async () => {
 			const chat = makeChat({ orgId: 'different_org' });
-			await saveChat(env, chat);
-			const result = await loadOwnedChat(env, auth, 123);
+			await saveChat(cache, chat);
+			const result = await loadOwnedChat(cache, auth, 123);
 			expect(result).toHaveProperty('error');
 			const err = result as { error: Response };
 			expect(err.error.status).toBe(404);
@@ -190,15 +193,15 @@ describe('Chat Service', () => {
 
 		it('accepts numeric chatId as number', async () => {
 			const chat = makeChat();
-			await saveChat(env, chat);
-			const result = await loadOwnedChat(env, auth, 123);
+			await saveChat(cache, chat);
+			const result = await loadOwnedChat(cache, auth, 123);
 			expect(result).not.toHaveProperty('error');
 		});
 
 		it('accepts string chatId', async () => {
 			const chat = makeChat();
-			await saveChat(env, chat);
-			const result = await loadOwnedChat(env, auth, '123');
+			await saveChat(cache, chat);
+			const result = await loadOwnedChat(cache, auth, '123');
 			expect(result).not.toHaveProperty('error');
 		});
 	});
@@ -296,23 +299,23 @@ describe('Chat Service', () => {
 
 	describe('getLastUpdate / bumpLastUpdate', () => {
 		it('returns 0 when no update exists', async () => {
-			const result = await getLastUpdate(env, TEST_ORG);
+			const result = await getLastUpdate(cache, TEST_ORG);
 			expect(result).toBe(0);
 		});
 
 		it('returns timestamp after bump', async () => {
-			await bumpLastUpdate(env, TEST_ORG);
-			const result = await getLastUpdate(env, TEST_ORG);
+			await bumpLastUpdate(cache, TEST_ORG);
+			const result = await getLastUpdate(cache, TEST_ORG);
 			expect(result).toBeGreaterThan(0);
 			expect(result).toBeLessThanOrEqual(Date.now());
 		});
 
 		it('returns latest timestamp after multiple bumps', async () => {
-			await bumpLastUpdate(env, TEST_ORG);
-			const first = await getLastUpdate(env, TEST_ORG);
+			await bumpLastUpdate(cache, TEST_ORG);
+			const first = await getLastUpdate(cache, TEST_ORG);
 			await new Promise((r) => setTimeout(r, 10));
-			await bumpLastUpdate(env, TEST_ORG);
-			const second = await getLastUpdate(env, TEST_ORG);
+			await bumpLastUpdate(cache, TEST_ORG);
+			const second = await getLastUpdate(cache, TEST_ORG);
 			expect(second).toBeGreaterThanOrEqual(first);
 		});
 	});

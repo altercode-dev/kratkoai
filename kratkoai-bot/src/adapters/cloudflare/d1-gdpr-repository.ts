@@ -133,12 +133,14 @@ export class D1GdprRepository implements GdprRepository {
     return result.meta.changes > 0;
   }
 
-  async getStaleChats(retentionDays: number, statuses: string[]): Promise<string[]> {
+  async getStaleChats(orgId: string, retentionDays: number, statuses: string[]): Promise<string[]> {
+    if (statuses.length === 0) return [];
+
     const cutoff = Math.floor(Date.now() / 1000) - retentionDays * 86400;
     const placeholders = statuses.map(() => "?").join(",");
     const { results } = await this.db.prepare(
-      `SELECT id FROM chats WHERE status IN (${placeholders}) AND updated_at < ?`
-    ).bind(...statuses, cutoff).all();
+      `SELECT id FROM chats WHERE org_id = ? AND status IN (${placeholders}) AND updated_at < ?`
+    ).bind(orgId, ...statuses, cutoff).all();
 
     return results.map((row) => String((row as Record<string, unknown>).id));
   }

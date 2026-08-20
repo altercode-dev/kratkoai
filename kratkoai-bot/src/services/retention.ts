@@ -1,67 +1,68 @@
-import { Env } from "../types/env";
-import { D1GdprRepository } from "../adapters/cloudflare/d1-gdpr-repository";
+import type { Container } from "../container";
+import { createLogger } from "../utils/logger";
 
 const DEFAULT_RETENTION_DAYS = 90;
 const RETENTION_STATUSES = ["resolved", "closed"];
 
-export async function runRetention(env: Env): Promise<{
+export interface RetentionResult {
   orgsProcessed: number;
   chatsDeleted: number;
   messagesDeleted: number;
-}> {
-  if (!env.DB) {
-    console.log("[retention] D1 not available, skipping");
+}
+
+async function retentionDaysFor(svc: Container, orgId: string): Promise<number> {
+  if (!svc.settings) return DEFAULT_RETENTION_DAYS;
+
+  try {
+    const settings = await svc.settings.get(orgId);
+    const configured = settings?.retention_days;
+    if (typeof configured === "number" && configured > 0) return configured;
+  } catch {
+    // Fall through to the default.
+  }
+  return DEFAULT_RETENTION_DAYS;
+}
+
+export async function runRetention(svc: Container): Promise<RetentionResult> {
+  const logger = createLogger();
+
+  if (!svc.chats || !svc.gdpr) {
+    logger.info("Retention skipped: database unavailable");
     return { orgsProcessed: 0, chatsDeleted: 0, messagesDeleted: 0 };
   }
 
-  const gdprDB = new D1GdprRepository(env.DB);
-
-  const { results } = await env.DB.prepare(
-    "SELECT DISTINCT org_id FROM chats WHERE status IN (?, ?)"
-  ).bind(...RETENTION_STATUSES).all();
+  const orgIds = await svc.chats.listOrgIdsByStatus(RETENTION_STATUSES);
 
   let totalChatsDeleted = 0;
   let totalMessagesDeleted = 0;
 
-  for (const row of results) {
-    const orgId = String((row as Record<string, unknown>).org_id);
+  for (const orgId of orgIds) {
+    const retentionDays = await retentionDaysFor(svc, orgId);
 
-    let retentionDays = DEFAULT_RETENTION_DAYS;
-    try {
-      const settingsRow = await env.DB.prepare(
-        "SELECT settings FROM organization_settings WHERE org_id = ?"
-      ).bind(orgId).first();
-
-      if (settingsRow) {
-        const r = settingsRow as Record<string, unknown>;
-        const settings = typeof r.settings === "string" ? JSON.parse(r.settings) : r.settings;
-        if (settings && typeof settings.retention_days === "number" && settings.retention_days > 0) {
-          retentionDays = settings.retention_days;
-        }
-      }
-    } catch {
-      // Use default
-    }
-
-    const staleChatIds = await gdprDB.getStaleChats(retentionDays, RETENTION_STATUSES);
+    const staleChatIds = await svc.gdpr.getStaleChats(orgId, retentionDays, RETENTION_STATUSES);
     if (staleChatIds.length === 0) continue;
 
-    const messagesDeleted = await gdprDB.deleteMessagesByChatIds(staleChatIds);
-    const chatsDeleted = await gdprDB.deleteChatsByIds(staleChatIds);
+    const messagesDeleted = await svc.gdpr.deleteMessagesByChatIds(staleChatIds);
+    const chatsDeleted = await svc.gdpr.deleteChatsByIds(staleChatIds);
 
     for (const chatId of staleChatIds) {
-      await env.MESSAGES_DB.delete(`chat:${orgId}:${chatId}`).catch(() => {});
+      await svc.cache.delete(`chat:${orgId}:${chatId}`).catch(() => {});
     }
 
     totalChatsDeleted += chatsDeleted;
     totalMessagesDeleted += messagesDeleted;
 
-    console.log(`[retention] org=${orgId} deleted ${chatsDeleted} chats, ${messagesDeleted} messages (retention=${retentionDays}d)`);
+    logger.info("Retention applied", { orgId, chatsDeleted, messagesDeleted, retentionDays });
   }
 
-  console.log(`[retention] Done: ${results.length} orgs, ${totalChatsDeleted} chats, ${totalMessagesDeleted} messages deleted`);
+  logger.info("Retention complete", {
+    orgsProcessed: orgIds.length,
+    chatsDeleted: totalChatsDeleted,
+    messagesDeleted: totalMessagesDeleted,
+  });
+
   return {
-    orgsProcessed: results.length,
+    orgsProcessed: orgIds.length,
     chatsDeleted: totalChatsDeleted,
     messagesDeleted: totalMessagesDeleted,
   };

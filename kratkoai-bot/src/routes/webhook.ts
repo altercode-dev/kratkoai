@@ -1,38 +1,34 @@
 import { Hono } from "hono";
-import { Env } from "../types/env";
+import { AppEnv } from "../types/hono";
 import { normalizeUpdate, TelegramUpdate } from "../services/telegram";
 import { getChat, saveChat, ensureChatIndex, bumpLastUpdate } from "../services/chats";
+import { getOrgIdByToken } from "../services/bot";
 import { callAI } from "../services/ai";
 import { SLA_MAP } from "../utils/helpers";
-import { D1BotRepository } from "../adapters/cloudflare/d1-bot-repository";
-import { D1ChatRepository } from "../adapters/cloudflare/d1-chat-repository";
-import { D1KnowledgeRepository } from "../adapters/cloudflare/d1-knowledge-repository";
 import { queryKnowledge } from "../services/rag";
 
-const webhook = new Hono<{ Bindings: Env }>();
+const webhook = new Hono<AppEnv>();
 
 webhook.get("/", (c) => c.text("OK"));
 webhook.on("HEAD", "/", (c) => c.text("OK"));
 
 webhook.post("/", async (c) => {
-  const env = c.env;
+  const svc = c.get("services");
   const secretHeader = c.req.header("X-Telegram-Bot-Api-Secret-Token");
 
   let orgId: string | null = null;
 
   // Webhook secret validation (new approach)
   if (secretHeader) {
-    orgId = await env.MESSAGES_DB.get(`webhook_secret:${secretHeader}`);
-    if (!orgId && env.WEBHOOK_SECRET && secretHeader === env.WEBHOOK_SECRET) {
+    orgId = await svc.cache.get(`webhook_secret:${secretHeader}`);
+    if (!orgId && c.env.WEBHOOK_SECRET && secretHeader === c.env.WEBHOOK_SECRET) {
       // Global webhook secret — look up default bot owner
-      const defaultToken = env.TELEGRAM_TOKEN;
-      if (env.DB) {
-        const botDB = new D1BotRepository(env.DB);
-        orgId = await botDB.getOrgByToken(defaultToken);
+      const defaultToken = c.env.TELEGRAM_TOKEN;
+      if (svc.bots) {
+        orgId = await svc.bots.getOrgByToken(defaultToken);
       }
       if (!orgId) {
-        const { getOrgIdByToken } = await import("../services/bot");
-        orgId = await getOrgIdByToken(env, defaultToken);
+        orgId = await getOrgIdByToken(svc.cache, defaultToken);
       }
     }
   }
@@ -40,15 +36,13 @@ webhook.post("/", async (c) => {
   // Fallback: token-in-URL approach (backward compat)
   if (!orgId) {
     const url = new URL(c.req.url);
-    const incomingToken = url.searchParams.get("token") ?? env.TELEGRAM_TOKEN;
+    const incomingToken = url.searchParams.get("token") ?? c.env.TELEGRAM_TOKEN;
 
-    if (env.DB) {
-      const botDB = new D1BotRepository(env.DB);
-      orgId = await botDB.getOrgByToken(incomingToken);
+    if (svc.bots) {
+      orgId = await svc.bots.getOrgByToken(incomingToken);
     }
     if (!orgId) {
-      const { getOrgIdByToken } = await import("../services/bot");
-      orgId = await getOrgIdByToken(env, incomingToken);
+      orgId = await getOrgIdByToken(svc.cache, incomingToken);
     }
   }
 
@@ -81,26 +75,26 @@ webhook.post("/", async (c) => {
 
   let knowledge = "";
   try {
-    if (env.VECTORIZE && env.AI) {
-      knowledge = await queryKnowledge(orgId, userText, env);
-    }
+    knowledge = await queryKnowledge(orgId, userText, svc.vectors, svc.embeddings);
   } catch {
     // RAG unavailable
   }
   if (!knowledge) {
-    if (env.DB) {
-      const kbDB = new D1KnowledgeRepository(env.DB);
-      const kb = await kbDB.get(orgId);
+    // Prefers the D1 mirror, which is empty in practice — see
+    // docs/MIGRATION_FINDINGS.md finding 1. Behaviour preserved here
+    // deliberately; the PostgreSQL port collapses these two stores.
+    if (svc.knowledge) {
+      const kb = await svc.knowledge.get(orgId);
       knowledge = kb.content;
     } else {
-      knowledge = (await env.MESSAGES_DB.get(`__knowledge__:${orgId}`)) ?? "";
+      knowledge = (await svc.cache.get(`__knowledge__:${orgId}`)) ?? "";
     }
   }
 
-  const ai = await callAI(userText, knowledge, env);
+  const ai = await callAI(userText, knowledge, svc.llm);
 
   const now = Date.now();
-  const existing = await getChat(env, orgId, chatId);
+  const existing = await getChat(svc.cache, orgId, chatId);
 
   const chat = existing ?? {
     id: String(chatId),
@@ -138,28 +132,24 @@ webhook.post("/", async (c) => {
   }
 
   const kvPromise = Promise.all([
-    saveChat(env, chat),
-    ensureChatIndex(env, orgId, chatId),
-    bumpLastUpdate(env, orgId),
+    saveChat(svc.cache, chat),
+    ensureChatIndex(svc.cache, orgId, chatId),
+    bumpLastUpdate(svc.cache, orgId),
   ]);
 
-  const d1Promise = env.DB ? (async () => {
-    const chatDB = new D1ChatRepository(env.DB);
-    await chatDB.upsertChat(chat);
-  })() : Promise.resolve();
+  const d1Promise = svc.chats ? svc.chats.upsertChat(chat) : Promise.resolve();
 
   await Promise.all([kvPromise, d1Promise]);
 
-  if (env.CHAT_ROOM) {
+  if (svc.realtime) {
     try {
-      const durableId = env.CHAT_ROOM.idFromName(`org:${orgId}`);
-      const stub = env.CHAT_ROOM.get(durableId);
-      await stub.fetch(`http://do/broadcast`, {
-        method: "POST",
-        body: JSON.stringify({ type: "new:message", chatId: chat.id, timestamp: now }),
+      await svc.realtime.broadcast(`org:${orgId}`, {
+        type: "new:message",
+        chatId: chat.id,
+        timestamp: now,
       });
     } catch {
-      // DO unavailable
+      // realtime unavailable
     }
   }
 

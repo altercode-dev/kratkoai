@@ -168,6 +168,40 @@ or move everything to `timestamptz`.
 
 ---
 
+## 7. Retention deleted every tenant's data — CONFIRMED, FIXED
+
+**Severity: critical. Cross-tenant data loss.**
+
+`GdprRepository.getStaleChats(retentionDays, statuses)` took no organisation
+id, but `services/retention.ts` calls it inside a loop over organisations:
+
+```ts
+for (const orgId of orgIds) {
+  const staleChatIds = await gdpr.getStaleChats(retentionDays, statuses); // unscoped
+  await gdpr.deleteChatsByIds(staleChatIds);
+  for (const chatId of staleChatIds) {
+    await cache.delete(`chat:${orgId}:${chatId}`);   // wrong org prefix
+  }
+}
+```
+
+The underlying query filtered only on `status` and `updated_at`. So the first
+organisation processed deleted the expired chats of **every** tenant, and the
+subsequent cache eviction used one organisation's key prefix against another's
+chat ids — leaving orphaned cache entries behind. Later iterations then found
+nothing and reported zero, so the logs looked normal.
+
+This never caused damage in production because the D1 writes underneath it
+never succeeded (finding 1), so there were no rows to delete. It would have
+fired the first time retention ran against a working database.
+
+**Fixed:** `getStaleChats` now takes `orgId` as its first parameter, both
+adapters filter on it, and `retention.ts` passes it. Covered by
+`test-node/postgres-repositories.spec.ts` — two organisations with expired
+chats, asserting each sees only its own.
+
+---
+
 ## 6. `Vectorize` has no delete-by-organisation — GAP
 
 `VectorizeStore.deleteByOrg()` throws. Vectorize offers no filtered delete, so

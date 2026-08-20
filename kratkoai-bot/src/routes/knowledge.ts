@@ -1,27 +1,22 @@
 import { Hono } from "hono";
-import { Env, AuthContext } from "../types/env";
+import { AppEnv } from "../types/hono";
 import { getKnowledge, setKnowledge } from "../services/knowledge";
-import { D1KnowledgeRepository } from "../adapters/cloudflare/d1-knowledge-repository";
 import { ingestKnowledgeBase } from "../services/rag";
 
-const knowledge = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
+const MAX_KNOWLEDGE_CHARS = 200_000;
+
+const knowledge = new Hono<AppEnv>();
 
 knowledge.get("/", async (c) => {
   const auth = c.get("auth");
+  const svc = c.get("services");
 
-  // D1-first, KV-fallback
-  if (c.env.DB) {
-    const kbDB = new D1KnowledgeRepository(c.env.DB);
-    const kb = await kbDB.get(auth.orgId);
-    return c.json({
-      content: kb.content,
-      size: kb.content.length,
-      updatedAt: kb.updatedAt,
-      hasKnowledge: !!kb.content,
-    });
-  }
+  // D1-first, cache-fallback. The D1 mirror is empty in practice, so this
+  // reads back blank — see docs/MIGRATION_FINDINGS.md finding 1.
+  const kb = svc.knowledge
+    ? await svc.knowledge.get(auth.orgId)
+    : await getKnowledge(svc.cache, auth.orgId);
 
-  const kb = await getKnowledge(c.env, auth.orgId);
   return c.json({
     content: kb.content,
     size: kb.content.length,
@@ -32,6 +27,7 @@ knowledge.get("/", async (c) => {
 
 knowledge.post("/", async (c) => {
   const auth = c.get("auth");
+  const svc = c.get("services");
 
   let body: unknown;
   try {
@@ -47,25 +43,22 @@ knowledge.post("/", async (c) => {
   const content = (body as Record<string, unknown>).content as string;
   if (!content.trim()) return c.json({ error: "content не может быть пустым" }, 400);
 
-  if (content.length > 200_000) {
+  if (content.length > MAX_KNOWLEDGE_CHARS) {
     return c.json({ error: "Файл слишком большой. Максимум — 200 000 символов (~150 страниц)" }, 413);
   }
 
-  // Dual-write: KV + D1
-  const kvPromise = setKnowledge(c.env, auth.orgId, content);
-  const d1Promise = c.env.DB ? new D1KnowledgeRepository(c.env.DB).upsert(auth.orgId, content) : Promise.resolve(0);
+  // Dual-write: cache + D1
+  const [now] = await Promise.all([
+    setKnowledge(svc.cache, auth.orgId, content),
+    svc.knowledge ? svc.knowledge.upsert(auth.orgId, content) : Promise.resolve(0),
+  ]);
 
-  const [now] = await Promise.all([kvPromise, d1Promise]);
-
-  // Ingest into Vectorize for RAG (if available)
   let chunksCount = 0;
-  if (c.env.VECTORIZE && c.env.AI) {
-    try {
-      const result = await ingestKnowledgeBase(auth.orgId, content, c.env);
-      chunksCount = result.chunksCount;
-    } catch (err) {
-      console.error("[knowledge] Vectorize ingest failed:", err);
-    }
+  try {
+    const result = await ingestKnowledgeBase(auth.orgId, content, svc.vectors, svc.embeddings);
+    chunksCount = result.chunksCount;
+  } catch (err) {
+    console.error("[knowledge] vector ingest failed:", err);
   }
 
   return c.json({ ok: true, size: content.length, updatedAt: now, chunksCount });

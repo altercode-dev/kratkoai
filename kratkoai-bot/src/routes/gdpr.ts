@@ -1,29 +1,25 @@
 import { Hono } from "hono";
-import { Env, AuthContext } from "../types/env";
-import { D1GdprRepository, GdprExportData, GdprDeletionSummary } from "../adapters/cloudflare/d1-gdpr-repository";
-import { D1BotRepository } from "../adapters/cloudflare/d1-bot-repository";
+import { AppEnv } from "../types/hono";
+import type { GdprExportData, GdprDeletionSummary } from "../ports";
 import { deleteWebhook } from "../services/telegram";
 
-const gdpr = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
-
-function getAuth(c: any): AuthContext {
-  return c.get("auth");
-}
+const gdpr = new Hono<AppEnv>();
 
 // GET /api/gdpr/export
 // Exports all data for the authenticated user's org as a JSON download
 gdpr.get("/export", async (c) => {
-  const auth = getAuth(c);
+  const auth = c.get("auth");
+  const repo = c.get("services").gdpr;
+
+  if (!repo) return c.json({ error: "Failed to export data" }, 500);
 
   try {
-    const gdprDB = new D1GdprRepository(c.env.DB);
-
     const [chats, messages, settings, knowledgeBase, bot] = await Promise.all([
-      gdprDB.exportChats(auth.orgId),
-      gdprDB.exportMessages(auth.orgId),
-      gdprDB.exportSettings(auth.orgId),
-      gdprDB.exportKnowledgeBase(auth.orgId),
-      gdprDB.exportBotInfo(auth.orgId),
+      repo.exportChats(auth.orgId),
+      repo.exportMessages(auth.orgId),
+      repo.exportSettings(auth.orgId),
+      repo.exportKnowledgeBase(auth.orgId),
+      repo.exportBotInfo(auth.orgId),
     ]);
 
     const exportData: GdprExportData = {
@@ -45,7 +41,7 @@ gdpr.get("/export", async (c) => {
       },
     });
   } catch (error) {
-    console.error("[gdpr/export] Failed:", error);
+    c.get("logger").error("GDPR export failed", { error: String(error), orgId: auth.orgId });
     return c.json({ error: "Failed to export data" }, 500);
   }
 });
@@ -53,7 +49,8 @@ gdpr.get("/export", async (c) => {
 // DELETE /api/gdpr/delete
 // Deletes ALL data for the authenticated user's org
 gdpr.delete("/delete", async (c) => {
-  const auth = getAuth(c);
+  const auth = c.get("auth");
+  const svc = c.get("services");
 
   let body: unknown;
   try {
@@ -66,36 +63,35 @@ gdpr.delete("/delete", async (c) => {
     return c.json({ error: "Confirmation required. Send { \"confirm\": true }" }, 400);
   }
 
-  try {
-    const gdprDB = new D1GdprRepository(c.env.DB);
+  if (!svc.gdpr) return c.json({ error: "Failed to delete data" }, 500);
 
+  try {
     let botToken: string | null = null;
-    if (c.env.DB) {
-      const botDB = new D1BotRepository(c.env.DB);
-      botToken = await botDB.getBotToken(auth.orgId);
+    if (svc.bots) {
+      botToken = await svc.bots.getBotToken(auth.orgId);
     }
     if (!botToken) {
-      botToken = await c.env.MESSAGES_DB.get(`bot:${auth.orgId}`);
+      botToken = await svc.cache.get(`bot:${auth.orgId}`);
     }
 
     if (botToken) {
       try {
         await deleteWebhook(botToken);
       } catch (err) {
-        console.error("[gdpr/delete] Failed to disconnect webhook:", err);
+        c.get("logger").error("GDPR delete: webhook disconnect failed", { error: String(err) });
       }
     }
 
-    const [messagesDeleted, chatsDeleted, knowledgeBaseDeleted, botTokenDeleted, settingsDeleted] = await Promise.all([
-      gdprDB.deleteMessages(auth.orgId),
-      gdprDB.deleteChats(auth.orgId),
-      gdprDB.deleteKnowledgeBase(auth.orgId),
-      gdprDB.deleteBotToken(auth.orgId),
-      gdprDB.deleteSettings(auth.orgId),
-    ]);
+    const [messagesDeleted, chatsDeleted, knowledgeBaseDeleted, botTokenDeleted, settingsDeleted] =
+      await Promise.all([
+        svc.gdpr.deleteMessages(auth.orgId),
+        svc.gdpr.deleteChats(auth.orgId),
+        svc.gdpr.deleteKnowledgeBase(auth.orgId),
+        svc.gdpr.deleteBotToken(auth.orgId),
+        svc.gdpr.deleteSettings(auth.orgId),
+      ]);
 
-    let kvEntriesDeleted = 0;
-    const kvKeys = [
+    const cacheKeys = [
       `bot:${auth.orgId}`,
       `__knowledge__:${auth.orgId}`,
       `__knowledge_updated__:${auth.orgId}`,
@@ -104,25 +100,27 @@ gdpr.delete("/delete", async (c) => {
     ];
 
     if (botToken) {
-      kvKeys.push(`bot_token_index:${botToken}`);
+      cacheKeys.push(`bot_token_index:${botToken}`);
     }
 
-    await Promise.all(kvKeys.map((key) => c.env.MESSAGES_DB.delete(key)));
-    kvEntriesDeleted = kvKeys.length;
+    await Promise.all(cacheKeys.map((key) => svc.cache.delete(key)));
 
+    // NOTE: this does not erase the org's vectors. Vectorize has no
+    // delete-by-filter, so a subject erasure request is not fully honoured
+    // today — see docs/MIGRATION_FINDINGS.md finding 6.
     const summary: GdprDeletionSummary = {
       messagesDeleted,
       chatsDeleted,
       knowledgeBaseDeleted,
       botTokenDeleted,
       settingsDeleted,
-      kvEntriesDeleted,
+      kvEntriesDeleted: cacheKeys.length,
     };
 
     console.log(`[gdpr/delete] Completed for org=${auth.orgId}:`, summary);
     return c.json({ ok: true, deleted: summary });
   } catch (error) {
-    console.error("[gdpr/delete] Failed:", error);
+    c.get("logger").error("GDPR delete failed", { error: String(error), orgId: auth.orgId });
     return c.json({ error: "Failed to delete data" }, 500);
   }
 });

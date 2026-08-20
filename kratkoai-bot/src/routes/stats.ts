@@ -1,12 +1,13 @@
 import { Hono } from "hono";
-import { Env, AuthContext, TicketStatus, TicketPriority } from "../types/env";
+import { AppEnv } from "../types/hono";
+import { TicketStatus, TicketPriority } from "../types/env";
 import { listChats, responseTimeMs } from "../services/chats";
 
-const stats = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
+const stats = new Hono<AppEnv>();
 
 stats.get("/", async (c) => {
   const auth = c.get("auth");
-  const chats = await listChats(c.env, auth.orgId);
+  const chats = await listChats(c.get("services").cache, auth.orgId);
   const now = Date.now();
   const todayStart = new Date().setHours(0, 0, 0, 0);
   const weekStart = now - 7 * 24 * 60 * 60 * 1000;

@@ -1,13 +1,12 @@
-import { Env, AIResult, TicketPriority, AuthContext } from "../types/env";
 import { streamSSE } from "hono/streaming";
 import { Context } from "hono";
+import { AppEnv } from "../types/hono";
 import { queryKnowledge } from "./rag";
 import { validateUserInput, validateAIOutput, calculateConfidenceScore } from "./guardrails";
 
-function extractPriority(s: string): TicketPriority {
-  if (s === "P1" || s === "P2" || s === "P3") return s;
-  return "P2";
-}
+const STREAM_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const MAX_TOKENS = 512;
+const TEMPERATURE = 0.3;
 
 function buildSystemPrompt(contextKB: string): string {
   const knowledgeBlock = contextKB.trim()
@@ -25,7 +24,15 @@ function buildSystemPrompt(contextKB: string): string {
 }`;
 }
 
-export async function streamAIResponse(c: Context<{ Bindings: Env; Variables: { auth: AuthContext } }>): Promise<Response> {
+const UNAVAILABLE_RESPONSE = {
+  reply: "Спасибо за обращение! Мы скоро свяжемся с вами.",
+  category: "Other",
+  priority: "P2",
+  confidence: 40,
+  streamed: false,
+};
+
+export async function streamAIResponse(c: Context<AppEnv>): Promise<Response> {
   let body: unknown;
   try {
     body = await c.req.json();
@@ -41,98 +48,75 @@ export async function streamAIResponse(c: Context<{ Bindings: Env; Variables: { 
   const inputCheck = validateUserInput(userMessage);
   if (!inputCheck.valid) return c.json({ error: inputCheck.reason }, 400);
 
-  const authCtx = c.get("auth") as { orgId: string } | undefined;
-  const orgId = authCtx?.orgId ?? "";
+  const svc = c.get("services");
+  const orgId = c.get("auth")?.orgId ?? "";
 
   let contextKB = "";
   try {
-    contextKB = await queryKnowledge(orgId, userMessage, c.env);
+    contextKB = await queryKnowledge(orgId, userMessage, svc.vectors, svc.embeddings);
   } catch {
     // RAG unavailable, proceed without context
   }
 
-  const systemPrompt = buildSystemPrompt(contextKB);
-  const messages = [
-    { role: "system", content: systemPrompt },
-    { role: "user", content: userMessage },
-  ];
+  const provider = svc.llm.workersAi;
+  if (!provider?.streamTokens) {
+    return c.json(UNAVAILABLE_RESPONSE);
+  }
 
-  const model = "@cf/meta/llama-3.1-8b-instruct" as keyof AiModels;
+  const request = {
+    messages: [
+      { role: "system" as const, content: buildSystemPrompt(contextKB) },
+      { role: "user" as const, content: userMessage },
+    ],
+    model: STREAM_MODEL,
+    maxTokens: MAX_TOKENS,
+    temperature: TEMPERATURE,
+  };
 
+  let tokens: AsyncIterable<string>;
   try {
-    const aiStream = await c.env.AI.run(model, {
-      messages,
-      stream: true,
-      max_tokens: 512,
-      temperature: 0.3,
-    });
-
-    return streamSSE(c, async (stream) => {
-      let fullResponse = "";
-      const decoder = new TextDecoder();
-      const reader = (aiStream as ReadableStream).getReader();
-
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          const chunk = decoder.decode(value, { stream: true });
-          const lines = chunk.split("\n");
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const data = line.slice(6).trim();
-              if (data === "[DONE]") continue;
-              try {
-                const parsed = JSON.parse(data);
-                if (parsed.response) {
-                  fullResponse += parsed.response;
-                  await stream.writeSSE({
-                    data: JSON.stringify({ type: "token", content: parsed.response }),
-                    event: "token",
-                  });
-                }
-              } catch {
-                // skip malformed chunks
-              }
-            }
-          }
-        }
-
-        const outputCheck = validateAIOutput(fullResponse, {
-          knowledgeBase: contextKB,
-          userMessage,
-        });
-
-        const confidence = calculateConfidenceScore(
-          { reply: fullResponse, category: "Other" },
-          { chunksFound: contextKB ? 1 : 0, chunks: contextKB ? [contextKB] : [], llmConfidence: 70 },
-        );
-
-        await stream.writeSSE({
-          data: JSON.stringify({
-            type: "done",
-            confidence,
-            grounded: outputCheck.valid,
-          }),
-          event: "done",
-        });
-      } catch (err) {
-        console.error("[stream] Error:", err);
-        await stream.writeSSE({
-          data: JSON.stringify({ type: "error", message: "Stream interrupted" }),
-          event: "error",
-        });
-      }
-    });
+    tokens = provider.streamTokens(request);
   } catch (error) {
     console.error("[stream] AI unavailable:", error);
-    return c.json({
-      reply: "Спасибо за обращение! Мы скоро свяжемся с вами.",
-      category: "Other",
-      priority: "P2",
-      confidence: 40,
-      streamed: false,
-    });
+    return c.json(UNAVAILABLE_RESPONSE);
   }
+
+  return streamSSE(c, async (stream) => {
+    let fullResponse = "";
+
+    try {
+      for await (const token of tokens) {
+        fullResponse += token;
+        await stream.writeSSE({
+          data: JSON.stringify({ type: "token", content: token }),
+          event: "token",
+        });
+      }
+
+      const outputCheck = validateAIOutput(fullResponse, {
+        knowledgeBase: contextKB,
+        userMessage,
+      });
+
+      const confidence = calculateConfidenceScore(
+        { reply: fullResponse, category: "Other" },
+        {
+          chunksFound: contextKB ? 1 : 0,
+          chunks: contextKB ? [contextKB] : [],
+          llmConfidence: 70,
+        },
+      );
+
+      await stream.writeSSE({
+        data: JSON.stringify({ type: "done", confidence, grounded: outputCheck.valid }),
+        event: "done",
+      });
+    } catch (err) {
+      console.error("[stream] Error:", err);
+      await stream.writeSSE({
+        data: JSON.stringify({ type: "error", message: "Stream interrupted" }),
+        event: "error",
+      });
+    }
+  });
 }

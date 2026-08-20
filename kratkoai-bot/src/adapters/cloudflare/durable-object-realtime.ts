@@ -12,11 +12,17 @@ export class DurableObjectRealtime implements RealtimeBroadcaster {
   constructor(private namespace: DurableObjectNamespace) {}
 
   async broadcast(roomId: string, event: BroadcastEvent): Promise<void> {
-    const id = this.namespace.idFromName(roomId);
-    const stub = this.namespace.get(id);
-    await stub.fetch("http://do/broadcast", {
+    await this.room(roomId).fetch("http://do/broadcast", {
       method: "POST",
       body: JSON.stringify(event),
     });
+  }
+
+  async connect(roomId: string, request: Request): Promise<Response> {
+    return this.room(roomId).fetch(request);
+  }
+
+  private room(roomId: string): DurableObjectStub {
+    return this.namespace.get(this.namespace.idFromName(roomId));
   }
 }

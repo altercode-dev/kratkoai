@@ -1,24 +1,33 @@
 import { Hono } from "hono";
-import { Env, AuthContext } from "../types/env";
-import { saveBotToken, getBotToken, deleteBotToken, getOrgIdByToken } from "../services/bot";
+import { AppEnv } from "../types/hono";
+import { saveBotToken, deleteBotToken, getOrgIdByToken } from "../services/bot";
 import { getBotInfo, setWebhook, deleteWebhook } from "../services/telegram";
 import { resolvePublicBaseUrl } from "../utils/helpers";
-import { D1BotRepository } from "../adapters/cloudflare/d1-bot-repository";
-import { hashToken } from "../utils/crypto";
+import type { Container } from "../container";
 
-const bot = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
+const bot = new Hono<AppEnv>();
+
+/** Bot token for an org: D1 mirror first, cache second. */
+async function findBotToken(svc: Container, orgId: string): Promise<string | null> {
+  if (svc.bots) {
+    const fromDb = await svc.bots.getBotToken(orgId);
+    if (fromDb) return fromDb;
+  }
+  return svc.cache.get(`bot:${orgId}`);
+}
+
+/** Which org owns a token, if any. */
+async function findOwner(svc: Container, botToken: string): Promise<string | null> {
+  if (svc.bots) {
+    const fromDb = await svc.bots.getOrgByToken(botToken);
+    if (fromDb) return fromDb;
+  }
+  return getOrgIdByToken(svc.cache, botToken);
+}
 
 bot.get("/status", async (c) => {
   const auth = c.get("auth");
-
-  let botToken: string | null = null;
-  if (c.env.DB) {
-    const botDB = new D1BotRepository(c.env.DB);
-    botToken = await botDB.getBotToken(auth.orgId);
-  }
-  if (!botToken) {
-    botToken = await c.env.MESSAGES_DB.get(`bot:${auth.orgId}`);
-  }
+  const botToken = await findBotToken(c.get("services"), auth.orgId);
   if (!botToken) return c.json({ connected: false });
 
   const checkData = await getBotInfo(botToken);
@@ -29,6 +38,7 @@ bot.get("/status", async (c) => {
 
 bot.post("/connect", async (c) => {
   const auth = c.get("auth");
+  const svc = c.get("services");
 
   let body: unknown;
   try {
@@ -51,16 +61,7 @@ bot.post("/connect", async (c) => {
     return c.json({ error: "Неверный токен бота" }, 400);
   }
 
-  // D1-first ownership check
-  let existingOwner: string | null = null;
-  if (c.env.DB) {
-    const botDB = new D1BotRepository(c.env.DB);
-    existingOwner = await botDB.getOrgByToken(botToken);
-  }
-  if (!existingOwner) {
-    existingOwner = await getOrgIdByToken(c.env, botToken);
-  }
-
+  const existingOwner = await findOwner(svc, botToken);
   if (existingOwner && existingOwner !== auth.orgId) {
     return c.json(
       {
@@ -74,24 +75,23 @@ bot.post("/connect", async (c) => {
 
   const webhookBase = resolvePublicBaseUrl(c.req.raw, c.env);
   const webhookUrl = customWebhookUrl || `${webhookBase}/api/webhook`;
-
   const webhookSecret = crypto.randomUUID();
 
   await Promise.all([
-    saveBotToken(c.env, auth.orgId, botToken),
-    c.env.DB ? new D1BotRepository(c.env.DB).save(auth.orgId, botToken, checkData.result.username ?? "") : Promise.resolve(),
-    c.env.MESSAGES_DB.put(`webhook_secret:${webhookSecret}`, auth.orgId),
-    c.env.MESSAGES_DB.put(`bot_webhook_secret:${auth.orgId}`, webhookSecret),
+    saveBotToken(svc.cache, auth.orgId, botToken, c.env.ENCRYPTION_KEY),
+    svc.bots ? svc.bots.save(auth.orgId, botToken, checkData.result.username ?? "") : Promise.resolve(),
+    svc.cache.put(`webhook_secret:${webhookSecret}`, auth.orgId),
+    svc.cache.put(`bot_webhook_secret:${auth.orgId}`, webhookSecret),
   ]);
 
   const whData = await setWebhook(botToken, webhookUrl, webhookSecret);
   if (!whData.ok) {
     if (!existingOwner) {
       await Promise.all([
-        deleteBotToken(c.env, auth.orgId, botToken).catch(() => {}),
-        c.env.DB ? new D1BotRepository(c.env.DB).delete(auth.orgId).catch(() => {}) : Promise.resolve(),
-        c.env.MESSAGES_DB.delete(`webhook_secret:${webhookSecret}`).catch(() => {}),
-        c.env.MESSAGES_DB.delete(`bot_webhook_secret:${auth.orgId}`).catch(() => {}),
+        deleteBotToken(svc.cache, auth.orgId, botToken).catch(() => {}),
+        svc.bots ? svc.bots.delete(auth.orgId).catch(() => {}) : Promise.resolve(),
+        svc.cache.delete(`webhook_secret:${webhookSecret}`).catch(() => {}),
+        svc.cache.delete(`bot_webhook_secret:${auth.orgId}`).catch(() => {}),
       ]);
     }
     return c.json(
@@ -106,39 +106,25 @@ bot.post("/connect", async (c) => {
 
 bot.post("/disconnect", async (c) => {
   const auth = c.get("auth");
+  const svc = c.get("services");
 
-  let botToken: string | null = null;
-  if (c.env.DB) {
-    const botDB = new D1BotRepository(c.env.DB);
-    botToken = await botDB.getBotToken(auth.orgId);
-  }
-  if (!botToken) {
-    botToken = await c.env.MESSAGES_DB.get(`bot:${auth.orgId}`);
-  }
+  const botToken = await findBotToken(svc, auth.orgId);
   if (!botToken) return c.json({ error: "Бот не подключён" }, 404);
 
-  // Ownership check
-  let owner: string | null = null;
-  if (c.env.DB) {
-    const botDB = new D1BotRepository(c.env.DB);
-    owner = await botDB.getOrgByToken(botToken);
-  }
-  if (!owner) {
-    owner = await getOrgIdByToken(c.env, botToken);
-  }
+  const owner = await findOwner(svc, botToken);
   if (owner && owner !== auth.orgId) {
     return c.json({ error: "Этот токен привязан к другой команде", ownerOrgId: owner }, 409);
   }
 
   await deleteWebhook(botToken);
 
-  const webhookSecret = await c.env.MESSAGES_DB.get(`bot_webhook_secret:${auth.orgId}`);
+  const webhookSecret = await svc.cache.get(`bot_webhook_secret:${auth.orgId}`);
 
   await Promise.all([
-    deleteBotToken(c.env, auth.orgId, botToken),
-    c.env.DB ? new D1BotRepository(c.env.DB).delete(auth.orgId).catch(() => {}) : Promise.resolve(),
-    webhookSecret ? c.env.MESSAGES_DB.delete(`webhook_secret:${webhookSecret}`).catch(() => {}) : Promise.resolve(),
-    c.env.MESSAGES_DB.delete(`bot_webhook_secret:${auth.orgId}`).catch(() => {}),
+    deleteBotToken(svc.cache, auth.orgId, botToken),
+    svc.bots ? svc.bots.delete(auth.orgId).catch(() => {}) : Promise.resolve(),
+    webhookSecret ? svc.cache.delete(`webhook_secret:${webhookSecret}`).catch(() => {}) : Promise.resolve(),
+    svc.cache.delete(`bot_webhook_secret:${auth.orgId}`).catch(() => {}),
   ]);
 
   console.log(`[bot] Disconnected org=${auth.orgId}`);

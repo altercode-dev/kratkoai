@@ -17,4 +17,13 @@ export interface BroadcastEvent {
 export interface RealtimeBroadcaster {
   /** Deliver an event to every client currently subscribed to a room. */
   broadcast(roomId: string, event: BroadcastEvent): Promise<void>;
+
+  /**
+   * Complete a WebSocket upgrade for a room.
+   *
+   * The Durable Object adapter forwards the request to the room's stub, which
+   * returns a 101. The Redis replacement proxies to a WebSocket server chosen
+   * by the load balancer's sticky session.
+   */
+  connect(roomId: string, request: Request): Promise<Response>;
 }

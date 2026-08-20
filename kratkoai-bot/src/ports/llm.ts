@@ -31,6 +31,13 @@ export interface LlmProvider {
   /** Stable name for logging and fallback bookkeeping, e.g. "workers-ai". */
   readonly name: string;
   complete(request: CompletionRequest): Promise<CompletionResult>;
+
+  /**
+   * Yield response text as it arrives, already decoded from whatever wire
+   * format the provider uses. Absent when the provider cannot stream, so
+   * callers must check before using it.
+   */
+  streamTokens?(request: CompletionRequest): AsyncIterable<string>;
 }
 
 export interface EmbeddingProvider {

@@ -1,9 +1,8 @@
 import { Hono } from "hono";
-import { Env, AuthContext } from "../types/env";
+import { AppEnv } from "../types/hono";
 
-const settings = new Hono<{ Bindings: Env; Variables: { auth: AuthContext } }>();
+const settings = new Hono<AppEnv>();
 
-// Default settings
 const DEFAULT_SETTINGS = {
   theme: "dark",
   language: "en",
@@ -16,74 +15,54 @@ const DEFAULT_SETTINGS = {
   sla_p3_minutes: 1440,
 };
 
-// Get settings for organization
 settings.get("/", async (c) => {
   const auth = c.get("auth");
-  
+  const repo = c.get("services").settings;
+
+  if (!repo) return c.json(DEFAULT_SETTINGS);
+
   try {
-    const row = await c.env.DB.prepare(
-      "SELECT settings FROM organization_settings WHERE org_id = ?"
-    ).bind(auth.orgId).first();
-
-    if (row) {
-      return c.json({
-        ...DEFAULT_SETTINGS,
-        ...(typeof row.settings === "string" ? JSON.parse(row.settings) : row.settings),
-      });
-    }
-
+    const stored = await repo.get(auth.orgId);
+    if (stored) return c.json({ ...DEFAULT_SETTINGS, ...stored });
     return c.json(DEFAULT_SETTINGS);
   } catch (error) {
-    console.error("[settings] Failed to load:", error);
+    c.get("logger").error("Failed to load settings", {
+      error: String(error),
+      orgId: auth.orgId,
+    });
     return c.json(DEFAULT_SETTINGS);
   }
 });
 
-// Update settings for organization
 settings.post("/", async (c) => {
   const auth = c.get("auth");
-  
+  const repo = c.get("services").settings;
+
+  if (!repo) return c.json({ error: "Failed to save settings" }, 500);
+
   try {
     const body = await c.req.json();
-    
-    // Validate settings keys
-    const allowedKeys = Object.keys(DEFAULT_SETTINGS);
+
+    // Only keys we know about are persisted; anything else is dropped.
     const filtered: Record<string, unknown> = {};
-    
-    for (const key of allowedKeys) {
-      if (key in body) {
-        filtered[key] = body[key];
-      }
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      if (key in body) filtered[key] = body[key];
     }
 
-    // Merge with existing
-    const existing = await c.env.DB.prepare(
-      "SELECT settings FROM organization_settings WHERE org_id = ?"
-    ).bind(auth.orgId).first();
+    const stored = await repo.get(auth.orgId);
+    const updated = { ...DEFAULT_SETTINGS, ...(stored ?? {}), ...filtered };
 
-    const currentSettings = existing
-      ? { ...DEFAULT_SETTINGS, ...(typeof existing.settings === "string" ? JSON.parse(existing.settings) : existing.settings) }
-      : { ...DEFAULT_SETTINGS };
-
-    const updated = { ...currentSettings, ...filtered };
-    const settingsJson = JSON.stringify(updated);
-
-    // Upsert
-    await c.env.DB.prepare(
-      `INSERT INTO organization_settings (org_id, settings, updated_at) 
-       VALUES (?, ?, ?)
-       ON CONFLICT(org_id) DO UPDATE SET settings = ?, updated_at = ?`
-    ).bind(
-      auth.orgId,
-      settingsJson,
-      Date.now(),
-      settingsJson,
-      Date.now()
-    ).run();
+    await repo.upsert(auth.orgId, updated);
 
     return c.json(updated);
   } catch (error) {
-    console.error("[settings] Failed to save:", error);
+    // This is the one write path with no cache fallback, which is why the
+    // foreign key failure in docs/MIGRATION_FINDINGS.md surfaces here as the
+    // open P0 "settings do not save" rather than failing silently.
+    c.get("logger").error("Failed to save settings", {
+      error: String(error),
+      orgId: auth.orgId,
+    });
     return c.json({ error: "Failed to save settings" }, 500);
   }
 });

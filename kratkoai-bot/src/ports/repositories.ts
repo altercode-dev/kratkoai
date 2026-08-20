@@ -160,7 +160,15 @@ export interface GdprRepository {
   deleteKnowledgeBase(orgId: string): Promise<boolean>;
   deleteBotToken(orgId: string): Promise<boolean>;
   deleteSettings(orgId: string): Promise<boolean>;
-  getStaleChats(retentionDays: number, statuses: string[]): Promise<string[]>;
+  /**
+   * Chats past their retention window, scoped to one organisation.
+   *
+   * The orgId parameter is not optional cosmetics: the original signature
+   * omitted it while the caller looped per organisation, so the first
+   * organisation processed deleted every tenant's expired chats. See
+   * docs/MIGRATION_FINDINGS.md finding 7.
+   */
+  getStaleChats(orgId: string, retentionDays: number, statuses: string[]): Promise<string[]>;
   deleteMessagesByChatIds(chatIds: string[]): Promise<number>;
   deleteChatsByIds(chatIds: string[]): Promise<number>;
 }

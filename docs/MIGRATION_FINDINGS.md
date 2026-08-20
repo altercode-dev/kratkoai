@@ -52,6 +52,39 @@ The product therefore works off KV while the D1 mirror stays empty.
 is why it surfaces as the known P0 bug *"Frontend: Settings не сохраняются"* in
 `PROJECT_STATUS.md`. It is not a frontend bug.
 
+### What it breaks downstream
+
+The empty D1 mirror is read back on paths that prefer it over KV, so the failure
+is not confined to writes.
+
+**The bot answers with no knowledge base.** `routes/webhook.ts:90-98`:
+
+```ts
+if (!knowledge) {
+  if (env.DB) {                                   // always truthy: the binding exists
+    knowledge = (await kbDB.get(orgId)).content;  // always "": writes never landed
+  } else {
+    knowledge = await env.MESSAGES_DB.get(...);   // KV fallback is unreachable
+  }
+}
+```
+
+The `else` branch can never run, because `env.DB` is a bound namespace rather
+than a value that becomes absent. So whenever RAG retrieval misses — which
+finding 2 makes likely for Russian queries — the model is prompted with an
+empty knowledge block while being told *"use ONLY the knowledge base above"*.
+`routes/knowledge.ts` GET has the same D1-first shape, so the dashboard shows
+an empty knowledge base too.
+
+**Telegram webhooks 500 and retry.** `routes/webhook.ts:146-151` puts the
+failing D1 upsert inside `Promise.all`, which has no `.catch()` and sits in a
+route with no `try`. The rejection propagates to `app.onError`, so Telegram
+receives a 500, retries the update, and the KV write runs again — appending the
+same customer message to `chat.messages` on each retry.
+
+The same unguarded `Promise.all` pattern is in `routes/chats.ts` (4 sites),
+`routes/bot.ts` (3 sites) and `routes/knowledge.ts`.
+
 ### To confirm against production
 
 ```sh

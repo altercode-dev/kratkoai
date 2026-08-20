@@ -1,7 +1,17 @@
-import { Chat, ChatMessage, TicketPriority, AuthContext, Env } from "../types/env";
-import { SLA_MAP, TTL_SECONDS, MAX_CHATS } from "../utils/helpers";
+import { Chat, ChatMessage, AuthContext } from "../types/env";
+import type { CachePort } from "../ports";
+import { TTL_SECONDS, MAX_CHATS } from "../utils/helpers";
 
-interface KVIndex {
+/**
+ * Chat storage on the cache port.
+ *
+ * NOTE: this is the primary chat store today — whole chats are kept as JSON
+ * blobs behind a hand-maintained index. That pattern does not survive the
+ * migration: it should become tables in PostgreSQL, not keys in Redis. See
+ * docs/MIGRATION_FINDINGS.md, finding 4.
+ */
+
+interface ChatIndex {
   ids: string[];
   counter: number;
 }
@@ -18,61 +28,79 @@ function lastUpdateKey(orgId: string): string {
   return `__last_update__:${orgId}`;
 }
 
-async function getIndex(env: Env, orgId: string): Promise<KVIndex> {
-  const raw = await env.MESSAGES_DB.get(indexKey(orgId));
+async function getIndex(cache: CachePort, orgId: string): Promise<ChatIndex> {
+  const raw = await cache.get(indexKey(orgId));
   return raw ? JSON.parse(raw) : { ids: [], counter: 0 };
 }
 
-async function saveIndex(env: Env, orgId: string, index: KVIndex): Promise<void> {
-  await env.MESSAGES_DB.put(indexKey(orgId), JSON.stringify(index));
+async function saveIndex(cache: CachePort, orgId: string, index: ChatIndex): Promise<void> {
+  await cache.put(indexKey(orgId), JSON.stringify(index));
 }
 
-export async function getChat(env: Env, orgId: string, chatId: string | number): Promise<Chat | null> {
-  const raw = await env.MESSAGES_DB.get(chatKey(orgId, chatId));
+export async function getChat(
+  cache: CachePort,
+  orgId: string,
+  chatId: string | number,
+): Promise<Chat | null> {
+  const raw = await cache.get(chatKey(orgId, chatId));
   return raw ? JSON.parse(raw) : null;
 }
 
-export async function saveChat(env: Env, chat: Chat): Promise<void> {
+export async function saveChat(cache: CachePort, chat: Chat): Promise<void> {
   chat.version = (chat.version ?? 0) + 1;
-  await env.MESSAGES_DB.put(chatKey(chat.orgId, chat.chatId), JSON.stringify(chat), {
-    expirationTtl: TTL_SECONDS,
+  await cache.put(chatKey(chat.orgId, chat.chatId), JSON.stringify(chat), {
+    expirationTtlSeconds: TTL_SECONDS,
   });
 }
 
-export async function ensureChatIndex(env: Env, orgId: string, chatId: number): Promise<void> {
-  const index = await getIndex(env, orgId);
+export async function ensureChatIndex(
+  cache: CachePort,
+  orgId: string,
+  chatId: number,
+): Promise<void> {
+  const index = await getIndex(cache, orgId);
   const id = String(chatId);
   if (!index.ids.includes(id)) {
     index.ids.push(id);
     if (index.ids.length > MAX_CHATS) index.ids.splice(0, index.ids.length - MAX_CHATS);
-    await saveIndex(env, orgId, index);
+    await saveIndex(cache, orgId, index);
   }
 }
 
-export async function bumpLastUpdate(env: Env, orgId: string): Promise<void> {
-  await env.MESSAGES_DB.put(lastUpdateKey(orgId), String(Date.now()));
+export async function bumpLastUpdate(cache: CachePort, orgId: string): Promise<void> {
+  await cache.put(lastUpdateKey(orgId), String(Date.now()));
 }
 
-export async function listChats(env: Env, orgId: string): Promise<Chat[]> {
-  const index = await getIndex(env, orgId);
-  const loaded = await Promise.all(index.ids.map((id) => getChat(env, orgId, id)));
+export async function listChats(cache: CachePort, orgId: string): Promise<Chat[]> {
+  const index = await getIndex(cache, orgId);
+  const loaded = await Promise.all(index.ids.map((id) => getChat(cache, orgId, id)));
   const chats = loaded.filter((c): c is Chat => c !== null && c.orgId === orgId);
   chats.sort((a, b) => b.updatedAt - a.updatedAt);
   return chats;
 }
 
 export async function loadOwnedChat(
-  env: Env,
+  cache: CachePort,
   auth: AuthContext,
   chatIdRaw: string | number,
 ): Promise<Chat | { error: Response }> {
   const chatId = typeof chatIdRaw === "number" ? chatIdRaw : Number.parseInt(chatIdRaw, 10);
   if (!Number.isFinite(chatId)) {
-    return { error: new Response(JSON.stringify({ error: "Invalid chatId" }), { status: 400, headers: { "Content-Type": "application/json" } }) };
+    return {
+      error: new Response(JSON.stringify({ error: "Invalid chatId" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      }),
+    };
   }
-  const chat = await getChat(env, auth.orgId, chatId);
+  const chat = await getChat(cache, auth.orgId, chatId);
   if (!chat || chat.orgId !== auth.orgId) {
-    return { error: new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers: { "Content-Type": "application/json" } }) };
+    return {
+      error: new Response(JSON.stringify({ error: "Not found" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      }),
+    };
   }
   return chat;
 }
@@ -98,8 +126,8 @@ export function responseTimeMs(chat: Chat): number | null {
   return null;
 }
 
-export async function getLastUpdate(env: Env, orgId: string): Promise<number> {
-  const raw = await env.MESSAGES_DB.get(lastUpdateKey(orgId));
+export async function getLastUpdate(cache: CachePort, orgId: string): Promise<number> {
+  const raw = await cache.get(lastUpdateKey(orgId));
   if (!raw) return 0;
   const n = Number.parseInt(raw, 10);
   return Number.isFinite(n) && n >= 0 ? n : 0;

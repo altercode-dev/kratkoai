@@ -1,9 +1,15 @@
-import { Env } from "../types/env";
+import type { VectorStore, EmbeddingProvider, VectorRecord } from "../ports";
 
 const CHUNK_SIZE = 512;
 const CHUNK_OVERLAP = 64;
+const EMBED_BATCH_SIZE = 50;
+const TOP_K = 8;
+const MAX_CONTEXT_CHARS = 4000;
 
-export function chunkText(text: string, sourceId: string): Array<{ id: string; text: string; index: number }> {
+export function chunkText(
+  text: string,
+  sourceId: string,
+): Array<{ id: string; text: string; index: number }> {
   const words = text.split(/\s+/);
   const chunks: Array<{ id: string; text: string; index: number }> = [];
 
@@ -21,32 +27,29 @@ export function chunkText(text: string, sourceId: string): Array<{ id: string; t
 export async function ingestKnowledgeBase(
   orgId: string,
   content: string,
-  env: Env,
+  vectors: VectorStore | null,
+  embeddings: EmbeddingProvider | null,
 ): Promise<{ chunksCount: number }> {
-  if (!env.VECTORIZE) return { chunksCount: 0 };
+  if (!vectors || !embeddings) return { chunksCount: 0 };
 
   const chunks = chunkText(content, orgId);
-
   if (chunks.length === 0) return { chunksCount: 0 };
 
-  const BATCH_SIZE = 50;
-  for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
-    const batch = chunks.slice(i, i + BATCH_SIZE);
-    const embedResult = await env.AI.run("@cf/baai/bge-base-en-v1.5" as keyof AiModels, {
-      text: batch.map((c) => c.text),
-    });
+  for (let i = 0; i < chunks.length; i += EMBED_BATCH_SIZE) {
+    const batch = chunks.slice(i, i + EMBED_BATCH_SIZE);
+    const vectorValues = await embeddings.embed(batch.map((c) => c.text));
 
-    const embedData = embedResult as { data: number[][] };
-
-    await env.VECTORIZE!.upsert(batch.map((chunk, j) => ({
+    const records: VectorRecord[] = batch.map((chunk, j) => ({
       id: chunk.id,
-      values: embedData.data[j],
+      values: vectorValues[j],
       metadata: {
         orgId,
         text: chunk.text,
         chunkIndex: chunk.index,
       },
-    })));
+    }));
+
+    await vectors.upsert(records);
   }
 
   return { chunksCount: chunks.length };
@@ -55,27 +58,17 @@ export async function ingestKnowledgeBase(
 export async function queryKnowledge(
   orgId: string,
   userQuery: string,
-  env: Env,
+  vectors: VectorStore | null,
+  embeddings: EmbeddingProvider | null,
 ): Promise<string> {
-  if (!env.VECTORIZE || !env.AI) return "";
+  if (!vectors || !embeddings) return "";
 
-  const queryEmbedding = await env.AI.run("@cf/baai/bge-base-en-v1.5" as keyof AiModels, {
-    text: [userQuery],
-  });
+  const [queryVector] = await embeddings.embed([userQuery]);
+  const matches = await vectors.query(queryVector, { topK: TOP_K, orgId });
 
-  const embedData = queryEmbedding as { data: number[][] };
-
-  const results = await env.VECTORIZE.query(embedData.data[0], {
-    topK: 8,
-    filter: { orgId },
-    returnMetadata: "all",
-  });
-
-  const context = results.matches
-    .map((m) => (m.metadata as Record<string, unknown>)?.text)
+  return matches
+    .map((m) => m.metadata?.text)
     .filter(Boolean)
     .join("\n\n---\n\n")
-    .slice(0, 4000);
-
-  return context;
+    .slice(0, MAX_CONTEXT_CHARS);
 }

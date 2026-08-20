@@ -1,12 +1,28 @@
-import { Env, TicketPriority, AIResult } from "../types/env";
+import { TicketPriority, AIResult } from "../types/env";
+import type { LlmProvider, LlmMessage } from "../ports";
 import { createLogger } from "../utils/logger";
 
+/** The two providers the complexity router can choose between. */
+export interface LlmProviders {
+  workersAi: LlmProvider | null;
+  openRouter: LlmProvider | null;
+}
+
+type ProviderName = "workers-ai" | "openrouter";
+
 interface AIConfig {
-  provider: "workers-ai" | "openrouter";
+  provider: ProviderName;
   model: string;
   maxTokens: number;
   temperature: number;
+  /** Confidence to assume when the model returns parseable JSON without one. */
+  parsedConfidence: number;
+  /** Confidence to assume when no JSON could be extracted at all. */
+  unparsedConfidence: number;
 }
+
+const WORKERS_AI_DEFAULTS = { parsedConfidence: 70, unparsedConfidence: 60 };
+const OPENROUTER_DEFAULTS = { parsedConfidence: 75, unparsedConfidence: 70 };
 
 function routeByComplexity(message: string): AIConfig {
   const length = message.split(/\s+/).length;
@@ -19,6 +35,7 @@ function routeByComplexity(message: string): AIConfig {
       model: "@cf/meta/llama-3.1-8b-instruct",
       maxTokens: 256,
       temperature: 0.7,
+      ...WORKERS_AI_DEFAULTS,
     };
   }
 
@@ -28,6 +45,7 @@ function routeByComplexity(message: string): AIConfig {
       model: "@cf/mistralai/mistral-7b-instruct-v0.3",
       maxTokens: 512,
       temperature: 0.3,
+      ...WORKERS_AI_DEFAULTS,
     };
   }
 
@@ -36,6 +54,7 @@ function routeByComplexity(message: string): AIConfig {
     model: "openai/gpt-4o-mini",
     maxTokens: 1024,
     temperature: 0.3,
+    ...OPENROUTER_DEFAULTS,
   };
 }
 
@@ -61,89 +80,28 @@ function extractPriority(s: string): TicketPriority {
   return "P2";
 }
 
-async function callWorkersAI(
-  messages: Array<{ role: string; content: string }>,
-  config: AIConfig,
-  env: Env,
-): Promise<AIResult> {
-  const result = await env.AI.run(config.model as keyof AiModels, {
-    messages,
-    max_tokens: config.maxTokens,
-    temperature: config.temperature,
-  });
+const DEFAULT_REPLY = "Спасибо за обращение! Мы скоро свяжемся с вами.";
 
-  const responseObj = result as { response?: string };
-  const content: string = responseObj.response ?? "";
+function parseAIResponse(content: string, config: AIConfig): AIResult {
   const jsonMatch = content.match(/\{[\s\S]*\}/);
   if (jsonMatch) {
     const parsed: unknown = JSON.parse(jsonMatch[0]);
     if (typeof parsed === "object" && parsed !== null) {
       const p = parsed as Record<string, unknown>;
       return {
-        reply: typeof p.reply === "string" ? p.reply : "Спасибо за обращение! Мы скоро свяжемся с вами.",
+        reply: typeof p.reply === "string" ? p.reply : DEFAULT_REPLY,
         category: typeof p.category === "string" ? p.category : "Other",
         priority: extractPriority(typeof p.priority === "string" ? p.priority : "P2"),
-        confidence: typeof p.confidence === "number" ? p.confidence : 70,
+        confidence: typeof p.confidence === "number" ? p.confidence : config.parsedConfidence,
       };
     }
   }
 
   return {
-    reply: content || "Спасибо за обращение! Мы скоро свяжемся с вами.",
+    reply: content || DEFAULT_REPLY,
     category: "Other",
     priority: "P2",
-    confidence: 60,
-  };
-}
-
-async function callOpenRouter(
-  messages: Array<{ role: string; content: string }>,
-  config: AIConfig,
-  env: Env,
-): Promise<AIResult> {
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://kratko.ai",
-      "X-Title": "KratkoAI",
-    },
-    body: JSON.stringify({
-      model: config.model,
-      messages,
-      max_tokens: config.maxTokens,
-      temperature: config.temperature,
-    }),
-    signal: AbortSignal.timeout(20_000),
-  });
-
-  if (!response.ok) throw new Error(`OpenRouter: ${response.status}`);
-
-  const raw = await response.text();
-  if (raw.startsWith("<!DOCTYPE")) throw new Error("OpenRouter returned HTML");
-
-  const data = JSON.parse(raw);
-  const content: string = data.choices?.[0]?.message?.content ?? "";
-  const jsonMatch = content.match(/\{[\s\S]*\}/);
-  if (jsonMatch) {
-    const parsed: unknown = JSON.parse(jsonMatch[0]);
-    if (typeof parsed === "object" && parsed !== null) {
-      const p = parsed as Record<string, unknown>;
-      return {
-        reply: typeof p.reply === "string" ? p.reply : "Спасибо за обращение! Мы скоро свяжемся с вами.",
-        category: typeof p.category === "string" ? p.category : "Other",
-        priority: extractPriority(typeof p.priority === "string" ? p.priority : "P2"),
-        confidence: typeof p.confidence === "number" ? p.confidence : 75,
-      };
-    }
-  }
-
-  return {
-    reply: content || "Спасибо за обращение! Мы скоро свяжемся с вами.",
-    category: "Other",
-    priority: "P2",
-    confidence: 70,
+    confidence: config.unparsedConfidence,
   };
 }
 
@@ -158,31 +116,55 @@ function fallbackAI(text: string): AIResult {
   };
 }
 
+async function run(
+  provider: LlmProvider,
+  messages: LlmMessage[],
+  config: AIConfig,
+): Promise<AIResult> {
+  const { content } = await provider.complete({
+    messages,
+    model: config.model,
+    maxTokens: config.maxTokens,
+    temperature: config.temperature,
+  });
+  return parseAIResponse(content, config);
+}
+
 export async function callAI(
   userText: string,
   knowledge: string,
-  env: Env,
+  providers: LlmProviders,
 ): Promise<AIResult> {
   const config = routeByComplexity(userText);
-  const systemPrompt = buildSystemPrompt(knowledge);
-  const messages = [
-    { role: "system", content: systemPrompt },
+  const messages: LlmMessage[] = [
+    { role: "system", content: buildSystemPrompt(knowledge) },
     { role: "user", content: userText },
   ];
 
+  const logger = createLogger();
+  const primary = config.provider === "workers-ai" ? providers.workersAi : providers.openRouter;
+
   try {
-    if (config.provider === "workers-ai" && env.AI) {
-      return await callWorkersAI(messages, config, env);
-    } else {
-      return await callOpenRouter(messages, config, env);
+    if (config.provider === "workers-ai" && primary) {
+      return await run(primary, messages, config);
+    }
+    if (providers.openRouter) {
+      return await run(providers.openRouter, messages, {
+        ...config,
+        ...OPENROUTER_DEFAULTS,
+      });
     }
   } catch (error) {
-    const logger = createLogger();
     logger.error("AI call failed", { provider: config.provider, error: String(error) });
 
-    if (config.provider === "workers-ai") {
+    // Workers AI failures fall through to OpenRouter; an OpenRouter failure
+    // has nowhere left to go and drops to the rule-based reply.
+    if (config.provider === "workers-ai" && providers.openRouter) {
       try {
-        return await callOpenRouter(messages, config, env);
+        return await run(providers.openRouter, messages, {
+          ...config,
+          ...OPENROUTER_DEFAULTS,
+        });
       } catch (fallbackError) {
         logger.error("OpenRouter fallback also failed", { error: String(fallbackError) });
       }
@@ -210,3 +192,5 @@ export function validateUserInput(text: string): { valid: boolean; reason?: stri
 
   return { valid: true };
 }
+
+export { buildSystemPrompt };

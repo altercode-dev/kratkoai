@@ -1,73 +1,33 @@
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import { Context, Next } from "hono";
-import { Env, AuthContext } from "../types/env";
-import { createLogger, Logger } from "../utils/logger";
+import { AppEnv } from "../types/hono";
+import { AuthContext } from "../types/env";
+import type { IdentityProvider } from "../ports";
 
-const ORG_CLAIM_KEYS = ["org_id", "organization_id", "orgId"] as const;
-
-interface ClerkPayload extends JWTPayload {
-  sub: string;
-  org_id?: string;
-  organization_id?: string;
-  orgId?: string;
-  o?: { id?: string };
-}
-
-function isClerkPayload(p: JWTPayload): p is ClerkPayload {
-  return typeof p.sub === "string" && p.sub.length > 0;
-}
-
-function extractOrgClaim(payload: ClerkPayload): string | null {
-  for (const key of ORG_CLAIM_KEYS) {
-    const v = payload[key];
-    if (typeof v === "string" && v.length > 0) return v;
-  }
-  if (payload.o && typeof payload.o.id === "string" && payload.o.id.length > 0) {
-    return payload.o.id;
-  }
-  return null;
-}
-
-let clerkJwksUrl = "";
-let clerkJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
-
-function getClerkJwks(env: Env): ReturnType<typeof createRemoteJWKSet> {
-  if (!clerkJwks || clerkJwksUrl !== env.CLERK_JWKS_URL) {
-    clerkJwks = createRemoteJWKSet(new URL(env.CLERK_JWKS_URL));
-    clerkJwksUrl = env.CLERK_JWKS_URL;
-  }
-  return clerkJwks;
-}
-
-export async function authenticate(request: Request, env: Env): Promise<AuthContext | null> {
+/**
+ * Pull a bearer token off a request.
+ *
+ * Browsers cannot set headers on a WebSocket upgrade, so `?token=` is
+ * accepted as a fallback for the stream endpoint.
+ */
+export function extractToken(request: Request): string | null {
   const header = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header);
+  if (match) return match[1];
 
-  // Браузер не может слать заголовки на WS-upgrade — берём токен из ?token= как fallback
-  const queryToken = new URL(request.url).searchParams.get("token");
-  const token = match ? match[1] : queryToken;
-  if (!token) return null;
-
-  let payload: JWTPayload;
-  try {
-    ({ payload } = await jwtVerify(token, getClerkJwks(env), { issuer: env.CLERK_ISSUER }));
-  } catch (error) {
-    const logger = createLogger();
-    logger.error("Invalid Clerk token", { error: String(error) });
-    return null;
-  }
-
-  if (!isClerkPayload(payload)) return null;
-
-  const orgId = extractOrgClaim(payload);
-  if (!orgId) {
-    return { userId: payload.sub, orgId: `user:${payload.sub}` };
-  }
-  return { userId: payload.sub, orgId };
+  return new URL(request.url).searchParams.get("token");
 }
 
-export async function authMiddleware(c: Context<{ Bindings: Env; Variables: { auth: AuthContext } }>, next: Next) {
-  const auth = await authenticate(c.req.raw, c.env);
+export async function authenticate(
+  request: Request,
+  identity: IdentityProvider,
+): Promise<AuthContext | null> {
+  const token = extractToken(request);
+  if (!token) return null;
+  return identity.verifyToken(token);
+}
+
+export async function authMiddleware(c: Context<AppEnv>, next: Next) {
+  const auth = await authenticate(c.req.raw, c.get("services").identity);
   if (!auth) {
     return c.json({ error: "Unauthorized" }, 401);
   }

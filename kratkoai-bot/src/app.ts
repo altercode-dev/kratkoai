@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { Env } from "./types/env";
+import { AppEnv } from "./types/hono";
+import { createContainer } from "./container";
 import { AppError, handleAppError } from "./utils/errors";
 import { authMiddleware } from "./services/auth";
 import { rateLimitMiddleware } from "./middleware/rate-limit";
@@ -17,7 +18,7 @@ import gdprRoutes from "./routes/gdpr";
 
 export type { Logger };
 
-const app = new Hono<{ Bindings: Env; Variables: { logger: Logger; requestId: string } }>();
+const app = new Hono<AppEnv>();
 
 // ============================================
 // MIDDLEWARE
@@ -29,6 +30,14 @@ app.use("*", async (c, next) => {
   const requestId = c.get("requestId");
   const logger = createLogger({ requestId });
   c.set("logger", logger);
+  await next();
+});
+
+// Bindings become ports here and nowhere else. Construction is cheap —
+// the only cross-request state is the JWKS cache, which the identity
+// adapter keeps at module scope.
+app.use("*", async (c, next) => {
+  c.set("services", createContainer(c.env));
   await next();
 });
 

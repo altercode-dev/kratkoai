@@ -68,7 +68,9 @@ export function CommandPalette() {
   useEffect(() => { setSelected(0) }, [query])
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'Tab') {
+      e.preventDefault() // keep focus inside the palette
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault()
       setSelected((s) => Math.min(s + 1, filtered.length - 1))
     } else if (e.key === 'ArrowUp') {
@@ -94,7 +96,12 @@ export function CommandPalette() {
       className="fixed inset-0 z-[100] flex items-start justify-center pt-[18vh] bg-black/60 backdrop-blur-sm"
       onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false) }}
     >
-      <div className="w-full max-w-lg mx-4 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-2xl overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        className="w-full max-w-lg mx-4 bg-[var(--kr-surface)] border border-[var(--kr-border)] rounded-xl shadow-2xl overflow-hidden"
+      >
 
         {/* Search input row */}
         <div className="flex items-center gap-3 px-4 border-b border-[var(--kr-border)]">

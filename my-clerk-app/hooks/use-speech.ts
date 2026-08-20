@@ -18,7 +18,7 @@ export function useSpeech(onTranscript: (text: string) => void) {
     !!((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition)
 
   const start = useCallback(
-    (baseDraft: string) => {
+    (baseDraft: string, langOverride?: string) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const SpeechRec = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
       if (!SpeechRec) return
@@ -26,7 +26,9 @@ export function useSpeech(onTranscript: (text: string) => void) {
       const recognition: any = new SpeechRec()
       recognition.continuous = true
       recognition.interimResults = true
-      recognition.lang = LANG_MAP[locale] ?? 'en-US'
+      // Prefer the lead's language (passed in) so we record the right language;
+      // fall back to the app locale, then English.
+      recognition.lang = langOverride ?? LANG_MAP[locale] ?? 'en-US'
 
       let final = ''
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

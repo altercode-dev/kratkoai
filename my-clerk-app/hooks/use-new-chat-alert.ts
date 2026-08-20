@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useStore } from '@/stores/ui'
+import { useToastStore } from '@/stores/toast'
 import { useSoundAlert } from './use-sound-alert'
 import type { Chat } from '@/types'
 
@@ -10,6 +11,7 @@ export function useNewChatAlert(chats: Chat[] | undefined) {
   const soundAlert = useStore((s) => s.soundAlert)
   const pushEnabled = useStore((s) => s.pushNotificationsEnabled)
   const setHasUnread = useStore((s) => s.setHasUnread)
+  const toast = useToastStore((s) => s.push)
   const { play } = useSoundAlert()
 
   useEffect(() => {
@@ -27,6 +29,14 @@ export function useNewChatAlert(chats: Chat[] | undefined) {
     if (newChats.length > 0) {
       setHasUnread(true)
       if (soundAlert) play()
+
+      // In-app toast so new leads are noticed even while viewing another chat.
+      // P1 surfaces in red ('error') to grab attention; otherwise informational.
+      const top = newChats.find((c) => c.priority === 'P1') ?? newChats[0]
+      const label = newChats.length === 1
+        ? `New ${top.priority} lead from ${top.senderName}`
+        : `${newChats.length} new leads · top ${top.priority}`
+      toast(label, top.priority === 'P1' ? 'error' : 'info')
       if (pushEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         newChats.forEach((c) => {
           try {
@@ -40,5 +50,5 @@ export function useNewChatAlert(chats: Chat[] | undefined) {
     }
 
     prevIdsRef.current = currentIds
-  }, [chats, soundAlert, pushEnabled, play, setHasUnread])
+  }, [chats, soundAlert, pushEnabled, play, setHasUnread, toast])
 }

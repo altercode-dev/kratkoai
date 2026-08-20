@@ -1,24 +1,33 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ChatList } from './chat-list'
 import { KanbanBoard } from './kanban-board'
 import { ConversationView } from './conversation-view'
 import { StatsSidebar } from './stats-sidebar'
 import { useStore } from '@/stores/ui'
+import { useChats } from '@/hooks/use-chats'
 import type { Chat } from '@/types'
 
 export function DashboardPage() {
   const {
     selectedChatId, setSelectedChat,
-    statsSidebarOpen, viewMode,
+    statsSidebarOpen, toggleStatsSidebar, viewMode,
     focusMode,
     chatListWidth, setChatListWidth,
+    filter,
   } = useStore()
-  const [selectedChat, setChat] = useState<Chat | null>(null)
+  const { data: chats } = useChats(filter)
+  const [clickedChat, setClickedChat] = useState<Chat | null>(null)
+
+  // Always prefer the freshest version of the selected chat from the live query,
+  // so new customer messages appear in the open conversation in real time. Fall
+  // back to the clicked snapshot if the chat is filtered out of the current view.
+  const selectedChat =
+    (selectedChatId ? chats?.find((c) => c.id === selectedChatId) : null) ?? clickedChat
 
   function handleSelectChat(chat: Chat) {
-    setChat(chat)
+    setClickedChat(chat)
     setSelectedChat(chat.id)
   }
 
@@ -76,8 +85,9 @@ export function DashboardPage() {
       {/* Left: chat list — hidden in focus mode or on mobile when chat selected */}
       {!focusMode && (
         <div
-          style={{ width: chatListWidth }}
+          style={{ '--chat-w': `${chatListWidth}px` } as React.CSSProperties}
           className={`shrink-0 border-r border-[var(--kr-border)] bg-[var(--kr-surface)] flex flex-col overflow-hidden
+            w-full md:w-[var(--chat-w)]
             ${selectedChatId ? 'hidden md:flex' : 'flex'}`}
         >
           <ChatList selectedId={selectedChatId} onSelect={handleSelectChat} />
@@ -103,11 +113,28 @@ export function DashboardPage() {
         <ConversationView chat={selectedChat} onBack={() => setSelectedChat(null)} />
       </div>
 
-      {/* Right: stats sidebar — hidden in focus mode */}
-      {statsSidebarOpen && !focusMode && (
-        <div className="w-[320px] shrink-0 border-l border-[var(--kr-border)] bg-[var(--kr-surface)] overflow-y-auto hidden lg:block">
-          <StatsSidebar />
-        </div>
+      {/* Right: stats sidebar — collapsible, hidden in focus mode */}
+      {!focusMode && (
+        statsSidebarOpen ? (
+          <div className="w-[320px] shrink-0 border-l border-[var(--kr-border)] bg-[var(--kr-surface)] overflow-y-auto hidden lg:block">
+            <StatsSidebar onCollapse={toggleStatsSidebar} />
+          </div>
+        ) : (
+          <button
+            onClick={toggleStatsSidebar}
+            title="Show live stats"
+            aria-label="Show live stats"
+            className="hidden lg:flex w-9 shrink-0 border-l border-[var(--kr-border)] bg-[var(--kr-surface)] flex-col items-center gap-3 pt-5 text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors group"
+          >
+            <span className="text-xs leading-none">‹</span>
+            <span
+              className="font-mono text-[9px] uppercase tracking-widest"
+              style={{ writingMode: 'vertical-rl' }}
+            >
+              Stats
+            </span>
+          </button>
+        )
       )}
     </div>
   )

@@ -10,9 +10,9 @@ import { useTypingIndicator } from '@/hooks/use-typing-indicator'
 import { AIPanel } from './ai-panel'
 import { useStore } from '@/stores/ui'
 import { useToastStore } from '@/stores/toast'
-import { renderMarkdown } from '@/lib/markdown'
+import { renderMarkdown, renderMessage } from '@/lib/markdown'
 import type { Chat } from '@/types'
-import { formatTime, priorityColor, tagColor } from '@/lib/utils'
+import { formatTime, priorityColor, tagColor, detectLang, SPEECH_LANG } from '@/lib/utils'
 
 interface Props {
   chat: Chat | null
@@ -79,6 +79,11 @@ export function ConversationView({ chat, onBack }: Props) {
     setView('chat')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id])
+
+  // Auto-scroll to the newest message when the conversation grows (live updates)
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [chat?.messages.length])
 
   // Persist draft to store (debounced 400ms)
   useEffect(() => {
@@ -194,6 +199,12 @@ export function ConversationView({ chat, onBack }: Props) {
   }
 
   const hasAiSuggestion = chat.messages.some((m) => m.aiSuggestion)
+
+  // Detect the lead's language from their own messages so the mic records the
+  // language they're speaking (Russian lead → expect Russian, English → English).
+  const leadLang = detectLang(
+    chat.messages.filter((m) => m.role === 'user').map((m) => m.text).join(' ')
+  )
 
   const draftWords = draft.trim().split(/\s+/).filter(Boolean).length
   const draftChars = draft.length
@@ -404,7 +415,8 @@ export function ConversationView({ chat, onBack }: Props) {
                               : 'bg-[#00e5ff]/10 text-[var(--kr-text)] rounded-tr-none border border-[#00e5ff]/20'
                         }`}
                       >
-                        {msg.text}
+                        {/* eslint-disable-next-line react/no-danger */}
+                        <span dangerouslySetInnerHTML={{ __html: renderMessage(msg.text) }} />
                         {msg.aiConfidence !== undefined && (
                           <span className="ml-2 font-mono text-[8px] opacity-40">✦ {msg.aiConfidence}%</span>
                         )}
@@ -567,9 +579,9 @@ export function ConversationView({ chat, onBack }: Props) {
               {isSupported && (
                 <button
                   type="button"
-                  onClick={() => isRecording ? stopRecording() : startRecording(draft)}
+                  onClick={() => isRecording ? stopRecording() : startRecording(draft, SPEECH_LANG[leadLang])}
                   aria-label={isRecording ? t('stopRecording') : t('startRecording')}
-                  title={isRecording ? t('stopRecording') : t('startRecording')}
+                  title={isRecording ? t('stopRecording') : `${t('startRecording')} · ${leadLang.toUpperCase()}`}
                   className={`shrink-0 w-9 h-9 flex items-center justify-center rounded-xl border transition-colors ${
                     isRecording
                       ? 'bg-[#ff4d6a]/10 border-[#ff4d6a]/40 text-[#ff4d6a]'

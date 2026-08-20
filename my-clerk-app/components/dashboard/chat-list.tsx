@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { useStore } from '@/stores/ui'
 import { useChats, useUpdateStatus } from '@/hooks/use-chats'
-import { useStreamPoll } from '@/hooks/use-stream-poll'
+import { useWebSocket } from '@/hooks/use-websocket'
 import { useNewChatAlert } from '@/hooks/use-new-chat-alert'
 import { useFaviconBadge } from '@/hooks/use-favicon-badge'
 import { ChatItem } from './chat-item'
@@ -69,7 +69,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
     { label: t('done'),   value: 'resolved' },
   ]
   const { data: chats, isLoading, error } = useChats(filter)
-  useStreamPoll()
+  useWebSocket()
   useNewChatAlert(chats)
 
   const usedTags = availableTags.filter((tag) =>
@@ -149,6 +149,39 @@ export function ChatList({ selectedId, onSelect }: Props) {
     })
   }, [selectedId])
 
+  // Auto-select the highest-priority open lead once on first load (desktop/tablet
+  // only, where the conversation pane sits beside the list). Rule-based for now:
+  // priority (P1>P2>P3) → most SLA-at-risk → longest waiting. A future ML model
+  // (e.g. CatBoost) can replace this ranking once we have labeled outcome data.
+  const didAutoSelect = useRef(false)
+  useEffect(() => {
+    if (didAutoSelect.current) return
+    if (selectedId) { didAutoSelect.current = true; return }
+    if (!chats || chats.length === 0) return
+    // Only when the two-pane layout is active — never jump into a chat on mobile.
+    if (typeof window === 'undefined' || !window.matchMedia('(min-width: 768px)').matches) return
+
+    const rank = (p: string) => (p === 'P1' ? 0 : p === 'P2' ? 1 : p === 'P3' ? 2 : 3)
+    const OPEN = new Set<ChatStatus>(['new', 'processing', 'escalated'])
+    const now = Date.now()
+    const slaLeft = (c: Chat) => c.slaMinutes - (now - c.updatedAt) / 60000
+
+    const openLeads = chats.filter((c) => OPEN.has(c.status))
+    const pool = openLeads.length > 0 ? openLeads : chats
+    const best = pool.slice().sort((a, b) => {
+      const byPriority = rank(a.priority) - rank(b.priority)
+      if (byPriority !== 0) return byPriority
+      const bySla = slaLeft(a) - slaLeft(b)        // most at-risk first
+      if (bySla !== 0) return bySla
+      return a.updatedAt - b.updatedAt              // waiting longest first
+    })[0]
+
+    if (best) {
+      didAutoSelect.current = true
+      wrappedOnSelect(best)
+    }
+  }, [chats, selectedId, wrappedOnSelect])
+
   // Bulk selection helpers
   const toggleBulkSelect = useCallback((e: React.MouseEvent, chatId: string) => {
     e.stopPropagation()
@@ -187,6 +220,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
           <button
             onClick={() => setSortOrder(NEXT_SORT[sortOrder])}
             title={SORT_TITLE[sortOrder]}
+            aria-label={SORT_TITLE[sortOrder]}
             className="w-7 h-7 flex items-center justify-center rounded-lg font-mono text-[11px] font-bold text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
           >
             {SORT_ICON[sortOrder]}
@@ -195,6 +229,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
           <button
             onClick={saveCurrentFilter}
             title={t('saveFilter')}
+            aria-label={t('saveFilter')}
             className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -206,6 +241,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
             <button
               onClick={() => exportCsv(filtered)}
               title="Export to CSV"
+              aria-label="Export chats to CSV"
               className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--kr-text-3)] hover:text-[var(--kr-text)] hover:bg-[var(--kr-surface-2)] transition-colors shrink-0"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -218,6 +254,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
             <button
               onClick={() => setViewMode('list')}
               title={tk('listView')}
+              aria-label={tk('listView')}
               className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
                 viewMode === 'list'
                   ? 'bg-[#00e5ff]/10 text-[#00e5ff]'
@@ -232,6 +269,7 @@ export function ChatList({ selectedId, onSelect }: Props) {
             <button
               onClick={() => setViewMode('kanban')}
               title={tk('kanbanView')}
+              aria-label={tk('kanbanView')}
               className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
                 viewMode === 'kanban'
                   ? 'bg-[#00e5ff]/10 text-[#00e5ff]'

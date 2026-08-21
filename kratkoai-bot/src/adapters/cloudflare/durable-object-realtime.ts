@@ -1,4 +1,8 @@
-import type { RealtimeBroadcaster, BroadcastEvent } from "../../ports";
+import type {
+  RealtimeBroadcaster,
+  RealtimeUpgradeHandler,
+  BroadcastEvent,
+} from "../../ports";
 
 /**
  * ChatRoom Durable Object implementation of the realtime port.
@@ -8,7 +12,7 @@ import type { RealtimeBroadcaster, BroadcastEvent } from "../../ports";
  * such guarantee, so callers must not depend on ordering or on the broadcast
  * having reached anyone.
  */
-export class DurableObjectRealtime implements RealtimeBroadcaster {
+export class DurableObjectRealtime implements RealtimeBroadcaster, RealtimeUpgradeHandler {
   constructor(private namespace: DurableObjectNamespace) {}
 
   async broadcast(roomId: string, event: BroadcastEvent): Promise<void> {

@@ -27,7 +27,11 @@ export type {
 } from "./vector-store";
 export type { TaskQueue, AiTask } from "./queue";
 export type { RateLimiter, RateLimitResult } from "./rate-limiter";
-export type { RealtimeBroadcaster, BroadcastEvent } from "./realtime";
+export type {
+  RealtimeBroadcaster,
+  RealtimeUpgradeHandler,
+  BroadcastEvent,
+} from "./realtime";
 export type { IdentityProvider } from "./identity";
 export type {
   ChatRepository,

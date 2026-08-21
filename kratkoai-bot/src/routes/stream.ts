@@ -13,15 +13,20 @@ stream.get("/", async (c) => {
 
 stream.post("/ai", streamAIResponse);
 
-// WebSocket upgrade endpoint
+// WebSocket upgrade endpoint.
+//
+// Only serves the upgrade on platforms where a route can return a 101 —
+// Cloudflare, via the Durable Object. On Node the HTTP server handles the
+// upgrade before routing reaches here, so this stays unavailable rather than
+// pretending to work.
 stream.get("/ws", async (c) => {
-  const realtime = c.get("services").realtime;
-  if (!realtime) {
+  const upgrade = c.get("services").realtimeUpgrade;
+  if (!upgrade) {
     return c.json({ error: "WebSocket not available" }, 503);
   }
 
   const auth = c.get("auth");
-  return realtime.connect(`org:${auth.orgId}`, c.req.raw);
+  return upgrade.connect(`org:${auth.orgId}`, c.req.raw);
 });
 
 export default stream;

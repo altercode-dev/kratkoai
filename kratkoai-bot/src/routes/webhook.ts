@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { AppEnv } from "../types/hono";
 import { normalizeUpdate, TelegramUpdate } from "../services/telegram";
-import { getChat, saveChat, ensureChatIndex, bumpLastUpdate } from "../services/chats";
 import { getOrgIdByToken } from "../services/bot";
 import { callAI } from "../services/ai";
 import { SLA_MAP } from "../utils/helpers";
@@ -79,22 +78,21 @@ webhook.post("/", async (c) => {
   } catch {
     // RAG unavailable
   }
-  if (!knowledge) {
-    // Prefers the D1 mirror, which is empty in practice — see
-    // docs/MIGRATION_FINDINGS.md finding 1. Behaviour preserved here
-    // deliberately; the PostgreSQL port collapses these two stores.
-    if (svc.knowledge) {
-      const kb = await svc.knowledge.get(orgId);
-      knowledge = kb.content;
-    } else {
-      knowledge = (await svc.cache.get(`__knowledge__:${orgId}`)) ?? "";
-    }
+  if (!knowledge && svc.knowledge) {
+    knowledge = (await svc.knowledge.get(orgId)).content;
   }
 
   const ai = await callAI(userText, knowledge, svc.llm);
 
+  if (!svc.chats) {
+    // Returning 503 makes Telegram retry rather than dropping the customer's
+    // message, which is what a silent best-effort write used to do.
+    console.error("[webhook] chat storage unavailable; returning 503 for retry");
+    return c.text("Service Unavailable", 503);
+  }
+
   const now = Date.now();
-  const existing = await getChat(svc.cache, orgId, chatId);
+  const existing = await svc.chats.getChat(orgId, String(chatId));
 
   const chat = existing ?? {
     id: String(chatId),
@@ -131,15 +129,9 @@ webhook.post("/", async (c) => {
     chat.status = "new";
   }
 
-  const kvPromise = Promise.all([
-    saveChat(svc.cache, chat),
-    ensureChatIndex(svc.cache, orgId, chatId),
-    bumpLastUpdate(svc.cache, orgId),
-  ]);
-
-  const d1Promise = svc.chats ? svc.chats.upsertChat(chat) : Promise.resolve();
-
-  await Promise.all([kvPromise, d1Promise]);
+  // The unique index on (chat_id, role, md5(text), created_at) makes this
+  // idempotent, so a Telegram retry no longer appends a duplicate message.
+  await svc.chats.upsertChat(chat);
 
   if (svc.realtime) {
     try {

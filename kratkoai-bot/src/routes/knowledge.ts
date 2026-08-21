@@ -1,21 +1,25 @@
 import { Hono } from "hono";
 import { AppEnv } from "../types/hono";
-import { getKnowledge, setKnowledge } from "../services/knowledge";
 import { ingestKnowledgeBase } from "../services/rag";
+import { AppError } from "../utils/errors";
 
 const MAX_KNOWLEDGE_CHARS = 200_000;
 
 const knowledge = new Hono<AppEnv>();
 
+/**
+ * PostgreSQL is the only knowledge store now. It was previously written to
+ * both KV and D1, then read back from D1 — which was always empty, so the
+ * dashboard and the bot both saw a blank knowledge base. See
+ * docs/MIGRATION_FINDINGS.md finding 1.
+ */
+
 knowledge.get("/", async (c) => {
   const auth = c.get("auth");
-  const svc = c.get("services");
+  const repo = c.get("services").knowledge;
+  if (!repo) throw new AppError(503, "Knowledge storage unavailable");
 
-  // D1-first, cache-fallback. The D1 mirror is empty in practice, so this
-  // reads back blank — see docs/MIGRATION_FINDINGS.md finding 1.
-  const kb = svc.knowledge
-    ? await svc.knowledge.get(auth.orgId)
-    : await getKnowledge(svc.cache, auth.orgId);
+  const kb = await repo.get(auth.orgId);
 
   return c.json({
     content: kb.content,
@@ -28,6 +32,7 @@ knowledge.get("/", async (c) => {
 knowledge.post("/", async (c) => {
   const auth = c.get("auth");
   const svc = c.get("services");
+  if (!svc.knowledge) throw new AppError(503, "Knowledge storage unavailable");
 
   let body: unknown;
   try {
@@ -36,32 +41,38 @@ knowledge.post("/", async (c) => {
     return c.json({ error: "Invalid JSON" }, 400);
   }
 
-  if (!body || typeof body !== "object" || typeof (body as Record<string, unknown>).content !== "string") {
+  const content = (body as Record<string, unknown> | null)?.content;
+  if (!body || typeof body !== "object" || typeof content !== "string") {
     return c.json({ error: "Invalid body" }, 400);
   }
 
-  const content = (body as Record<string, unknown>).content as string;
   if (!content.trim()) return c.json({ error: "content не может быть пустым" }, 400);
 
   if (content.length > MAX_KNOWLEDGE_CHARS) {
-    return c.json({ error: "Файл слишком большой. Максимум — 200 000 символов (~150 страниц)" }, 413);
+    return c.json(
+      { error: "Файл слишком большой. Максимум — 200 000 символов (~150 страниц)" },
+      413,
+    );
   }
 
-  // Dual-write: cache + D1
-  const [now] = await Promise.all([
-    setKnowledge(svc.cache, auth.orgId, content),
-    svc.knowledge ? svc.knowledge.upsert(auth.orgId, content) : Promise.resolve(0),
-  ]);
+  const updatedAt = await svc.knowledge.upsert(auth.orgId, content);
 
+  // Re-index for RAG. Failure here leaves the stored text correct but
+  // retrieval stale, so it is reported rather than swallowed.
   let chunksCount = 0;
+  let indexed = true;
   try {
     const result = await ingestKnowledgeBase(auth.orgId, content, svc.vectors, svc.embeddings);
     chunksCount = result.chunksCount;
   } catch (err) {
-    console.error("[knowledge] vector ingest failed:", err);
+    indexed = false;
+    c.get("logger").error("Knowledge vector ingest failed", {
+      error: String(err),
+      orgId: auth.orgId,
+    });
   }
 
-  return c.json({ ok: true, size: content.length, updatedAt: now, chunksCount });
+  return c.json({ ok: true, size: content.length, updatedAt, chunksCount, indexed });
 });
 
 export default knowledge;

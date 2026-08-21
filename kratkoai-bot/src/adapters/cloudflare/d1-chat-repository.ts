@@ -6,6 +6,7 @@ import type {
   ChatStats,
   NewChat,
   NewMessage,
+  OrganizationRepository,
 } from "../../ports";
 
 const isTicketPriority = (v: string): v is TicketPriority =>
@@ -40,7 +41,10 @@ function parseMessageRow(r: Record<string, unknown>): ChatMessage {
 }
 
 export class D1ChatRepository implements ChatRepository {
-  constructor(private db: D1Database) {}
+  constructor(
+    private db: D1Database,
+    private organizations: OrganizationRepository,
+  ) {}
 
   async getChats(orgId: string, filters?: ChatFilters): Promise<Chat[]> {
     let query = "SELECT * FROM chats WHERE org_id = ?";
@@ -51,8 +55,9 @@ export class D1ChatRepository implements ChatRepository {
       params.push(filters.status);
     }
     if (filters?.since) {
+      // The port speaks milliseconds; this schema stores unix seconds.
       query += " AND updated_at > ?";
-      params.push(filters.since);
+      params.push(Math.floor(filters.since / 1000));
     }
     if (filters?.chatId) {
       query += " AND chat_id = ?";
@@ -89,6 +94,10 @@ export class D1ChatRepository implements ChatRepository {
   }
 
   async createChat(data: NewChat): Promise<void> {
+    // Without the parent row every write here fails its foreign key check —
+    // see docs/MIGRATION_FINDINGS.md finding 1.
+    await this.organizations.ensure(data.orgId);
+
     const priority = data.priority ?? "P2";
     const slaMinutes = SLA_MAP[priority] ?? 120;
 
@@ -125,6 +134,8 @@ export class D1ChatRepository implements ChatRepository {
   }
 
   async upsertChat(chat: Chat): Promise<void> {
+    await this.organizations.ensure(chat.orgId);
+
     const existing = await this.db.prepare(
       "SELECT id FROM chats WHERE id = ? AND org_id = ?"
     ).bind(chat.id, chat.orgId).first();
@@ -224,6 +235,14 @@ export class D1ChatRepository implements ChatRepository {
       const chatId = String(r.id);
       return parseChatRow(r, messagesByChatId.get(chatId) ?? []);
     });
+  }
+
+  async getLastUpdate(orgId: string): Promise<number> {
+    const row = await this.db.prepare(
+      "SELECT MAX(updated_at) as last_update FROM chats WHERE org_id = ?"
+    ).bind(orgId).first<{ last_update: number | null }>();
+
+    return row?.last_update ? row.last_update * 1000 : 0;
   }
 
   async listOrgIdsByStatus(statuses: string[]): Promise<string[]> {

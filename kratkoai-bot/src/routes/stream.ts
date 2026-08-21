@@ -1,13 +1,22 @@
 import { Hono } from "hono";
 import { AppEnv } from "../types/hono";
-import { getLastUpdate } from "../services/chats";
 import { streamAIResponse } from "../services/streaming";
 
 const stream = new Hono<AppEnv>();
 
+/**
+ * Change marker the dashboard polls.
+ *
+ * Derived from MAX(updated_at) over the organisation's chats rather than a
+ * separate counter, so it cannot drift out of step with the data. This is
+ * also the reconciliation path that makes best-effort realtime delivery
+ * acceptable — a dropped broadcast costs latency, not correctness.
+ */
 stream.get("/", async (c) => {
   const auth = c.get("auth");
-  const lastUpdate = await getLastUpdate(c.get("services").cache, auth.orgId);
+  const repo = c.get("services").chats;
+
+  const lastUpdate = repo ? await repo.getLastUpdate(auth.orgId) : 0;
   return c.json({ lastUpdate });
 });
 

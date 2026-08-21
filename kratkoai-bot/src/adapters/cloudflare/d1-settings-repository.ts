@@ -1,4 +1,4 @@
-import type { SettingsRepository } from "../../ports";
+import type { SettingsRepository, OrganizationRepository } from "../../ports";
 
 /**
  * D1 implementation of the settings port.
@@ -9,7 +9,10 @@ import type { SettingsRepository } from "../../ports";
  * normalises it.
  */
 export class D1SettingsRepository implements SettingsRepository {
-  constructor(private db: D1Database) {}
+  constructor(
+    private db: D1Database,
+    private organizations: OrganizationRepository,
+  ) {}
 
   async get(orgId: string): Promise<Record<string, unknown> | null> {
     const row = await this.db.prepare(
@@ -24,6 +27,10 @@ export class D1SettingsRepository implements SettingsRepository {
   }
 
   async upsert(orgId: string, settings: Record<string, unknown>): Promise<void> {
+    // The write behind the P0 "settings do not save" bug: this path has no
+    // fallback, so the missing organisation row surfaced directly as a 500.
+    await this.organizations.ensure(orgId);
+
     const json = JSON.stringify(settings);
     const now = Date.now();
 

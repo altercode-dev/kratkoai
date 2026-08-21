@@ -191,6 +191,111 @@ describe("PostgreSQL repositories", () => {
     });
   });
 
+  // These replace the Cloudflare KV chat-service tests deleted alongside that
+  // store. The behaviour they cover — listing, ordering, tenant isolation —
+  // is now the repository's job.
+  describe("listing and filters", () => {
+    const now = Date.now();
+
+    async function seed() {
+      await chats.upsertChat(
+        makeChat({ id: "old", chatId: 1, status: "closed", updatedAt: now - 60_000 }),
+      );
+      await chats.upsertChat(
+        makeChat({ id: "mid", chatId: 2, status: "new", updatedAt: now - 30_000 }),
+      );
+      await chats.upsertChat(
+        makeChat({ id: "new", chatId: 3, status: "new", updatedAt: now }),
+      );
+    }
+
+    it("returns an empty list for an organisation with no chats", async () => {
+      expect(await chats.getChats(ORG)).toEqual([]);
+    });
+
+    it("orders by most recently updated", async () => {
+      await seed();
+      expect((await chats.getChats(ORG)).map((c) => c.id)).toEqual(["new", "mid", "old"]);
+    });
+
+    it("filters by status", async () => {
+      await seed();
+      const result = await chats.getChats(ORG, { status: "new" });
+      expect(result.map((c) => c.id)).toEqual(["new", "mid"]);
+    });
+
+    it("filters by update time in milliseconds", async () => {
+      // The port speaks milliseconds; passing seconds here would return
+      // everything, which is exactly the bug this contract avoids.
+      await seed();
+      const result = await chats.getChats(ORG, { since: now - 45_000 });
+      expect(result.map((c) => c.id)).toEqual(["new", "mid"]);
+    });
+
+    it("filters by Telegram chat id", async () => {
+      await seed();
+      expect((await chats.getChats(ORG, { chatId: "2" })).map((c) => c.id)).toEqual(["mid"]);
+    });
+
+    it("respects the limit", async () => {
+      await seed();
+      expect(await chats.getChats(ORG, { limit: 2 })).toHaveLength(2);
+    });
+
+    it("never returns another organisation's chats", async () => {
+      await seed();
+      await chats.upsertChat(makeChat({ id: "theirs", chatId: 9, orgId: OTHER_ORG }));
+
+      const result = await chats.getChats(ORG);
+      expect(result.map((c) => c.id)).not.toContain("theirs");
+    });
+
+    it("keeps every chat rather than evicting the oldest", async () => {
+      // The KV index this replaced capped at MAX_CHATS and trimmed the front
+      // of the list, silently dropping the oldest conversations.
+      for (let i = 0; i < 600; i++) {
+        await chats.upsertChat(makeChat({ id: `c${i}`, chatId: i, updatedAt: now - i * 1000 }));
+      }
+
+      expect((await chats.getStats(ORG)).total).toBe(600);
+      expect(await chats.getChats(ORG, { limit: 600 })).toHaveLength(600);
+    });
+  });
+
+  describe("getLastUpdate", () => {
+    it("returns 0 when the organisation has no chats", async () => {
+      expect(await chats.getLastUpdate(ORG)).toBe(0);
+    });
+
+    it("returns the most recent update in milliseconds", async () => {
+      const now = Date.now();
+      await chats.upsertChat(makeChat({ id: "a", chatId: 1, updatedAt: now - 60_000 }));
+      await chats.upsertChat(makeChat({ id: "b", chatId: 2, updatedAt: now }));
+
+      // Millisecond precision survives the timestamptz round trip.
+      expect(await chats.getLastUpdate(ORG)).toBe(now);
+    });
+
+    it("is scoped per organisation", async () => {
+      const now = Date.now();
+      await chats.upsertChat(makeChat({ id: "mine", chatId: 1, updatedAt: now - 60_000 }));
+      await chats.upsertChat(
+        makeChat({ id: "theirs", chatId: 2, orgId: OTHER_ORG, updatedAt: now }),
+      );
+
+      expect(await chats.getLastUpdate(ORG)).toBe(now - 60_000);
+    });
+
+    it("advances when a message is added", async () => {
+      await chats.upsertChat(makeChat({ id: "a", chatId: 1, updatedAt: Date.now() - 60_000 }));
+      const before = await chats.getLastUpdate(ORG);
+
+      await chats.addMessage("a", { role: "manager", text: "ответ" });
+
+      expect(await chats.getLastUpdate(ORG)).toBeGreaterThan(before);
+    });
+  });
+
   // ---------------------------------------------------------------------
 
   describe("retention", () => {

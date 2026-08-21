@@ -1,4 +1,8 @@
-import type { KnowledgeRepository, KnowledgeRecord } from "../../ports";
+import type {
+  KnowledgeRepository,
+  KnowledgeRecord,
+  OrganizationRepository,
+} from "../../ports";
 
 export interface KnowledgeRow {
   org_id: string;
@@ -7,7 +11,10 @@ export interface KnowledgeRow {
 }
 
 export class D1KnowledgeRepository implements KnowledgeRepository {
-  constructor(private db: D1Database) {}
+  constructor(
+    private db: D1Database,
+    private organizations: OrganizationRepository,
+  ) {}
 
   async get(orgId: string): Promise<KnowledgeRecord> {
     const row = await this.db.prepare(
@@ -21,6 +28,8 @@ export class D1KnowledgeRepository implements KnowledgeRepository {
   }
 
   async upsert(orgId: string, content: string): Promise<number> {
+    await this.organizations.ensure(orgId);
+
     const now = Math.floor(Date.now() / 1000);
     await this.db.prepare(`
       INSERT OR REPLACE INTO knowledge_base (org_id, content, updated_at)

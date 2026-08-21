@@ -18,7 +18,12 @@ import { Chat, ChatMessage } from "../types/env";
 export interface ChatFilters {
   status?: string;
   limit?: number;
-  /** Unix seconds. Returns chats updated strictly after this point. */
+  /**
+   * Unix MILLISECONDS. Returns chats updated strictly after this point.
+   *
+   * Milliseconds to match `Chat.updatedAt` and the value the dashboard polls
+   * with; adapters convert to whatever their storage uses.
+   */
   since?: number;
   chatId?: string;
 }
@@ -57,6 +62,14 @@ export interface ChatRepository {
   upsertChat(chat: Chat): Promise<void>;
   getStats(orgId: string): Promise<ChatStats>;
   search(orgId: string, query: string): Promise<Chat[]>;
+  /**
+   * When this organisation's chats last changed, in unix milliseconds, or 0
+   * if it has none. The dashboard polls this to decide whether to refetch.
+   *
+   * Derived from the chats themselves rather than kept as a separate counter,
+   * so it cannot drift out of step with the data it describes.
+   */
+  getLastUpdate(orgId: string): Promise<number>;
   /** Organisations that own at least one chat in any of these statuses. Used by retention. */
   listOrgIdsByStatus(statuses: string[]): Promise<string[]>;
 }

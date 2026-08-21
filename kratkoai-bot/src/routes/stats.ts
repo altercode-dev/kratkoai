@@ -1,13 +1,26 @@
 import { Hono } from "hono";
 import { AppEnv } from "../types/hono";
 import { TicketStatus, TicketPriority } from "../types/env";
-import { listChats, responseTimeMs } from "../services/chats";
+import { responseTimeMs } from "../domain/chat";
+import { AppError } from "../utils/errors";
+
+/**
+ * Chats scanned for SLA risk and average response time.
+ *
+ * Bounded because these are computed in memory over whole conversations.
+ * Counts come from the same window, matching the previous behaviour — the KV
+ * index this replaced was itself capped at 500.
+ */
+const STATS_WINDOW = 500;
 
 const stats = new Hono<AppEnv>();
 
 stats.get("/", async (c) => {
   const auth = c.get("auth");
-  const chats = await listChats(c.get("services").cache, auth.orgId);
+  const repo = c.get("services").chats;
+  if (!repo) throw new AppError(503, "Chat storage unavailable");
+
+  const chats = await repo.getChats(auth.orgId, { limit: STATS_WINDOW });
   const now = Date.now();
   const todayStart = new Date().setHours(0, 0, 0, 0);
   const weekStart = now - 7 * 24 * 60 * 60 * 1000;

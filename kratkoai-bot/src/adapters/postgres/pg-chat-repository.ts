@@ -62,8 +62,7 @@ export class PgChatRepository implements ChatRepository {
       conditions.push(`status = $${params.length}`);
     }
     if (filters?.since) {
-      // `since` is unix seconds on the port, matching the previous D1 contract.
-      params.push(new Date(filters.since * 1000));
+      params.push(new Date(filters.since));
       conditions.push(`updated_at > $${params.length}`);
     }
     if (filters?.chatId) {
@@ -242,6 +241,14 @@ export class PgChatRepository implements ChatRepository {
     );
 
     return this.withMessages(rows);
+  }
+
+  async getLastUpdate(orgId: string): Promise<number> {
+    const { rows } = await this.sql.query(
+      "SELECT MAX(updated_at) AS last_update FROM chats WHERE org_id = $1",
+      [orgId],
+    );
+    return toEpochMillis(rows[0]?.last_update);
   }
 
   async listOrgIdsByStatus(statuses: string[]): Promise<string[]> {

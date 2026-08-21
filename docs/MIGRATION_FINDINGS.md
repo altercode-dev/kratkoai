@@ -141,7 +141,7 @@ removed before the first Russian customer, independently of where the API runs.
 
 ---
 
-## 4. Two parallel stores for the same entities — DESIGN DEBT
+## 4. Two parallel stores for the same entities — CONFIRMED, FIXED
 
 Chats and knowledge each exist in two places:
 
@@ -154,8 +154,19 @@ The KV path carries the product; the D1 path is dual-written and, per finding 1,
 never actually succeeds. The KV chat index is also capped at `MAX_CHATS` and
 trimmed by hand, which silently drops the oldest chats.
 
-**Fix:** collapse both onto PostgreSQL during the database port. Do not port the
-KV blob pattern to Redis — Redis should hold cache, tokens and pub/sub only.
+**Fixed.** Both are collapsed onto the chat and knowledge repositories, and
+`services/chats.ts` and `services/knowledge.ts` are deleted. The KV blob
+pattern was deliberately not ported to Redis: Redis holds cache, tokens, rate
+limit counters and pub/sub only.
+
+This removes the `MAX_CHATS` truncation — a test seeds 600 chats and asserts
+none are dropped. `lastUpdate` is now derived from `MAX(updated_at)` rather
+than kept as a separate counter, so it cannot drift from the data it
+describes.
+
+Because the KV fallback is gone, the Cloudflare path now depends entirely on
+D1, so the D1 repositories establish the organisation row too (finding 1).
+Both platforms work.
 
 ---
 

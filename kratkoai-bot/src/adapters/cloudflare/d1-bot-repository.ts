@@ -1,4 +1,4 @@
-import type { BotRepository } from "../../ports";
+import type { BotRepository, OrganizationRepository } from "../../ports";
 
 export interface BotTokenRow {
   org_id: string;
@@ -8,7 +8,10 @@ export interface BotTokenRow {
 }
 
 export class D1BotRepository implements BotRepository {
-  constructor(private db: D1Database) {}
+  constructor(
+    private db: D1Database,
+    private organizations: OrganizationRepository,
+  ) {}
 
   async getBotToken(orgId: string): Promise<string | null> {
     const row = await this.db.prepare(
@@ -25,6 +28,8 @@ export class D1BotRepository implements BotRepository {
   }
 
   async save(orgId: string, botToken: string, botUsername: string): Promise<void> {
+    await this.organizations.ensure(orgId);
+
     await this.db.prepare(`
       INSERT OR REPLACE INTO bot_tokens (org_id, bot_token, bot_username, connected_at)
       VALUES (?, ?, ?, unixepoch())

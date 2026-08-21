@@ -105,6 +105,8 @@ export function createContainer(env: Env): Container {
   const ai = env.AI ?? null;
   // One instance serves both realtime roles on Cloudflare.
   const chatRoom = env.CHAT_ROOM ? new DurableObjectRealtime(env.CHAT_ROOM) : null;
+  // Every other repository depends on this one to establish the parent row.
+  const organizations = db ? new D1OrganizationRepository(db) : null;
 
   return {
     config: {
@@ -118,12 +120,12 @@ export function createContainer(env: Env): Container {
     cache: new KvCache(env.MESSAGES_DB),
     identity: new ClerkIdentityProvider(env.CLERK_ISSUER, env.CLERK_JWKS_URL),
 
-    chats: db ? new D1ChatRepository(db) : null,
-    knowledge: db ? new D1KnowledgeRepository(db) : null,
-    bots: db ? new D1BotRepository(db) : null,
+    chats: db && organizations ? new D1ChatRepository(db, organizations) : null,
+    knowledge: db && organizations ? new D1KnowledgeRepository(db, organizations) : null,
+    bots: db && organizations ? new D1BotRepository(db, organizations) : null,
     gdpr: db ? new D1GdprRepository(db) : null,
-    settings: db ? new D1SettingsRepository(db) : null,
-    organizations: db ? new D1OrganizationRepository(db) : null,
+    settings: db && organizations ? new D1SettingsRepository(db, organizations) : null,
+    organizations,
 
     vectors: env.VECTORIZE ? new VectorizeStore(env.VECTORIZE) : null,
     embeddings: ai ? new WorkersAiEmbeddings(ai) : null,

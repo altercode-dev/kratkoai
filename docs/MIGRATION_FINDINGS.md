@@ -168,6 +168,20 @@ or move everything to `timestamptz`.
 
 ---
 
+## 6. Vectorize could not erase an organisation's vectors — CONFIRMED, FIXED
+
+`VectorizeStore.deleteByOrg()` throws. Vectorize offers no filtered delete, so
+GDPR/152-FZ erasure currently cannot remove an organisation's vectors — the
+GDPR deletion path in `routes/gdpr.ts` does not touch the vector index at all.
+
+**Fixed.** The Qdrant adapter deletes by filter, and `routes/gdpr.ts` now
+calls `deleteByOrg` during erasure and reports the outcome as
+`vectorsDeleted` in the response. On Cloudflare that field is `false`,
+because the Vectorize adapter throws — a compliance endpoint must report an
+incomplete erasure rather than claim success it cannot deliver.
+
+---
+
 ## 7. Retention deleted every tenant's data — CONFIRMED, FIXED
 
 **Severity: critical. Cross-tenant data loss.**
@@ -201,15 +215,3 @@ adapters filter on it, and `retention.ts` passes it. Covered by
 chats, asserting each sees only its own.
 
 ---
-
-## 6. Vectorize could not erase an organisation's vectors — CONFIRMED, FIXED
-
-`VectorizeStore.deleteByOrg()` throws. Vectorize offers no filtered delete, so
-GDPR/152-FZ erasure currently cannot remove an organisation's vectors — the
-GDPR deletion path in `routes/gdpr.ts` does not touch the vector index at all.
-
-**Fixed.** The Qdrant adapter deletes by filter, and `routes/gdpr.ts` now
-calls `deleteByOrg` during erasure and reports the outcome as
-`vectorsDeleted` in the response. On Cloudflare that field is `false`,
-because the Vectorize adapter throws — a compliance endpoint must report an
-incomplete erasure rather than claim success it cannot deliver.

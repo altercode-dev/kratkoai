@@ -21,9 +21,9 @@ webhook.post("/", async (c) => {
   // Webhook secret validation (new approach)
   if (secretHeader) {
     orgId = await svc.cache.get(`webhook_secret:${secretHeader}`);
-    if (!orgId && c.env.WEBHOOK_SECRET && secretHeader === c.env.WEBHOOK_SECRET) {
+    if (!orgId && svc.config.webhookSecret && secretHeader === svc.config.webhookSecret) {
       // Global webhook secret — look up default bot owner
-      const defaultToken = c.env.TELEGRAM_TOKEN;
+      const defaultToken = svc.config.telegramToken;
       if (svc.bots) {
         orgId = await svc.bots.getOrgByToken(defaultToken);
       }
@@ -36,7 +36,7 @@ webhook.post("/", async (c) => {
   // Fallback: token-in-URL approach (backward compat)
   if (!orgId) {
     const url = new URL(c.req.url);
-    const incomingToken = url.searchParams.get("token") ?? c.env.TELEGRAM_TOKEN;
+    const incomingToken = url.searchParams.get("token") ?? svc.config.telegramToken;
 
     if (svc.bots) {
       orgId = await svc.bots.getOrgByToken(incomingToken);

@@ -73,12 +73,12 @@ bot.post("/connect", async (c) => {
     );
   }
 
-  const webhookBase = resolvePublicBaseUrl(c.req.raw, c.env);
+  const webhookBase = resolvePublicBaseUrl(c.req.raw, svc.config);
   const webhookUrl = customWebhookUrl || `${webhookBase}/api/webhook`;
   const webhookSecret = crypto.randomUUID();
 
   await Promise.all([
-    saveBotToken(svc.cache, auth.orgId, botToken, c.env.ENCRYPTION_KEY),
+    saveBotToken(svc.cache, auth.orgId, botToken, svc.config.encryptionKey),
     svc.bots ? svc.bots.save(auth.orgId, botToken, checkData.result.username ?? "") : Promise.resolve(),
     svc.cache.put(`webhook_secret:${webhookSecret}`, auth.orgId),
     svc.cache.put(`bot_webhook_secret:${auth.orgId}`, webhookSecret),

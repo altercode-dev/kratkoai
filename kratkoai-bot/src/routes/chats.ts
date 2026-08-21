@@ -50,7 +50,7 @@ chats.post("/send", async (c) => {
   const chat = result;
 
   const trimmed = (b.text as string).trim();
-  const token = await getBotToken(svc.cache, auth.orgId, c.env.TELEGRAM_TOKEN, c.env.ENCRYPTION_KEY);
+  const token = await getBotToken(svc.cache, auth.orgId, svc.config.telegramToken, svc.config.encryptionKey);
 
   let tgData: { ok: boolean; description?: string };
   try {

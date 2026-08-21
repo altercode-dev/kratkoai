@@ -7,8 +7,8 @@ export function normalizeBaseUrl(url: string): string {
   return url.replace(/\/$/, "");
 }
 
-export function resolvePublicBaseUrl(request: Request, env: { PUBLIC_WEBHOOK_URL?: string; WORKER_URL?: string }): string {
-  const candidates = [env.PUBLIC_WEBHOOK_URL, env.WORKER_URL];
+export function resolvePublicBaseUrl(request: Request, config: { publicWebhookUrl?: string; workerUrl?: string }): string {
+  const candidates = [config.publicWebhookUrl, config.workerUrl];
   for (const candidate of candidates) {
     const trimmed = candidate?.trim();
     if (!trimmed) continue;

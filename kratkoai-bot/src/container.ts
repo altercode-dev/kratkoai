@@ -46,7 +46,25 @@ import { CloudflareTaskQueue } from "./adapters/cloudflare/cf-queue";
 import { CloudflareRateLimiter } from "./adapters/cloudflare/cf-rate-limiter";
 import { DurableObjectRealtime } from "./adapters/cloudflare/durable-object-realtime";
 
+/**
+ * Plain configuration values the application needs.
+ *
+ * These live on the container alongside the ports so that handlers never read
+ * `c.env` at all. On Workers `c.env` is the bindings object; under
+ * @hono/node-server it is the raw Node request and response, so any route
+ * reaching for `c.env.TELEGRAM_TOKEN` would silently get undefined.
+ */
+export interface RuntimeConfig {
+  telegramToken: string;
+  encryptionKey?: string;
+  webhookSecret?: string;
+  publicWebhookUrl?: string;
+  workerUrl?: string;
+  environment: string;
+}
+
 export interface Container {
+  config: RuntimeConfig;
   cache: CachePort;
   identity: IdentityProvider;
 
@@ -89,6 +107,14 @@ export function createContainer(env: Env): Container {
   const chatRoom = env.CHAT_ROOM ? new DurableObjectRealtime(env.CHAT_ROOM) : null;
 
   return {
+    config: {
+      telegramToken: env.TELEGRAM_TOKEN,
+      encryptionKey: env.ENCRYPTION_KEY,
+      webhookSecret: env.WEBHOOK_SECRET,
+      publicWebhookUrl: env.PUBLIC_WEBHOOK_URL,
+      workerUrl: env.WORKER_URL,
+      environment: env.ENVIRONMENT ?? "production",
+    },
     cache: new KvCache(env.MESSAGES_DB),
     identity: new ClerkIdentityProvider(env.CLERK_ISSUER, env.CLERK_JWKS_URL),
 

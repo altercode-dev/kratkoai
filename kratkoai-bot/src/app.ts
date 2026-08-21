@@ -1,7 +1,7 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { AppEnv } from "./types/hono";
-import { createContainer } from "./container";
+import type { Container } from "./container";
 import { AppError, handleAppError } from "./utils/errors";
 import { authMiddleware } from "./services/auth";
 import { rateLimitMiddleware } from "./middleware/rate-limit";
@@ -18,31 +18,9 @@ import gdprRoutes from "./routes/gdpr";
 
 export type { Logger };
 
-const app = new Hono<AppEnv>();
-
-// ============================================
-// MIDDLEWARE
-// ============================================
-
-app.use("*", requestIdMiddleware);
-
-app.use("*", async (c, next) => {
-  const requestId = c.get("requestId");
-  const logger = createLogger({ requestId });
-  c.set("logger", logger);
-  await next();
-});
-
-// Bindings become ports here and nowhere else. Construction is cheap —
-// the only cross-request state is the JWKS cache, which the identity
-// adapter keeps at module scope.
-app.use("*", async (c, next) => {
-  c.set("services", createContainer(c.env));
-  await next();
-});
-
-// CORS: restrict to known production domains + any Cloudflare Pages preview
-const STATIC_ORIGINS = new Set([
+// Cloudflare-era origins. Kept so the Workers deployment behaves unchanged;
+// the Node runtime adds its own through `allowedOrigins`.
+const STATIC_ORIGINS = [
   "https://kratkoai.com",
   "https://www.kratkoai.com",
   "https://app.kratkoai.com",
@@ -51,64 +29,98 @@ const STATIC_ORIGINS = new Set([
   "https://kratkoai-bot-git.vladobot20006.workers.dev",
   "http://localhost:3000",
   "http://localhost:8788",
-]);
+];
 
-// Also allow any Cloudflare Pages preview deployment (*.pages.dev)
-// and any Cloudflare Workers preview (*.workers.dev).
-function isAllowedOrigin(origin: string): string {
-  if (STATIC_ORIGINS.has(origin)) return origin;
-  if (/^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(origin)) return origin;
-  if (/^https:\/\/[a-z0-9-]+\.workers\.dev$/.test(origin)) return origin;
-  return "";
+export interface AppOptions {
+  /**
+   * How a request finds its Container.
+   *
+   * On Workers this builds one per request from the bindings. On Node the
+   * container owns connection pools, so it is built once at startup and this
+   * simply returns it.
+   */
+  resolveServices: (c: Context<AppEnv>) => Container;
+  /** Extra browser origins permitted to call the API. */
+  allowedOrigins?: string[];
 }
 
-app.use("/api/*", cors({
-  origin: isAllowedOrigin,
-  allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"],
-  allowHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-  maxAge: 86400,
-  credentials: true,
-}));
+export function createApp(options: AppOptions): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
+  const allowed = new Set([...STATIC_ORIGINS, ...(options.allowedOrigins ?? [])]);
 
-// ============================================
-// HEALTH CHECK (no auth required)
-// ============================================
+  // ============================================
+  // MIDDLEWARE
+  // ============================================
 
-app.get("/health", (c) => {
-  return c.json({
-    status: "ok",
-    version: "2.0.0",
-    timestamp: new Date().toISOString(),
-    environment: c.env.ENVIRONMENT || "production",
+  app.use("*", requestIdMiddleware);
+
+  app.use("*", async (c, next) => {
+    c.set("logger", createLogger({ requestId: c.get("requestId") }));
+    await next();
   });
-});
 
-// ============================================
-// ROUTES
-// ============================================
+  // Infrastructure enters the request here and nowhere else.
+  app.use("*", async (c, next) => {
+    c.set("services", options.resolveServices(c));
+    await next();
+  });
 
-app.route("/webhook", webhookRoutes);
-app.route("/api/webhook", webhookRoutes);
+  function isAllowedOrigin(origin: string): string {
+    if (allowed.has(origin)) return origin;
+    // Cloudflare Pages and Workers preview deployments.
+    if (/^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(origin)) return origin;
+    if (/^https:\/\/[a-z0-9-]+\.workers\.dev$/.test(origin)) return origin;
+    return "";
+  }
 
-app.use("/api/*", rateLimitMiddleware);
-app.use("/api/*", authMiddleware);
+  app.use("/api/*", cors({
+    origin: isAllowedOrigin,
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"],
+    allowHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    maxAge: 86400,
+    credentials: true,
+  }));
 
-app.route("/api", chatRoutes);
-app.route("/api/stats", statsRoutes);
-app.route("/api/knowledge", knowledgeRoutes);
-app.route("/api/bot", botRoutes);
-app.route("/api/stream", streamRoutes);
-app.route("/api/settings", settingsRoutes);
-app.route("/api/gdpr", gdprRoutes);
+  // ============================================
+  // HEALTH CHECK (no auth required)
+  // ============================================
 
-// ============================================
-// ERROR HANDLING
-// ============================================
+  app.get("/health", (c) => {
+    return c.json({
+      status: "ok",
+      version: "2.0.0",
+      timestamp: new Date().toISOString(),
+      environment: c.get("services").config.environment,
+    });
+  });
 
-app.onError(handleAppError);
+  // ============================================
+  // ROUTES
+  // ============================================
 
-app.notFound((c) => {
-  throw new AppError(404, "Not Found");
-});
+  app.route("/webhook", webhookRoutes);
+  app.route("/api/webhook", webhookRoutes);
 
-export { app };
+  app.use("/api/*", rateLimitMiddleware);
+  app.use("/api/*", authMiddleware);
+
+  app.route("/api", chatRoutes);
+  app.route("/api/stats", statsRoutes);
+  app.route("/api/knowledge", knowledgeRoutes);
+  app.route("/api/bot", botRoutes);
+  app.route("/api/stream", streamRoutes);
+  app.route("/api/settings", settingsRoutes);
+  app.route("/api/gdpr", gdprRoutes);
+
+  // ============================================
+  // ERROR HANDLING
+  // ============================================
+
+  app.onError(handleAppError);
+
+  app.notFound(() => {
+    throw new AppError(404, "Not Found");
+  });
+
+  return app;
+}

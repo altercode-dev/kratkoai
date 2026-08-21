@@ -105,9 +105,23 @@ gdpr.delete("/delete", async (c) => {
 
     await Promise.all(cacheKeys.map((key) => svc.cache.delete(key)));
 
-    // NOTE: this does not erase the org's vectors. Vectorize has no
-    // delete-by-filter, so a subject erasure request is not fully honoured
-    // today — see docs/MIGRATION_FINDINGS.md finding 6.
+    // Embeddings are personal data too: chunks of the knowledge base and, via
+    // RAG, of customer conversations. Vectorize has no delete-by-filter and
+    // throws here, so on Cloudflare this reports false rather than pretending
+    // the erasure was complete. Qdrant filters deletes natively.
+    let vectorsDeleted = false;
+    if (svc.vectors) {
+      try {
+        await svc.vectors.deleteByOrg(auth.orgId);
+        vectorsDeleted = true;
+      } catch (err) {
+        c.get("logger").error("GDPR delete: vector erasure failed", {
+          error: String(err),
+          orgId: auth.orgId,
+        });
+      }
+    }
+
     const summary: GdprDeletionSummary = {
       messagesDeleted,
       chatsDeleted,
@@ -115,6 +129,7 @@ gdpr.delete("/delete", async (c) => {
       botTokenDeleted,
       settingsDeleted,
       kvEntriesDeleted: cacheKeys.length,
+      vectorsDeleted,
     };
 
     console.log(`[gdpr/delete] Completed for org=${auth.orgId}:`, summary);

@@ -202,12 +202,14 @@ chats, asserting each sees only its own.
 
 ---
 
-## 6. `Vectorize` has no delete-by-organisation — GAP
+## 6. Vectorize could not erase an organisation's vectors — CONFIRMED, FIXED
 
 `VectorizeStore.deleteByOrg()` throws. Vectorize offers no filtered delete, so
 GDPR/152-FZ erasure currently cannot remove an organisation's vectors — the
 GDPR deletion path in `routes/gdpr.ts` does not touch the vector index at all.
 
-Qdrant supports filtered deletes natively, so this closes with the migration.
-Worth noting that right now, a data subject erasure request cannot be fully
-honoured.
+**Fixed.** The Qdrant adapter deletes by filter, and `routes/gdpr.ts` now
+calls `deleteByOrg` during erasure and reports the outcome as
+`vectorsDeleted` in the response. On Cloudflare that field is `false`,
+because the Vectorize adapter throws — a compliance endpoint must report an
+incomplete erasure rather than claim success it cannot deliver.

@@ -147,6 +147,13 @@ export interface GdprDeletionSummary {
   botTokenDeleted: boolean;
   settingsDeleted: boolean;
   kvEntriesDeleted: number;
+  /**
+   * Whether the organisation's embeddings were erased. Reported rather than
+   * assumed: the Vectorize adapter cannot delete by filter, so on Cloudflare
+   * this is false and the erasure is incomplete. A compliance endpoint must
+   * not claim to have deleted data it could not reach.
+   */
+  vectorsDeleted: boolean;
 }
 
 export interface GdprRepository {

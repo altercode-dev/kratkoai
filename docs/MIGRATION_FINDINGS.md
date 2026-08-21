@@ -125,7 +125,7 @@ from different models are not comparable, so existing vectors cannot be reused.
 
 ---
 
-## 3. Personal data leaves Russia on two paths — CONFIRMED
+## 3. Personal data leaves Russia on two paths — CONFIRMED, FIXED
 
 **Severity: blocker for Russian launch.**
 
@@ -138,6 +138,15 @@ from different models are not comparable, so existing vectors cannot be reused.
 
 Both are cross-border transfers of personal data under 152-FZ and both must be
 removed before the first Russian customer, independently of where the API runs.
+
+**Fixed.** OpenRouter is replaced by YandexGPT, and Clerk by self-hosted
+Keycloak on both sides: `KeycloakIdentityProvider` verifies tokens in the API,
+and the dashboard runs an Authorization Code + PKCE flow in the browser. The
+`@clerk/nextjs` dependency is removed and no source file references Clerk.
+
+Note this closes the *code* paths only. Telegram remains a foreign hop that
+cannot be localised, and that is a product decision rather than an
+engineering one — see the migration plan.
 
 ---
 

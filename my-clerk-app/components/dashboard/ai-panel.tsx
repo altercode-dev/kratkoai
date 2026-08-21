@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useAuth } from '@clerk/nextjs'
+import { useAuth } from '@/lib/auth/hooks'
 import { createApi } from '@/lib/api'
 import { useToastStore } from '@/stores/toast'
 import type { Chat } from '@/types'

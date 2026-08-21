@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/hooks'
 
 export default function TeamPage() {
   const { user } = useUser()

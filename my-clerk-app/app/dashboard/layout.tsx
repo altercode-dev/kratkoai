@@ -1,6 +1,6 @@
 'use client'
 
-import { useAuth } from '@clerk/nextjs'
+import { useAuth } from '@/lib/auth/hooks'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { Nav } from '@/components/dashboard/nav'
@@ -9,17 +9,17 @@ import { OfflineBanner } from '@/components/dashboard/offline-banner'
 import { ThemeAccentProvider } from '@/components/dashboard/theme-accent-provider'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { userId, isLoaded } = useAuth()
+  const { userId, isLoaded, isSignedIn } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
-    if (isLoaded && !userId) {
+    if (isLoaded && !isSignedIn) {
       router.replace('/sign-in')
     }
-  }, [isLoaded, userId, router])
+  }, [isLoaded, isSignedIn, router])
 
-  // Show nothing while Clerk loads or redirecting
-  if (!isLoaded || !userId) return null
+  // Nothing until the OIDC session is restored, or while redirecting out.
+  if (!isLoaded || !isSignedIn || !userId) return null
 
   return (
     <div className="flex flex-col h-screen bg-[var(--kr-bg)] text-[var(--kr-text)]">

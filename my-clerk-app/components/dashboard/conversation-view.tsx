@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useUser } from '@/lib/auth/hooks'
 import { useTranslations } from 'next-intl'
 import { useSendReply, useUpdateStatus } from '@/hooks/use-chats'
 import { useSpeech } from '@/hooks/use-speech'

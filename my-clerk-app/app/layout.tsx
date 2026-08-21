@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { ClerkProvider } from '@clerk/nextjs'
+import { AuthProvider } from '@/lib/auth/provider'
 import './globals.css'
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -16,13 +16,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider afterSignOutUrl="/sign-in">
-      <html lang="en" className={cn("h-full", "font-sans", geist.variable)} suppressHydrationWarning>
-        <body className="h-full">
+    <html lang="en" className={cn("h-full", "font-sans", geist.variable)} suppressHydrationWarning>
+      <body className="h-full">
+        <AuthProvider>
           <ThemeProvider><LocaleProvider>{children}</LocaleProvider></ThemeProvider>
-          <ToastContainer />
-        </body>
-      </html>
-    </ClerkProvider>
+        </AuthProvider>
+        <ToastContainer />
+      </body>
+    </html>
   )
 }

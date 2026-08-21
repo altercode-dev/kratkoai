@@ -16,6 +16,25 @@ export interface SqlClient {
     text: string,
     params?: unknown[],
   ): Promise<SqlResult<T>>;
+
+  /**
+   * Run SQL that may contain several statements.
+   *
+   * Parameterised queries use the extended protocol, which permits exactly
+   * one command per call — so a migration file cannot go through `query`.
+   * This takes no parameters by design: it is for trusted, authored SQL.
+   */
+  exec(sql: string): Promise<void>;
+
+  /**
+   * Run work inside a transaction on a single connection.
+   *
+   * This is not optional sugar. A pool hands out a connection per call, so
+   * issuing BEGIN and the statements it should wrap as separate `query`
+   * calls can run them on different connections — the transaction would
+   * silently not apply.
+   */
+  transaction<T>(fn: (tx: SqlClient) => Promise<T>): Promise<T>;
 }
 
 /**

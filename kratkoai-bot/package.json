@@ -11,8 +11,11 @@
 		"typecheck": "tsc --noEmit",
 		"test:workers": "vitest run --config vitest.config.mts",
 		"test:node": "vitest run --config vitest.node.config.mts",
-		"build": "esbuild src/runtime/main.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/server.mjs --packages=external",
-		"start:node": "node dist/server.mjs"
+		"build": "npm run build:server && npm run build:migrate",
+		"start:node": "node dist/server.mjs",
+		"build:server": "esbuild src/runtime/main.ts --bundle --platform=node --target=node24 --format=esm --packages=external --outfile=dist/server.mjs",
+		"build:migrate": "esbuild src/runtime/migrate-cli.ts --bundle --platform=node --target=node24 --format=esm --packages=external --outfile=dist/migrate.mjs",
+		"migrate": "node dist/migrate.mjs"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.12.4",

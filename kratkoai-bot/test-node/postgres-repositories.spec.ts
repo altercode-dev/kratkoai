@@ -120,9 +120,12 @@ describe("PostgreSQL repositories", () => {
       expect(loaded!.messages[1].role).toBe("manager");
     });
 
-    it("does not duplicate messages when a webhook is retried", async () => {
-      // Telegram retries produced duplicate customer messages before, because
-      // the same update was replayed into an append-only store.
+    it("does not re-insert identical messages when the same chat is upserted twice", async () => {
+      // NOTE: this covers replaying the *same chat object*, not a Telegram
+      // retry. A real retry re-enters the webhook and stamps a fresh
+      // timestamp, so this index does not catch it — that is handled by the
+      // update_id idempotency check in routes/webhook.ts. An earlier version
+      // of this test was described as covering retries and did not.
       const chat = makeChat({
         messages: [{ role: "user", text: "Здравствуйте", timestamp: 1_700_000_000_000 }],
       });

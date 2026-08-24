@@ -62,6 +62,18 @@ webhook.post("/", async (c) => {
     return c.text("Bad JSON", 400);
   }
 
+  // Idempotency. Telegram redelivers an update until it gets a 2xx, and each
+  // redelivery re-enters this handler with a fresh Date.now() — so timestamp
+  // based deduplication in the database does not catch it. update_id is
+  // stable across retries and is the only reliable key.
+  const updateKey =
+    typeof update.update_id === "number" ? `tg:update:${orgId}:${update.update_id}` : null;
+
+  if (updateKey && (await svc.cache.get(updateKey))) {
+    console.log(`[webhook] org=${orgId} update=${update.update_id} already processed`);
+    return c.text("OK");
+  }
+
   const normalized = normalizeUpdate(update);
   if ("skip" in normalized) {
     console.log(`[webhook] org=${orgId} skipped: ${normalized.skip}`);
@@ -129,9 +141,15 @@ webhook.post("/", async (c) => {
     chat.status = "new";
   }
 
-  // The unique index on (chat_id, role, md5(text), created_at) makes this
-  // idempotent, so a Telegram retry no longer appends a duplicate message.
   await svc.chats.upsertChat(chat);
+
+  // Marked as processed only after the write succeeds. Marking beforehand
+  // would turn a mid-processing crash into a silently dropped customer
+  // message, which is worse than the small chance of a duplicate from two
+  // deliveries genuinely overlapping in flight.
+  if (updateKey) {
+    await svc.cache.put(updateKey, "1", { expirationTtlSeconds: 86_400 });
+  }
 
   if (svc.realtime) {
     try {

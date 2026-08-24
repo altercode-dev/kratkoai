@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/auth/hooks'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { Nav } from '@/components/dashboard/nav'
+import { DevAuthBanner } from '@/components/auth/dev-banner'
 import { QueryProvider } from '@/components/dashboard/query-provider'
 import { OfflineBanner } from '@/components/dashboard/offline-banner'
 import { ThemeAccentProvider } from '@/components/dashboard/theme-accent-provider'
@@ -23,6 +24,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex flex-col h-screen bg-[var(--kr-bg)] text-[var(--kr-text)]">
+      <DevAuthBanner />
       <QueryProvider>
         <ThemeAccentProvider />
         <Nav />

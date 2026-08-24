@@ -76,7 +76,8 @@ empty knowledge block while being told *"use ONLY the knowledge base above"*.
 `routes/knowledge.ts` GET has the same D1-first shape, so the dashboard shows
 an empty knowledge base too.
 
-**Telegram webhooks 500 and retry.** `routes/webhook.ts:146-151` puts the
+**Telegram webhooks 500 and retry.** *(See the correction at the end of this
+document — the first fix for the resulting duplicates was inadequate.)* `routes/webhook.ts:146-151` puts the
 failing D1 upsert inside `Promise.all`, which has no `.catch()` and sits in a
 route with no `try`. The rejection propagates to `app.onError`, so Telegram
 receives a 500, retries the update, and the KV write runs again — appending the
@@ -235,3 +236,37 @@ adapters filter on it, and `retention.ts` passes it. Covered by
 chats, asserting each sees only its own.
 
 ---
+
+
+---
+
+## Correction: the first duplicate-message fix did not work
+
+The PostgreSQL port added a unique index on
+`(chat_id, role, md5(text), created_at)` and this document claimed it made
+replayed Telegram webhooks idempotent. **It did not.**
+
+A real retry re-enters the webhook handler, which stamps `Date.now()` afresh,
+so `created_at` differs on every delivery and the index never matches. The
+test that appeared to prove otherwise replayed the *same in-memory chat
+object*, which preserved its timestamps — it was testing something real, but
+not the thing its name claimed.
+
+This was found by running the application locally and posting the same update
+three times: three messages were stored.
+
+**Fixed properly** in `routes/webhook.ts` using Telegram's `update_id`, which
+is stable across redeliveries. The handler checks a cache key before
+processing and sets it only *after* the write succeeds — marking beforehand
+would turn a mid-processing crash into a silently dropped customer message,
+which is worse than a duplicate from two deliveries genuinely overlapping.
+
+Verified against the running application: three deliveries of one `update_id`
+now store one message, and a different `update_id` still lands.
+
+The index is kept as a second line of defence, and its test is renamed to
+describe what it actually covers.
+
+**The lesson worth keeping:** every other bug in this document was found by
+reading code or running tests. This one survived both and was only caught by
+running the thing.

@@ -15,7 +15,8 @@
 		"start:node": "node dist/server.mjs",
 		"build:server": "esbuild src/runtime/main.ts --bundle --platform=node --target=node24 --format=esm --packages=external --outfile=dist/server.mjs",
 		"build:migrate": "esbuild src/runtime/migrate-cli.ts --bundle --platform=node --target=node24 --format=esm --packages=external --outfile=dist/migrate.mjs",
-		"migrate": "node dist/migrate.mjs"
+		"migrate": "node dist/migrate.mjs",
+		"dev:api": "esbuild src/runtime/dev-main.ts --bundle --platform=node --target=node24 --format=esm --packages=external --outfile=dist/dev.mjs && node dist/dev.mjs"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.12.4",

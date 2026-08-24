@@ -56,7 +56,61 @@ function readOrgClaim(profile: Record<string, unknown> | undefined): string | nu
   return null
 }
 
-export function useAuth(): AuthState {
+/**
+ * Local development bypass.
+ *
+ * Build-time constant, so the branch below is fixed for a given bundle and
+ * hook order never changes. Enabled only by NEXT_PUBLIC_DEV_AUTH=true, which
+ * the production pipeline never sets — and when it is on, the dashboard
+ * renders a banner saying so, because an invisible auth bypass is exactly the
+ * kind of thing that ships by accident.
+ */
+export const DEV_AUTH = process.env.NEXT_PUBLIC_DEV_AUTH === 'true'
+
+const DEV_SESSION = {
+  userId: 'dev-user',
+  orgId: 'dev-org',
+  token: 'dev-token',
+  fullName: 'Разработчик',
+  email: 'dev@kratko.ai',
+}
+
+function useDevAuth(): AuthState {
+  return useMemo(
+    () => ({
+      isLoaded: true,
+      isSignedIn: true,
+      userId: DEV_SESSION.userId,
+      orgId: DEV_SESSION.orgId,
+      getToken: async () => DEV_SESSION.token,
+      signIn: async () => {},
+      signUp: () => {},
+      signOut: async () => {},
+    }),
+    [],
+  )
+}
+
+function useDevUser(): { isLoaded: boolean; isSignedIn: boolean; user: AuthUser | null } {
+  return useMemo(
+    () => ({
+      isLoaded: true,
+      isSignedIn: true,
+      user: {
+        id: DEV_SESSION.userId,
+        firstName: DEV_SESSION.fullName,
+        lastName: null,
+        fullName: DEV_SESSION.fullName,
+        primaryEmailAddress: { emailAddress: DEV_SESSION.email },
+        imageUrl: null,
+        initials: 'DEV',
+      },
+    }),
+    [],
+  )
+}
+
+function useOidcBackedAuth(): AuthState {
   const oidc = useOidcAuth()
 
   const getToken = useCallback(async () => {
@@ -110,7 +164,7 @@ export interface AuthUser {
   initials: string
 }
 
-export function useUser(): { isLoaded: boolean; isSignedIn: boolean; user: AuthUser | null } {
+function useOidcBackedUser(): { isLoaded: boolean; isSignedIn: boolean; user: AuthUser | null } {
   const oidc = useOidcAuth()
   const profile = oidc.user?.profile
 
@@ -133,6 +187,9 @@ export function useUser(): { isLoaded: boolean; isSignedIn: boolean; user: AuthU
 
   return { isLoaded: !oidc.isLoading, isSignedIn: oidc.isAuthenticated, user }
 }
+
+export const useAuth = DEV_AUTH ? useDevAuth : useOidcBackedAuth
+export const useUser = DEV_AUTH ? useDevUser : useOidcBackedUser
 
 function initialsFrom(fullName: string | null, email: string | null): string {
   const source = fullName?.trim() || email?.split('@')[0] || ''

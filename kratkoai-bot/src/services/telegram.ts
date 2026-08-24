@@ -27,6 +27,11 @@ export interface TelegramMessage {
 }
 
 export interface TelegramUpdate {
+  /**
+   * Telegram's own update identifier. Stable across redeliveries of the same
+   * update, which makes it the only sound idempotency key for the webhook.
+   */
+  update_id?: number;
   message?: TelegramMessage;
   edited_message?: TelegramMessage;
   channel_post?: TelegramMessage;

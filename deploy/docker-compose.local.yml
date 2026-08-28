@@ -1,0 +1,74 @@
+# Run the production images on a laptop, with real authentication.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml \
+#     --env-file .env.local.example up -d --build
+#
+# Differences from a real deployment, and only these:
+#
+#   - Caddy is removed, so there is no TLS. Let's Encrypt cannot issue a
+#     certificate for localhost.
+#   - Ports are published to the host instead of staying on the internal
+#     network.
+#   - Keycloak is told its public address is http://localhost:8081.
+#
+# Everything else is what would run on the server: the same images, the same
+# migrations, real Keycloak login, real PostgreSQL, real Qdrant. This is the
+# closest thing to production that does not need a domain.
+
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  qdrant:
+    ports:
+      - "6333:6333"
+
+  keycloak:
+    environment:
+      KC_HOSTNAME: http://localhost:8081
+      # Plain HTTP on a laptop; a deployment runs behind Caddy with TLS.
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      # KC_PROXY_HEADERS is inherited from the base file and left alone.
+      # Setting it to an empty string is rejected — the option takes
+      # `forwarded` or `xforwarded`, not "none" — and with KC_HOSTNAME given
+      # explicitly there is nothing for it to get wrong here.
+    ports:
+      - "8081:8080"
+
+  api:
+    environment:
+      # Public address: this is the issuer the tokens carry.
+      KEYCLOAK_URL: http://localhost:8081
+      # How the container actually reaches Keycloak. Inside the container,
+      # localhost is the container itself, so JWKS must be fetched over the
+      # compose network.
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      PUBLIC_WEBHOOK_URL: http://localhost:8080
+      ALLOWED_ORIGINS: http://localhost:3000
+    ports:
+      - "8080:8080"
+
+  dashboard:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8080
+        NEXT_PUBLIC_KEYCLOAK_URL: http://localhost:8081
+        NEXT_PUBLIC_KEYCLOAK_REALM: kratkoai
+        NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: kratkoai-dashboard
+    ports:
+      - "3000:80"
+
+  # Not wanted locally: no domain, so no certificate.
+  caddy:
+    profiles:
+      - disabled
+
+  backup:
+    profiles:
+      - disabled

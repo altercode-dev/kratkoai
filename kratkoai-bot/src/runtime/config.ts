@@ -37,6 +37,10 @@ const schema = z.object({
   YMQ_SECRET_ACCESS_KEY: z.string().optional(),
 
   KEYCLOAK_URL: z.string().url(),
+  // Where this service reaches Keycloak, when that differs from the public
+  // URL — a container name or internal load balancer. The issuer is still
+  // validated against KEYCLOAK_URL.
+  KEYCLOAK_INTERNAL_URL: z.string().url().optional(),
   KEYCLOAK_REALM: z.string().min(1),
   KEYCLOAK_AUDIENCE: z.string().optional(),
   KEYCLOAK_ORG_CLAIM: z.string().optional(),
@@ -67,7 +71,13 @@ export interface NodeConfig {
   qdrant: { url: string; apiKey?: string; collection: string };
   /** Null when no queue is configured; the webhook then processes inline. */
   ymq: { queueUrl: string; accessKeyId: string; secretAccessKey: string } | null;
-  keycloak: { baseUrl: string; realm: string; audience?: string; orgClaim?: string };
+  keycloak: {
+    baseUrl: string;
+    internalUrl?: string;
+    realm: string;
+    audience?: string;
+    orgClaim?: string;
+  };
   telegramToken: string;
   encryptionKey?: string;
   webhookSecret?: string;
@@ -125,6 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): NodeConfig {
         : null,
     keycloak: {
       baseUrl: c.KEYCLOAK_URL,
+      internalUrl: c.KEYCLOAK_INTERNAL_URL,
       realm: c.KEYCLOAK_REALM,
       audience: c.KEYCLOAK_AUDIENCE,
       orgClaim: c.KEYCLOAK_ORG_CLAIM,

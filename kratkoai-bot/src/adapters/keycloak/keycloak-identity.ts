@@ -16,8 +16,24 @@ import { createLogger } from "../../utils/logger";
  */
 
 export interface KeycloakConfig {
-  /** Base URL of the Keycloak server, e.g. https://auth.kratko.ai */
+  /**
+   * Public base URL, e.g. https://auth.kratko.ai
+   *
+   * This defines the expected `iss` claim, so it must match what Keycloak
+   * puts in the tokens users actually receive.
+   */
   baseUrl: string;
+  /**
+   * Where this service reaches Keycloak, when that differs from the public
+   * address — a container network name, say, or an internal load balancer.
+   * Defaults to baseUrl.
+   *
+   * The two are separate because the issuer is a public identity while JWKS
+   * retrieval is a network call. Deriving both from one value forces the API
+   * to route out through the public address and back, which fails outright
+   * whenever the public name does not resolve internally.
+   */
+  internalUrl?: string;
   realm: string;
   /**
    * Expected `aud`. Optional but recommended: without it a token minted for
@@ -96,9 +112,13 @@ export class KeycloakIdentityProvider implements IdentityProvider {
   private orgClaim: string;
 
   constructor(private config: KeycloakConfig) {
-    const base = config.baseUrl.replace(/\/+$/, "");
-    this.issuer = `${base}/realms/${config.realm}`;
-    this.jwksUrl = `${this.issuer}/protocol/openid-connect/certs`;
+    const publicBase = config.baseUrl.replace(/\/+$/, "");
+    const internalBase = (config.internalUrl ?? config.baseUrl).replace(/\/+$/, "");
+
+    // Issuer comes from the public address; JWKS is fetched over whatever
+    // route this service actually has.
+    this.issuer = `${publicBase}/realms/${config.realm}`;
+    this.jwksUrl = `${internalBase}/realms/${config.realm}/protocol/openid-connect/certs`;
     this.orgClaim = config.orgClaim ?? "organization";
   }
 

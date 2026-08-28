@@ -111,6 +111,32 @@ describe("KeycloakIdentityProvider", () => {
       expect(await provider().verifyToken(token)).toBeNull();
     });
 
+    it("fetches JWKS internally while validating the public issuer", async () => {
+      // Behind a proxy the public hostname often does not resolve from inside
+      // the network. The issuer must still be the public one, because that is
+      // what Keycloak puts in the token.
+      const internal = "http://keycloak:8080";
+      vi.stubGlobal("fetch", async (url: string) => {
+        if (String(url) === `${internal}/realms/${REALM}/protocol/openid-connect/certs`) {
+          return new Response(JSON.stringify(jwks), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        // The public address is deliberately unreachable here.
+        throw new TypeError("fetch failed");
+      });
+
+      const provider = new KeycloakIdentityProvider({
+        baseUrl: BASE_URL,
+        internalUrl: internal,
+        realm: REALM,
+      });
+
+      const token = await mintToken({ sub: "u1", claims: { organization: "org-1" } });
+      expect(await provider.verifyToken(token)).toEqual({ userId: "u1", orgId: "org-1" });
+    });
+
     it("tolerates a trailing slash on the base URL", async () => {
       const token = await mintToken({ claims: { organization: "org-1" } });
       const withSlash = new KeycloakIdentityProvider({

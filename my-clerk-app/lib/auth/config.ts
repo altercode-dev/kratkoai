@@ -36,7 +36,11 @@ export function oidcSettings(): UserManagerSettings {
     redirect_uri: redirectUri(),
     post_logout_redirect_uri: typeof window === 'undefined' ? '/' : window.location.origin,
     response_type: 'code',
-    scope: 'openid profile email',
+    // `organization` is required, not decorative. Keycloak only emits the
+    // organization claim when that scope is requested, and without the claim
+    // every user falls back to a private `user:{sub}` tenant — they log in
+    // successfully and see an empty dashboard, with nothing to indicate why.
+    scope: 'openid profile email organization',
 
     // Refresh silently in the background rather than bouncing the user to
     // Keycloak mid-session.
@@ -59,7 +63,7 @@ export function registrationUrl(): string {
   const params = new URLSearchParams({
     client_id: clientId,
     response_type: 'code',
-    scope: 'openid profile email',
+    scope: 'openid profile email organization',
     redirect_uri: redirectUri(),
   })
   const base = `${authority.replace(/\/+$/, '')}/realms/${realm}`

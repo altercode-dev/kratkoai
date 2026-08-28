@@ -48,6 +48,15 @@
         "http://localhost:3000/auth/callback/"
       ],
       "webOrigins": ["https://app.kratko.ai", "http://localhost:3000"],
+      "defaultClientScopes": [
+        "acr",
+        "basic",
+        "email",
+        "profile",
+        "roles",
+        "web-origins",
+        "organization"
+      ],
       "protocolMappers": [
         {
           "name": "audience-kratkoai-api",

@@ -1,0 +1,75 @@
+# TLS and routing for the single-server deployment.
+#
+# Caddy obtains and renews Let's Encrypt certificates automatically. All three
+# hostnames must already resolve to this server's IP before it starts, or the
+# ACME challenge fails and you get no certificate.
+
+{
+	email {$ACME_EMAIL}
+}
+
+# ------------------------------------------------------------------- api
+{$API_DOMAIN} {
+	encode gzip
+
+	# WebSockets need a long-lived upstream connection; the dashboard holds
+	# one open for the whole session.
+	reverse_proxy api:8080 {
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		# The API is called cross-origin by the dashboard, so no frame-ancestors
+		# restriction here — CORS is enforced by the application.
+		-Server
+	}
+}
+
+# ------------------------------------------------------------- dashboard
+{$APP_DOMAIN} {
+	encode gzip
+
+	reverse_proxy dashboard:80
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# ------------------------------------------------------------------ auth
+{$AUTH_DOMAIN} {
+	encode gzip
+
+	# X-Forwarded-Proto is what tells Keycloak to build https:// redirect URLs.
+	# Without it the login round trip silently downgrades and never completes.
+	reverse_proxy keycloak:8080 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+	}
+
+	# The admin console is reachable, but only from the operator's address.
+	# Publishing a Keycloak admin console to the whole internet is how realms
+	# get taken over.
+	@admin path /admin/*
+	handle @admin {
+		@blocked not remote_ip {$ADMIN_ALLOWED_IPS}
+		respond @blocked "Not found" 404
+
+		reverse_proxy keycloak:8080 {
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}

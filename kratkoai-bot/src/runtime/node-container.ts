@@ -32,8 +32,11 @@ export interface NodeRuntime {
   services: Container;
   /** Sockets held by this replica, bridged to Redis pub/sub. */
   rooms: RoomRegistry;
-  /** Pull-based consumer replacing the Cloudflare queue() handler. */
-  consumer: YmqTaskConsumer;
+  /**
+   * Pull-based consumer replacing the Cloudflare queue() handler.
+   * Null when no queue is configured.
+   */
+  consumer: YmqTaskConsumer | null;
   /** Provisions the Qdrant collection to match the embedding width. */
   prepare(): Promise<void>;
   close(): Promise<void>;
@@ -61,7 +64,7 @@ export function createNodeRuntime(config: NodeConfig): NodeRuntime {
   const embeddings = new YandexEmbeddings(config.yandexGpt);
   const vectors = new QdrantStore(config.qdrant);
 
-  const sqsClient = createYmqClient(config.ymq);
+  const sqsClient = config.ymq ? createYmqClient(config.ymq) : null;
 
   const services: Container = {
     config: {
@@ -94,7 +97,9 @@ export function createNodeRuntime(config: NodeConfig): NodeRuntime {
       openRouter: null,
     },
 
-    queue: new YmqTaskQueue(sqsClient, config.ymq.queueUrl),
+    // Null at pilot scale: the webhook then does its AI work inline rather
+    // than enqueuing it.
+    queue: sqsClient && config.ymq ? new YmqTaskQueue(sqsClient, config.ymq.queueUrl) : null,
     rateLimiter: new RedisRateLimiter(redis, {
       limit: config.rateLimit.limit,
       periodSeconds: config.rateLimit.periodSeconds,
@@ -109,7 +114,7 @@ export function createNodeRuntime(config: NodeConfig): NodeRuntime {
   return {
     services,
     rooms: new RoomRegistry(pubsub),
-    consumer: new YmqTaskConsumer(sqsClient, config.ymq.queueUrl),
+    consumer: sqsClient && config.ymq ? new YmqTaskConsumer(sqsClient, config.ymq.queueUrl) : null,
 
     async prepare() {
       // Vector width must match the embedding model. Yandex returns 256,

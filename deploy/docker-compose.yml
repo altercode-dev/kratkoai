@@ -1,0 +1,239 @@
+# KratkoAI — single-server deployment.
+#
+# Everything on one Russian VPS: PostgreSQL, Redis, Qdrant, Keycloak, the API
+# and a TLS terminator. Around 3,000₽/month on an 8GB box, which is the right
+# shape for a pilot with the first customers.
+#
+# This is deliberately not the Terraform footprint. That one uses managed
+# services, multiple zones and a load balancer — correct for production,
+# expensive and slow to stand up for a pilot. The application code is
+# identical; only the connection strings differ. That is what the ports layer
+# was for.
+#
+# What you give up compared to the managed setup: no redundancy, backups are
+# a cron job rather than a service, and a reboot is downtime. Acceptable for
+# ten friendly customers, not for a launch.
+#
+#   cp .env.example .env && edit it
+#   docker compose up -d
+#
+# See README.md for the full walkthrough.
+
+name: kratkoai
+
+services:
+  # ------------------------------------------------------------ database
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: kratkoai
+      # Russian collation, so ORDER BY on customer names is correct.
+      POSTGRES_INITDB_ARGS: "--locale=ru_RU.UTF-8 --encoding=UTF8"
+      LANG: ru_RU.UTF-8
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init-keycloak-db.sh:/docker-entrypoint-initdb.d/10-keycloak.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d kratkoai"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # No published port: reachable only from the compose network.
+    expose:
+      - "5432"
+
+  # --------------------------------------------------------------- cache
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD}
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1000
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    expose:
+      - "6379"
+
+  # ------------------------------------------------------------- vectors
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+      QDRANT__LOG_LEVEL: WARN
+    volumes:
+      - qdrant-data:/qdrant/storage
+    expose:
+      - "6333"
+
+  # ------------------------------------------------------------ identity
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    command: start --optimized --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+
+      KC_HOSTNAME: https://${AUTH_DOMAIN}
+      KC_HTTP_ENABLED: "true"
+      # Caddy terminates TLS and forwards the original scheme; without this
+      # Keycloak builds http:// redirect URLs and the login loop never closes.
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/realm-kratkoai.json:/opt/keycloak/data/import/realm-kratkoai.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8080"
+
+  # ---------------------------------------------------------- migrations
+  migrate:
+    build:
+      context: ../kratkoai-bot
+    command: ["node", "dist/migrate.mjs"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/kratkoai
+      MIGRATIONS_DIR: /app/migrations-postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # ----------------------------------------------------------------- api
+  api:
+    build:
+      context: ../kratkoai-bot
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      ENVIRONMENT: production
+      NODE_ENV: production
+
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/kratkoai
+      DATABASE_POOL_MAX: "10"
+
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      # Plaintext is fine here: Redis is not published and the traffic never
+      # leaves the Docker network. The managed setup uses TLS.
+      REDIS_TLS: "false"
+
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      QDRANT_COLLECTION: knowledge-base
+
+      YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID}
+      YANDEX_API_KEY: ${YANDEX_API_KEY}
+      YANDEX_GPT_MODEL: ${YANDEX_GPT_MODEL:-yandexgpt-lite}
+
+      KEYCLOAK_URL: https://${AUTH_DOMAIN}
+      KEYCLOAK_REALM: kratkoai
+      KEYCLOAK_AUDIENCE: kratkoai-api
+
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      PUBLIC_WEBHOOK_URL: https://${API_DOMAIN}
+
+      ALLOWED_ORIGINS: https://${APP_DOMAIN}
+      RETENTION_INTERVAL_MINUTES: "60"
+
+      # No YMQ_* here on purpose: without a queue the webhook does its AI work
+      # inline, which is correct at pilot volume.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "8080"
+
+  # ------------------------------------------------------------ frontend
+  dashboard:
+    build:
+      context: ../my-clerk-app
+      args:
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
+        NEXT_PUBLIC_KEYCLOAK_URL: https://${AUTH_DOMAIN}
+        NEXT_PUBLIC_KEYCLOAK_REALM: kratkoai
+        NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: kratkoai-dashboard
+    restart: unless-stopped
+    expose:
+      - "80"
+
+  # ----------------------------------------------------------------- tls
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      APP_DOMAIN: ${APP_DOMAIN}
+      AUTH_DOMAIN: ${AUTH_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+      - dashboard
+      - keycloak
+
+  # --------------------------------------------------------------- backup
+  # Nightly pg_dump kept for two weeks. Crude, but a pilot without backups is
+  # a pilot that loses its first customers' conversations.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          sleep 86400
+          stamp=$$(date +%Y%m%d-%H%M%S)
+          pg_dump -h postgres -U ${POSTGRES_USER} -d kratkoai \
+            | gzip > /backups/kratkoai-$$stamp.sql.gz \
+            && echo "backup written: kratkoai-$$stamp.sql.gz" \
+            || echo "BACKUP FAILED at $$stamp"
+          find /backups -name '*.sql.gz' -mtime +14 -delete
+        done
+
+volumes:
+  postgres-data:
+  redis-data:
+  qdrant-data:
+  caddy-data:
+  caddy-config:

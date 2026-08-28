@@ -88,15 +88,21 @@ function attachWebSockets(server: ServerType, runtime: NodeRuntime): WebSocketSe
  * delivery at-least-once — a crash mid-processing replays the task.
  */
 function startQueueConsumer(runtime: NodeRuntime, signal: AbortSignal): Promise<void> {
+  const consumer = runtime.consumer;
+  if (!consumer) {
+    logger.info("No queue configured; the webhook processes AI work inline");
+    return Promise.resolve();
+  }
+
   return (async () => {
     while (!signal.aborted) {
       try {
-        const tasks = await runtime.consumer.receive();
+        const tasks = await consumer.receive();
 
         for (const { task, receiptHandle } of tasks) {
           try {
             await processAIMessage(task, runtime.services);
-            await runtime.consumer.acknowledge(receiptHandle);
+            await consumer.acknowledge(receiptHandle);
           } catch (error) {
             // Left unacknowledged on purpose: the queue redelivers it, and
             // the redrive policy moves it to the dead letter queue if it

@@ -7,12 +7,15 @@ const REQUIRED = {
   YANDEX_FOLDER_ID: "b1gfolder",
   YANDEX_API_KEY: "api-key",
   QDRANT_URL: "https://qdrant.internal:6333",
-  YMQ_QUEUE_URL: "https://message-queue.api.cloud.yandex.net/b1g/queue",
-  YMQ_ACCESS_KEY_ID: "access",
-  YMQ_SECRET_ACCESS_KEY: "secret",
   KEYCLOAK_URL: "https://auth.kratko.ai",
   KEYCLOAK_REALM: "kratkoai",
   TELEGRAM_TOKEN: "123:abc",
+};
+
+const QUEUE = {
+  YMQ_QUEUE_URL: "https://message-queue.api.cloud.yandex.net/b1g/queue",
+  YMQ_ACCESS_KEY_ID: "access",
+  YMQ_SECRET_ACCESS_KEY: "secret",
 };
 
 describe("loadConfig", () => {
@@ -92,5 +95,33 @@ describe("loadConfig", () => {
 
   it("defaults allowed origins to empty", () => {
     expect(loadConfig(REQUIRED).allowedOrigins).toEqual([]);
+  });
+
+  describe("optional queue", () => {
+    it("starts without one, so a single-server pilot needs no YMQ", () => {
+      // Without a queue the webhook does its AI work inline, which is the
+      // right trade at pilot volume.
+      expect(loadConfig(REQUIRED).ymq).toBeNull();
+    });
+
+    it("configures the queue when all three values are present", () => {
+      const config = loadConfig({ ...REQUIRED, ...QUEUE });
+      expect(config.ymq).toEqual({
+        queueUrl: QUEUE.YMQ_QUEUE_URL,
+        accessKeyId: QUEUE.YMQ_ACCESS_KEY_ID,
+        secretAccessKey: QUEUE.YMQ_SECRET_ACCESS_KEY,
+      });
+    });
+
+    it("treats a partially configured queue as absent", () => {
+      // All three or none. Half a queue would fail on first use rather than
+      // at start-up, which is the wrong moment to discover it.
+      expect(loadConfig({ ...REQUIRED, YMQ_QUEUE_URL: QUEUE.YMQ_QUEUE_URL }).ymq).toBeNull();
+      expect(loadConfig({ ...REQUIRED, YMQ_ACCESS_KEY_ID: "a" }).ymq).toBeNull();
+    });
+
+    it("still rejects a malformed queue URL", () => {
+      expect(() => loadConfig({ ...REQUIRED, YMQ_QUEUE_URL: "not-a-url" })).toThrow(/YMQ_QUEUE_URL/);
+    });
   });
 });

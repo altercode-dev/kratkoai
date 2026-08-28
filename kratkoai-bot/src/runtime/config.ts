@@ -29,9 +29,12 @@ const schema = z.object({
   QDRANT_API_KEY: z.string().optional(),
   QDRANT_COLLECTION: z.string().default("knowledge-base"),
 
-  YMQ_QUEUE_URL: z.string().url(),
-  YMQ_ACCESS_KEY_ID: z.string().min(1),
-  YMQ_SECRET_ACCESS_KEY: z.string().min(1),
+  // Optional. Without a queue the webhook does its AI work inline, which is
+  // fine at pilot volume and is what a single-VPS deployment does. Supply all
+  // three to enable asynchronous processing.
+  YMQ_QUEUE_URL: z.string().url().optional(),
+  YMQ_ACCESS_KEY_ID: z.string().optional(),
+  YMQ_SECRET_ACCESS_KEY: z.string().optional(),
 
   KEYCLOAK_URL: z.string().url(),
   KEYCLOAK_REALM: z.string().min(1),
@@ -62,7 +65,8 @@ export interface NodeConfig {
   redis: { host: string; port: number; password?: string; tls: boolean };
   yandexGpt: { folderId: string; apiKey: string; model: string };
   qdrant: { url: string; apiKey?: string; collection: string };
-  ymq: { queueUrl: string; accessKeyId: string; secretAccessKey: string };
+  /** Null when no queue is configured; the webhook then processes inline. */
+  ymq: { queueUrl: string; accessKeyId: string; secretAccessKey: string } | null;
   keycloak: { baseUrl: string; realm: string; audience?: string; orgClaim?: string };
   telegramToken: string;
   encryptionKey?: string;
@@ -109,11 +113,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): NodeConfig {
       apiKey: c.QDRANT_API_KEY,
       collection: c.QDRANT_COLLECTION,
     },
-    ymq: {
-      queueUrl: c.YMQ_QUEUE_URL,
-      accessKeyId: c.YMQ_ACCESS_KEY_ID,
-      secretAccessKey: c.YMQ_SECRET_ACCESS_KEY,
-    },
+    // All three or none: a half-configured queue would fail on first use
+    // rather than at start-up, which is the wrong time to find out.
+    ymq:
+      c.YMQ_QUEUE_URL && c.YMQ_ACCESS_KEY_ID && c.YMQ_SECRET_ACCESS_KEY
+        ? {
+            queueUrl: c.YMQ_QUEUE_URL,
+            accessKeyId: c.YMQ_ACCESS_KEY_ID,
+            secretAccessKey: c.YMQ_SECRET_ACCESS_KEY,
+          }
+        : null,
     keycloak: {
       baseUrl: c.KEYCLOAK_URL,
       realm: c.KEYCLOAK_REALM,

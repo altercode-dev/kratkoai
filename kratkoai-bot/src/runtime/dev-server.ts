@@ -185,10 +185,21 @@ export async function startDevServer(): Promise<void> {
 
   const rooms = new RoomRegistry(redis);
 
+  // ALLOWED_ORIGINS lets a temporary tunnel origin be added when the demo is
+  // shown to someone who is not sitting at this machine.
+  const extraOrigins = (process.env.ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   const app = createApp({
     resolveServices: () => services,
-    allowedOrigins: ["http://localhost:3000", "http://localhost:3001"],
+    allowedOrigins: ["http://localhost:3000", "http://localhost:3001", ...extraOrigins],
   });
+
+  if (extraOrigins.length > 0) {
+    logger.info("Additional CORS origins allowed", { origins: extraOrigins });
+  }
 
   const server = serve({ fetch: app.fetch, port: PORT }, () => {
     logger.info("Dev API ready", { url: `http://localhost:${PORT}` });

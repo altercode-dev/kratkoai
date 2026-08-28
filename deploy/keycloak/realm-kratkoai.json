@@ -1,0 +1,111 @@
+{
+  "_comment": [
+    "Imported on first start so the realm is usable immediately rather than",
+    "assembled by hand in the admin console.",
+    "",
+    "Two clients: a public one for the dashboard (browser Authorization Code",
+    "+ PKCE, holds no secret) and a bearer-only one naming the audience the",
+    "API checks. The organisation mapper is what puts an org claim into the",
+    "token, which is how the backend decides which tenant a request belongs",
+    "to.",
+    "",
+    "redirectUris are placeholders. Replace kratko.ai with your domains",
+    "before importing, or fix them in the console afterwards."
+  ],
+
+  "realm": "kratkoai",
+  "enabled": true,
+  "displayName": "KratkoAI",
+
+  "loginTheme": "keycloak",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ru", "en", "tr"],
+  "defaultLocale": "ru",
+
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "verifyEmail": false,
+
+  "organizationsEnabled": true,
+
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "failureFactor": 10,
+
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+
+  "passwordPolicy": "length(10) and notUsername and passwordHistory(3)",
+
+  "clients": [
+    {
+      "clientId": "kratkoai-dashboard",
+      "name": "KratkoAI Dashboard",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://app.kratko.ai/*##http://localhost:3000/*"
+      },
+      "redirectUris": [
+        "https://app.kratko.ai/auth/callback",
+        "https://app.kratko.ai/auth/callback/",
+        "http://localhost:3000/auth/callback",
+        "http://localhost:3000/auth/callback/"
+      ],
+      "webOrigins": ["https://app.kratko.ai", "http://localhost:3000"],
+      "defaultClientScopes": ["openid", "profile", "email", "roles"],
+      "protocolMappers": [
+        {
+          "name": "audience-kratkoai-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "kratkoai-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          },
+          "_comment": "Without this the token carries no aud the API accepts."
+        },
+        {
+          "name": "organization",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-organization-membership-mapper",
+          "config": {
+            "claim.name": "organization",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          },
+          "_comment": "Supplies the tenant. Without it every user falls back to a private user:{sub} tenant and sees nothing shared."
+        }
+      ]
+    },
+    {
+      "clientId": "kratkoai-api",
+      "name": "KratkoAI API",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "_comment": "Exists to name the audience. It never performs a login."
+    }
+  ],
+
+  "roles": {
+    "realm": [
+      { "name": "manager", "description": "Support manager: reads and answers conversations" },
+      { "name": "admin", "description": "Manages the knowledge base, bot connection and settings" }
+    ]
+  },
+
+  "defaultRoles": ["manager"]
+}

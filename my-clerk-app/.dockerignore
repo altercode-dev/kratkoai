@@ -1,0 +1,19 @@
+node_modules
+.next
+out
+.git
+
+# Critical: Next.js reads .env.local at build time and it OVERRIDES build
+# arguments. A developer's local file enabling NEXT_PUBLIC_DEV_AUTH would
+# otherwise be copied into the image and bake an authentication bypass into
+# the production bundle. This was not hypothetical — it happened, and was
+# caught only because the bypass renders a visible banner.
+.env
+.env.*
+
+Dockerfile
+.dockerignore
+README.md
+CLAUDE.md
+AGENTS.md
+eslint.config.mjs

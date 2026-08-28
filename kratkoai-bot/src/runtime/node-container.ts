@@ -120,7 +120,22 @@ export function createNodeRuntime(config: NodeConfig): NodeRuntime {
       // Vector width must match the embedding model. Yandex returns 256,
       // where bge-base returned 768, so an index built on Cloudflare cannot
       // be reused and the knowledge base must be re-ingested from source.
-      await vectors.ensureCollection({ dimensions: embeddings.dimensions });
+      //
+      // Retried because Qdrant accepts connections a little after its
+      // container starts, and an orchestrator restarting the API on a race
+      // is noise. Failing after the retries is deliberate: a silently
+      // missing vector store degrades answer quality invisibly, which is
+      // exactly the failure mode this migration exists to remove.
+      const attempts = 10;
+      for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+          await vectors.ensureCollection({ dimensions: embeddings.dimensions });
+          return;
+        } catch (error) {
+          if (attempt === attempts) throw error;
+          await new Promise((resolve) => setTimeout(resolve, Math.min(attempt * 1000, 5000)));
+        }
+      }
     },
 
     async close() {

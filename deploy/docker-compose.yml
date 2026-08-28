@@ -30,9 +30,14 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: kratkoai
-      # Russian collation, so ORDER BY on customer names is correct.
-      POSTGRES_INITDB_ARGS: "--locale=ru_RU.UTF-8 --encoding=UTF8"
-      LANG: ru_RU.UTF-8
+      # Russian collation through ICU rather than a system locale.
+      #
+      # This image is musl-based and accepts `--locale=ru_RU.UTF-8` while
+      # silently ignoring it: pg_database then reports ru_RU.UTF-8 while
+      # actually sorting by byte value, so "ёлка" lands after "Яков" instead
+      # of beside "Ель". ICU is compiled into PostgreSQL and does not depend
+      # on the C library, so it collates correctly here.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=ru-RU --locale=C.UTF-8"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./postgres/init-keycloak-db.sh:/docker-entrypoint-initdb.d/10-keycloak.sh:ro
@@ -81,7 +86,12 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
     restart: unless-stopped
-    command: start --optimized --import-realm
+    # `start` without --optimized. --optimized skips Keycloak's build step,
+    # which is where build-time options like kc.db are applied — with it the
+    # container restart-loops complaining that the persisted values differ.
+    # Optimising means baking those into a custom image; not worth it here,
+    # at the cost of roughly 30 seconds of extra start-up.
+    command: start --import-realm
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
@@ -165,6 +175,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      # The API provisions its Qdrant collection during start-up, so Qdrant
+      # must at least be running. Ordering alone is not enough — Qdrant takes
+      # a moment to accept connections after the container starts — so the
+      # API also retries before giving up.
+      qdrant:
+        condition: service_started
       migrate:
         condition: service_completed_successfully
     expose:

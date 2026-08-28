@@ -13,4 +13,8 @@ coverage
 .prettierrc
 vitest.config.mts
 vitest.node.config.mts
-worker-configuration.d.ts
+
+# worker-configuration.d.ts is deliberately NOT excluded. tsconfig.json lists
+# it under `types`, so the in-image typecheck cannot run without it, and the
+# Cloudflare adapters still in src/ need those globals to typecheck. It is a
+# declaration file — it never reaches the runtime stage.

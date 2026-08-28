@@ -67,12 +67,21 @@ export class QdrantStore implements VectorStore {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (this.config.apiKey) headers["api-key"] = this.config.apiKey;
 
-    const response = await fetch(`${this.config.url}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${this.config.url}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      // A bare "fetch failed" gives an operator nothing to act on. Name the
+      // service and the address that could not be reached.
+      throw new Error(
+        `Qdrant unreachable at ${this.config.url}${path}: ${String(error)}`,
+      );
+    }
 
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
@@ -92,11 +101,16 @@ export class QdrantStore implements VectorStore {
    * Called at startup rather than per request.
    */
   async ensureCollection(options: CollectionOptions): Promise<void> {
-    const exists = await fetch(`${this.config.url}/collections/${this.config.collection}`, {
-      method: "GET",
-      headers: this.config.apiKey ? { "api-key": this.config.apiKey } : {},
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    let exists: Response;
+    try {
+      exists = await fetch(`${this.config.url}/collections/${this.config.collection}`, {
+        method: "GET",
+        headers: this.config.apiKey ? { "api-key": this.config.apiKey } : {},
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      throw new Error(`Qdrant unreachable at ${this.config.url}: ${String(error)}`);
+    }
 
     if (exists.ok) return;
 

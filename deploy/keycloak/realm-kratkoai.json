@@ -1,18 +1,4 @@
 {
-  "_comment": [
-    "Imported on first start so the realm is usable immediately rather than",
-    "assembled by hand in the admin console.",
-    "",
-    "Two clients: a public one for the dashboard (browser Authorization Code",
-    "+ PKCE, holds no secret) and a bearer-only one naming the audience the",
-    "API checks. The organisation mapper is what puts an org claim into the",
-    "token, which is how the backend decides which tenant a request belongs",
-    "to.",
-    "",
-    "redirectUris are placeholders. Replace kratko.ai with your domains",
-    "before importing, or fix them in the console afterwards."
-  ],
-
   "realm": "kratkoai",
   "enabled": true,
   "displayName": "KratkoAI",
@@ -62,7 +48,6 @@
         "http://localhost:3000/auth/callback/"
       ],
       "webOrigins": ["https://app.kratko.ai", "http://localhost:3000"],
-      "defaultClientScopes": ["openid", "profile", "email", "roles"],
       "protocolMappers": [
         {
           "name": "audience-kratkoai-api",
@@ -72,8 +57,7 @@
             "included.client.audience": "kratkoai-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
-          },
-          "_comment": "Without this the token carries no aud the API accepts."
+          }
         },
         {
           "name": "organization",
@@ -84,8 +68,7 @@
             "access.token.claim": "true",
             "id.token.claim": "true",
             "userinfo.token.claim": "true"
-          },
-          "_comment": "Supplies the tenant. Without it every user falls back to a private user:{sub} tenant and sees nothing shared."
+          }
         }
       ]
     },
@@ -95,17 +78,20 @@
       "enabled": true,
       "bearerOnly": true,
       "publicClient": false,
-      "standardFlowEnabled": false,
-      "_comment": "Exists to name the audience. It never performs a login."
+      "standardFlowEnabled": false
     }
   ],
 
   "roles": {
     "realm": [
-      { "name": "manager", "description": "Support manager: reads and answers conversations" },
-      { "name": "admin", "description": "Manages the knowledge base, bot connection and settings" }
+      {
+        "name": "manager",
+        "description": "Support manager: reads and answers conversations"
+      },
+      {
+        "name": "admin",
+        "description": "Manages the knowledge base, bot connection and settings"
+      }
     ]
-  },
-
-  "defaultRoles": ["manager"]
+  }
 }

@@ -16,7 +16,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY tsconfig.json ./
+COPY tsconfig.json worker-configuration.d.ts ./
 COPY src ./src
 
 # Typecheck in the image as well as in CI: a build that compiles but does not

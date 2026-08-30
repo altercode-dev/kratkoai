@@ -70,8 +70,8 @@ if [ -z "$(api "$AUTH_URL/admin/realms/kratkoai/organizations" | python3 -c "imp
 fi
 
 echo "  seeding demo conversations"
-docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .demo/env \
-  exec -T postgres psql -U kratkoai -d kratkoai -q <<'SQL'
+# shellcheck disable=SC2086
+docker compose $COMPOSE_ARGS exec -T postgres psql -U kratkoai -d kratkoai -q <<'SQL'
 INSERT INTO organizations (id, name) VALUES ('pilot','Пилотный клиент') ON CONFLICT DO NOTHING;
 
 INSERT INTO knowledge_base (org_id, content) VALUES ('pilot',

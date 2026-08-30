@@ -6,13 +6,22 @@
 # Keycloak rejects any redirect URI it has not been told about — a mismatch
 # shows up as a login that fails with a generic error page.
 #
-#   ./demo-configure.sh <auth-url> <app-url>
+#   ./demo-configure.sh                       localhost stack (default)
+#   ./demo-configure.sh <auth-url> <app-url>  tunnelled stack
+#
+# Also usable against the plain localhost stack from docker-compose.local.yml,
+# which otherwise comes up with no user at all — you reach a login page and
+# have nothing to type into it.
 
 set -euo pipefail
 cd "$(dirname "$0")"
 
-AUTH_URL="$1"
-APP_URL="$2"
+AUTH_URL="${1:-http://localhost:8081}"
+APP_URL="${2:-http://localhost:3000}"
+
+# Which stack to seed. Overridable so the same script serves the local and
+# tunnelled variants.
+COMPOSE_ARGS="${COMPOSE_ARGS:--f docker-compose.yml -f docker-compose.local.yml --env-file .env.local.example}"
 ADMIN_USER="${KEYCLOAK_ADMIN_USER:-admin}"
 ADMIN_PASS="${KEYCLOAK_ADMIN_PASSWORD:-localdev123}"
 

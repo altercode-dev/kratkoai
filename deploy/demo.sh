@@ -104,7 +104,8 @@ EOF
     sleep 3
   done
 
-  ./demo-configure.sh "$AUTH_URL" "$APP_URL"
+  COMPOSE_ARGS="-f docker-compose.yml -f docker-compose.demo.yml --env-file $STATE_DIR/env" \
+    ./demo-configure.sh "$AUTH_URL" "$APP_URL"
   cmd_urls
 }
 

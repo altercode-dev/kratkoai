@@ -1,0 +1,56 @@
+# Public demo over Cloudflare quick tunnels — no domain, no server, no cost.
+#
+# Driven by deploy/demo.sh, which opens the tunnels, writes their URLs into
+# the environment and brings this up. Do not run it by hand: the three URLs
+# change on every tunnel restart and must agree across the API, Keycloak, the
+# dashboard bundle and the Keycloak realm's redirect URIs.
+#
+# What this is good for: showing the product to a customer, and running a real
+# Telegram bot against it. Quick tunnels terminate TLS with a valid
+# certificate, which is what Telegram webhooks and browser OAuth require.
+#
+# What it is NOT: a deployment. The data sits on whichever laptop is running
+# it, so 152-FZ localisation is not satisfied. Demo with your own test
+# conversations. A real customer's data needs the Russian server.
+
+services:
+  keycloak:
+    environment:
+      KC_HOSTNAME: ${DEMO_AUTH_URL}
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "8081:8080"
+
+  api:
+    environment:
+      # Public issuer as seen by the browser; JWKS fetched over the compose
+      # network, since the tunnel hostname does not resolve inside it.
+      KEYCLOAK_URL: ${DEMO_AUTH_URL}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      PUBLIC_WEBHOOK_URL: ${DEMO_API_URL}
+      ALLOWED_ORIGINS: ${DEMO_APP_URL}
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
+      YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID}
+      YANDEX_API_KEY: ${YANDEX_API_KEY}
+    ports:
+      - "8080:8080"
+
+  dashboard:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: ${DEMO_API_URL}
+        NEXT_PUBLIC_KEYCLOAK_URL: ${DEMO_AUTH_URL}
+        NEXT_PUBLIC_KEYCLOAK_REALM: kratkoai
+        NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: kratkoai-dashboard
+    ports:
+      - "3000:80"
+
+  postgres:
+    ports:
+      - "5432:5432"
+
+  # No domain, so no certificate to obtain: the tunnels terminate TLS.
+  caddy:
+    profiles: ["disabled"]
+  backup:
+    profiles: ["disabled"]

@@ -1,2 +1,4 @@
 .env
 backups/
+.demo/
+.env.demo.local

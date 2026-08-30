@@ -46,6 +46,35 @@ the ACME challenge fails without working DNS.
 no company required. Create a service account with the
 `ai.languageModels.user` role and take an API key.
 
+## Trying it first, on your own machine
+
+Before renting anything, run the whole stack locally. Same images, same
+migrations, real Keycloak login — only TLS and the domain are missing.
+
+```sh
+cd deploy
+docker compose -f docker-compose.yml -f docker-compose.local.yml \
+  --env-file .env.local.example up -d --build
+
+# Creates the demo organisation, a user, and sample conversations.
+# Without this you reach a login page with nothing to type into it.
+./demo-configure.sh
+```
+
+Then open **http://localhost:3000/dashboard/** and sign in as
+`manager@kratko.ai` / `KratkoDemo2026!`.
+
+Verified from a clean clone of this branch: six services healthy, both
+databases created, the demo user signing in and seeing its four
+conversations.
+
+Docker is the only prerequisite. To stop:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.local.yml \
+  --env-file .env.local.example down
+```
+
 ## Deploying
 
 ```sh

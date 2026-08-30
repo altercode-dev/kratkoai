@@ -6,7 +6,10 @@ node_modules/
 .dev.vars.*
 .env
 .env.*
+# Example files carry no secrets and are part of the instructions — a fresh
+# clone that lacks them cannot follow the README.
 !.env.example
+!.env.*.example
 
 # Wrangler
 .wrangler/

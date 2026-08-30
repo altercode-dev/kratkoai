@@ -2,7 +2,8 @@
 # Publish the production stack over Cloudflare quick tunnels, for showing the
 # product to someone who is not sitting next to you.
 #
-#   ./demo.sh start     open tunnels, rebuild, print the URLs
+#   ./demo.sh start                      open tunnels, rebuild, print URLs
+#   TUNNEL_PROVIDER=ssh ./demo.sh start  same, over SSH (works from Russia)
 #   ./demo.sh stop      close the tunnels and stop the stack
 #   ./demo.sh urls      print the current URLs again
 #
@@ -22,27 +23,61 @@ COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-f
 
 need() { command -v "$1" >/dev/null || { echo "missing: $1"; exit 1; }; }
 
+# Two providers, because Cloudflare is unreliable from Russia — Roskomnadzor
+# has throttled it, so trycloudflare.com may not load for a colleague there.
+# localhost.run rides plain SSH, which is far less likely to be interfered
+# with.
+#
+# CAVEAT, learned the hard way: anonymous localhost.run tunnels ROTATE their
+# hostname when the connection blips. That breaks this setup specifically,
+# because the URL is compiled into the dashboard bundle and registered as a
+# Keycloak redirect URI — a rotation turns into a 503 and a login that fails
+# with no useful error. Use TUNNEL_PROVIDER=ssh only with a localhost.run
+# account and a registered key, which pins the subdomain.
+#
+# For a colleague who can run Docker, having them start their own copy beats
+# every tunnel: no blocking, no rotation, no laptop that has to stay awake.
+PROVIDER="${TUNNEL_PROVIDER:-cloudflare}"
+
 open_tunnel() {
-  local port="$1" name="$2"
-  cloudflared tunnel --url "http://localhost:$port" --no-autoupdate \
-    > "$STATE_DIR/$name.log" 2>&1 &
+  local port="$1" name="$2" pattern url
+
+  case "$PROVIDER" in
+    cloudflare)
+      pattern="https://[a-z0-9-]+\.trycloudflare\.com"
+      cloudflared tunnel --url "http://localhost:$port" --no-autoupdate \
+        > "$STATE_DIR/$name.log" 2>&1 &
+      ;;
+    ssh)
+      pattern="https://[a-z0-9-]+\.lhr\.life"
+      ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 \
+          -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes \
+          -R "80:localhost:$port" nokey@localhost.run \
+        > "$STATE_DIR/$name.log" 2>&1 &
+      ;;
+    *)
+      echo "unknown TUNNEL_PROVIDER: $PROVIDER (use cloudflare or ssh)" >&2
+      return 1
+      ;;
+  esac
   echo $! > "$STATE_DIR/$name.pid"
 
   for _ in $(seq 1 30); do
-    local url
-    url=$(grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" "$STATE_DIR/$name.log" | head -1 || true)
+    url=$(grep -oE "$pattern" "$STATE_DIR/$name.log" | head -1 || true)
     [ -n "$url" ] && { echo "$url"; return 0; }
     sleep 2
   done
-  echo "timed out waiting for the $name tunnel" >&2
+  echo "timed out waiting for the $name tunnel ($PROVIDER)" >&2
   return 1
 }
 
 cmd_start() {
-  need docker; need cloudflared
+  need docker
+  [ "$PROVIDER" = "cloudflare" ] && need cloudflared
+  [ "$PROVIDER" = "ssh" ] && need ssh
   mkdir -p "$STATE_DIR"
 
-  echo "opening tunnels..."
+  echo "opening tunnels via $PROVIDER..."
   API_URL=$(open_tunnel 8080 api)
   APP_URL=$(open_tunnel 3000 app)
   AUTH_URL=$(open_tunnel 8081 auth)

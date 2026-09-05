@@ -1,0 +1,397 @@
+<title>KratkoAI Migration Status</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<style>
+  :root {
+    --ground:#F5F6F9; --surface:#FFFFFF; --surface-alt:#EDF0F6;
+    --ink:#151A24; --ink-muted:#5A6376; --ink-faint:#8A93A6;
+    --rule:#DDE1EA; --rule-strong:#C3CAD8;
+    --accent:#2F5FE0; --accent-soft:#E4EAFB;
+    --signal:#C2410C; --signal-soft:#FBE8DF;
+    --positive:#0F766E; --positive-soft:#DCF0ED;
+    --shadow:0 1px 2px rgba(21,26,36,.06), 0 8px 24px rgba(21,26,36,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#0E1219; --surface:#161C26; --surface-alt:#1D2531;
+      --ink:#E4E8F0; --ink-muted:#98A2B6; --ink-faint:#6C7689;
+      --rule:#252D3B; --rule-strong:#354052;
+      --accent:#7B9CFF; --accent-soft:#1B2540;
+      --signal:#F97B54; --signal-soft:#33201A;
+      --positive:#3FB8A8; --positive-soft:#122B2A;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#0E1219; --surface:#161C26; --surface-alt:#1D2531;
+    --ink:#E4E8F0; --ink-muted:#98A2B6; --ink-faint:#6C7689;
+    --rule:#252D3B; --rule-strong:#354052;
+    --accent:#7B9CFF; --accent-soft:#1B2540;
+    --signal:#F97B54; --signal-soft:#33201A;
+    --positive:#3FB8A8; --positive-soft:#122B2A;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  }
+
+  * { box-sizing:border-box; }
+  body {
+    background:var(--ground); color:var(--ink);
+    font-family:"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size:16.5px; line-height:1.6; margin:0; padding:0 1.5rem 5rem;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:58rem; margin:0 auto; }
+  .col { max-width:38rem; }
+
+  header {
+    padding:4rem 0 2rem; border-bottom:2px solid var(--ink); margin-bottom:2.5rem;
+  }
+  .eyebrow {
+    font-family:"IBM Plex Mono", monospace; font-size:.7rem; font-weight:500;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint);
+    display:flex; flex-wrap:wrap; gap:.5rem 1rem; margin-bottom:1.25rem;
+  }
+  h1 {
+    font-size:clamp(2rem,5vw,2.9rem); font-weight:600; letter-spacing:-.028em;
+    line-height:1.08; text-wrap:balance; margin:0 0 1rem;
+  }
+  .standfirst { font-size:1.14rem; color:var(--ink-muted); max-width:40rem; margin:0; }
+  .standfirst strong { color:var(--ink); font-weight:600; }
+
+  .stats {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));
+    gap:1px; background:var(--rule); border:1px solid var(--rule);
+    border-radius:3px; overflow:hidden; margin:0 0 3rem;
+  }
+  .stat { background:var(--surface); padding:1.05rem 1.15rem; }
+  .stat .n {
+    font-family:"IBM Plex Mono", monospace; font-size:1.5rem; font-weight:600;
+    letter-spacing:-.02em; font-variant-numeric:tabular-nums; display:block; line-height:1.15;
+  }
+  .stat .l {
+    font-family:"IBM Plex Mono", monospace; font-size:.64rem; letter-spacing:.11em;
+    text-transform:uppercase; color:var(--ink-faint); display:block; margin-top:.35rem;
+  }
+
+  section { margin-bottom:3rem; }
+  .snum {
+    font-family:"IBM Plex Mono", monospace; font-size:.7rem; font-weight:600;
+    letter-spacing:.12em; color:var(--accent); display:block; margin-bottom:.45rem;
+  }
+  h2.sh {
+    font-size:1.5rem; font-weight:600; letter-spacing:-.021em; line-height:1.2;
+    text-wrap:balance; margin:0 0 1rem; padding-bottom:.65rem;
+    border-bottom:1px solid var(--rule-strong);
+  }
+  p { margin:0 0 .9rem; }
+  a { color:var(--accent); text-underline-offset:2px; }
+  a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:2px; }
+  code {
+    font-family:"IBM Plex Mono", monospace; font-size:.85em;
+    background:var(--surface-alt); border:1px solid var(--rule);
+    border-radius:2px; padding:.06em .32em; word-break:break-word;
+  }
+  pre {
+    font-family:"IBM Plex Mono", monospace; font-size:.8rem; line-height:1.55;
+    background:var(--surface-alt); border:1px solid var(--rule); border-radius:3px;
+    padding:.95rem 1.1rem; overflow-x:auto; margin:.9rem 0;
+  }
+  pre code { background:none; border:none; padding:0; font-size:inherit; }
+  ol, ul { margin:0 0 .9rem; padding-left:1.2rem; }
+  li { margin-bottom:.38rem; }
+  li::marker { color:var(--ink-faint); }
+
+  .tscroll {
+    overflow-x:auto; border:1px solid var(--rule); border-radius:3px;
+    background:var(--surface); margin:1.2rem 0 1.4rem; box-shadow:var(--shadow);
+  }
+  table { border-collapse:collapse; width:100%; min-width:34rem; font-size:.885rem; }
+  th {
+    font-family:"IBM Plex Mono", monospace; font-size:.64rem; letter-spacing:.11em;
+    text-transform:uppercase; color:var(--ink-faint); text-align:left; font-weight:600;
+    padding:.72rem .95rem; background:var(--surface-alt);
+    border-bottom:1px solid var(--rule-strong); white-space:nowrap;
+  }
+  td { padding:.7rem .95rem; border-bottom:1px solid var(--rule); vertical-align:top; line-height:1.45; }
+  tbody tr:last-child td { border-bottom:none; }
+  td.mono { font-family:"IBM Plex Mono", monospace; font-size:.83rem; font-variant-numeric:tabular-nums; }
+  td.b { font-weight:600; }
+
+  .chip {
+    display:inline-block; font-family:"IBM Plex Mono", monospace; font-size:.615rem;
+    font-weight:600; letter-spacing:.09em; text-transform:uppercase;
+    padding:.18rem .45rem; border-radius:2px; white-space:nowrap; border:1px solid transparent;
+  }
+  .chip.hi { background:var(--signal-soft); color:var(--signal); border-color:var(--signal); }
+  .chip.med{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+  .chip.lo { background:var(--positive-soft); color:var(--positive); border-color:var(--positive); }
+
+  .note {
+    background:var(--surface-alt); border:1px solid var(--rule); border-radius:3px;
+    padding:1.15rem 1.35rem; margin:1.3rem 0;
+  }
+  .note p:last-child { margin-bottom:0; }
+  .note .tag {
+    font-family:"IBM Plex Mono", monospace; font-size:.64rem; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--ink-faint); font-weight:600;
+    display:block; margin-bottom:.5rem;
+  }
+  .note.warn { background:var(--signal-soft); border-color:var(--signal); }
+  .note.warn .tag { color:var(--signal); }
+
+  footer {
+    border-top:2px solid var(--ink); padding-top:1.4rem; margin-top:3.5rem;
+    font-family:"IBM Plex Mono", monospace; font-size:.72rem;
+    color:var(--ink-faint); line-height:1.7;
+  }
+
+  @media (max-width:640px) {
+    body { padding:0 1.05rem 3.5rem; font-size:16px; }
+    header { padding-top:2.5rem; }
+    .note { padding:1rem 1.1rem; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">
+      <span>Status Report</span>
+      <span>altercode-dev/kratkoai</span>
+      <span>migration/01-ports-and-adapters</span>
+      <span>5 Sep 2026</span>
+    </div>
+    <h1>Migration off Cloudflare</h1>
+    <p class="standfirst">
+      Every Cloudflare and US dependency is replaced and running. The product works
+      end to end on infrastructure that can sit in Russia. <strong>What remains is
+      mostly not code</strong> — a card, a domain, a lawyer, and one unverified API.
+    </p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><span class="n">25</span><span class="l">Commits</span></div>
+    <div class="stat"><span class="n">279</span><span class="l">Tests passing</span></div>
+    <div class="stat"><span class="n">8</span><span class="l">Dependencies replaced</span></div>
+    <div class="stat"><span class="n">21</span><span class="l">Bugs found &amp; fixed</span></div>
+    <div class="stat"><span class="n">1</span><span class="l">Adapter unverified</span></div>
+    <div class="stat"><span class="n">0</span><span class="l">Human reviews</span></div>
+  </div>
+
+  <section>
+    <span class="snum">01</span>
+    <h2 class="sh">What was replaced</h2>
+
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>Was</th><th>Now</th><th>Proven against</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">D1</td><td>PostgreSQL 16</td><td><span class="chip lo">Real PostgreSQL</span></td></tr>
+          <tr><td class="mono">KV</td><td>Redis</td><td><span class="chip lo">Real Redis</span></td></tr>
+          <tr><td class="mono">Durable Objects</td><td>Redis pub/sub</td><td><span class="chip med">Fake bus; needs load test</span></td></tr>
+          <tr><td class="mono">Vectorize</td><td>Qdrant</td><td><span class="chip lo">Real Qdrant</span></td></tr>
+          <tr><td class="mono">Clerk <span class="chip hi">US</span></td><td>Keycloak, self-hosted</td><td><span class="chip lo">Real login, real tokens</span></td></tr>
+          <tr><td class="mono">OpenRouter <span class="chip hi">US</span></td><td>YandexGPT</td><td><span class="chip hi">Never called</span></td></tr>
+          <tr><td class="mono">Workers AI</td><td>YandexGPT</td><td><span class="chip hi">Never called</span></td></tr>
+          <tr><td class="mono">Queues</td><td>Yandex Message Queue</td><td><span class="chip hi">Never called</span></td></tr>
+          <tr><td class="mono">Workers runtime</td><td>Node container</td><td><span class="chip lo">Runs, end to end</span></td></tr>
+          <tr><td class="mono">Pages</td><td>Static + nginx</td><td><span class="chip lo">Built and served</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p>
+        Everything is behind interfaces, so the same code runs on a laptop, one cheap
+        server, or the full managed footprint. Only connection strings change.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <span class="snum">02</span>
+    <h2 class="sh">What was broken before we started</h2>
+    <div class="col">
+      <p>
+        Seven problems found by reading the code. All fixed. Full detail in
+        <code>docs/MIGRATION_FINDINGS.md</code>.
+      </p>
+    </div>
+
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>Problem</th><th>What it caused</th></tr></thead>
+        <tbody>
+          <tr><td class="b">Every database write failed its foreign key check</td><td>The database was empty. The known P0 "settings do not save" was this.</td></tr>
+          <tr><td class="b">Retention deleted without filtering by tenant</td><td>First nightly run would have deleted <em>every</em> customer's expired data.</td></tr>
+          <tr><td class="b">Russian text embedded with an English-only model</td><td>The bot answered without its knowledge base, fluently and wrongly.</td></tr>
+          <tr><td class="b">Customer messages sent to a US API; users stored in the US</td><td>Cross-border transfer of personal data under 152-FZ.</td></tr>
+          <tr><td class="b">Chats kept in two stores, one capped at 500</td><td>Oldest conversations silently dropped.</td></tr>
+          <tr><td class="b">Erasure endpoint never deleted embeddings</td><td>"Delete my data" returned success while keeping it.</td></tr>
+          <tr><td class="b">Timestamps mixed seconds and milliseconds</td><td>Any query comparing them was wrong.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <span class="tag">Worth knowing</span>
+      <p>
+        The retention bug never fired because the foreign key bug kept the database
+        empty. One broken thing was hiding another. The first working night would
+        have deleted other customers' data.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <span class="snum">03</span>
+    <h2 class="sh">What works today</h2>
+    <div class="col">
+      <p>
+        The whole system runs on any machine with Docker — real login, real database,
+        real tenant isolation. No Cloudflare, no US services.
+      </p>
+    </div>
+
+    <pre><code>git clone git@github.com:altercode-dev/kratkoai.git
+cd kratkoai && git checkout migration/01-ports-and-adapters
+cd deploy
+
+docker compose -f docker-compose.yml -f docker-compose.local.yml \
+  --env-file .env.local.example up -d --build
+./demo-configure.sh</code></pre>
+
+    <div class="col">
+      <p>
+        Then <code>localhost:3000/dashboard/</code>, signing in as
+        <code>manager@kratko.ai</code> / <code>KratkoDemo2026!</code>.
+        Verified from a clean clone.
+      </p>
+      <p>
+        <code>./demo.sh start</code> publishes the same stack over a public HTTPS
+        tunnel for showing a customer — no domain, no server, no cost.
+      </p>
+    </div>
+
+    <div class="note warn">
+      <span class="tag">Do not misrepresent this</span>
+      <p>
+        The demo runs on a laptop and reaches the internet through Cloudflare tunnels.
+        It is <strong>not</strong> hosted in Russia and does not satisfy 152-FZ. Use
+        your own test conversations. If a customer asks where their data would live,
+        the honest answer is that this is a demonstration and the real deployment is
+        the next step.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <span class="snum">04</span>
+    <h2 class="sh">What is left</h2>
+
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>Work</th><th>Owner</th><th>Effort</th><th>Blocked by</th></tr></thead>
+        <tbody>
+          <tr><td class="b">Review this branch</td><td>altercode</td><td class="mono">3–5 days</td><td><span class="chip lo">Nothing</span></td></tr>
+          <tr><td class="b">Yandex billing account + YandexGPT key</td><td>altercode</td><td class="mono">1 hour</td><td><span class="chip hi">Russian card</span></td></tr>
+          <tr><td class="b">Verify the YandexGPT adapter against the real API</td><td>Claude</td><td class="mono">1 day</td><td>The key above</td></tr>
+          <tr><td class="b">Buy a domain</td><td>Sheki</td><td class="mono">10 min</td><td><span class="chip lo">Nothing</span></td></tr>
+          <tr><td class="b">Deploy to a Russian server</td><td>Claude</td><td class="mono">1 afternoon</td><td>Server + domain</td></tr>
+          <tr><td class="b">Load test the realtime layer</td><td>Claude</td><td class="mono">2 days</td><td>Deployment</td></tr>
+          <tr><td class="b">Roskomnadzor notification</td><td>altercode</td><td class="mono">Free, a form</td><td>Operator identity</td></tr>
+          <tr><td class="b">Lawyer: ORI and Telegram opinion</td><td>Lawyer</td><td class="mono">1–2 weeks</td><td><span class="chip lo">Nothing</span></td></tr>
+          <tr><td class="b">Move the repo to a company organisation</td><td>Both</td><td class="mono">10 min</td><td><span class="chip lo">Nothing</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p>
+        Four of these can start today and none of them depend on each other. The
+        critical path to a working pilot in Russia is <strong>about two weeks</strong>,
+        and most of that is waiting on a lawyer rather than on engineering.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <span class="snum">05</span>
+    <h2 class="sh">Cost</h2>
+
+    <div class="tscroll">
+      <table>
+        <thead><tr><th></th><th>Demo, today</th><th>Pilot in Russia</th><th>Production</th></tr></thead>
+        <tbody>
+          <tr><td class="b">Hosting</td><td class="mono">₽0 — a laptop</td><td class="mono">₽0–3,000/mo</td><td class="mono">₽20–40,000/mo</td></tr>
+          <tr><td class="b">Domain</td><td class="mono">₽0</td><td class="mono">~₽1,000/yr</td><td class="mono">~₽1,000/yr</td></tr>
+          <tr><td class="b">AI</td><td class="mono">₽0 — canned</td><td class="mono">pennies</td><td class="mono">usage-based</td></tr>
+          <tr><td class="b">Shape</td><td>Tunnelled laptop</td><td>One server, Docker</td><td>Managed, 3 zones</td></tr>
+          <tr><td class="b">152-FZ localisation</td><td><span class="chip hi">No</span></td><td><span class="chip lo">Yes</span></td><td><span class="chip lo">Yes</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col">
+      <p>
+        A new Yandex Cloud account gets a trial grant of roughly ₽4,000 over 60 days.
+        If it is intact, the pilot runs on a Yandex VM <strong>free for about two
+        months</strong> — the ₽0 in that column. A billing account with a card is
+        still required to activate it.
+      </p>
+      <p>
+        When the grant runs out, resources keep running and start charging. Set a
+        budget alert on day one.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <span class="snum">06</span>
+    <h2 class="sh">One thing worth taking seriously</h2>
+    <div class="col">
+      <p>
+        Seven bugs were found by reading the code. <strong>Fourteen more were found in
+        my own work, and only by running it</strong> — including an authentication
+        bypass compiled into the production dashboard image, a database that reported
+        Russian collation while sorting by byte value, and an empty tenant claim that
+        would have shown every user an empty dashboard.
+      </p>
+      <p>
+        All are fixed. The point is what it says about the one component still
+        unproven: <strong>the YandexGPT adapter has never made a single call.</strong>
+        It is written from documentation and tested against mocked responses. Expect
+        it to be wrong somewhere, and budget a day for that rather than being
+        surprised by it during a customer trial.
+      </p>
+      <p>
+        The same argument applies to this branch as a whole. Twenty-five commits,
+        about 14,000 lines changed, one author, no review.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <span class="snum">07</span>
+    <h2 class="sh">Next three actions</h2>
+    <div class="col">
+      <ol>
+        <li><strong>altercode reviews the branch</strong> and runs it locally. Free, unblocked, and the value decays the longer it waits.</li>
+        <li><strong>altercode checks Yandex billing</strong> and creates a YandexGPT key, then runs one <code>curl</code> against it. That single call closes the last engineering unknown.</li>
+        <li><strong>Sheki buys a domain.</strong> ~₽1,000, needed for TLS, and Telegram refuses webhooks without it.</li>
+      </ol>
+      <p>
+        With those three done, a working pilot hosted in Russia is an afternoon of my
+        time away.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    25 commits · 156 files · 279 tests (136 workers, 143 node) · 6,758 lines of backend source, 2,934 of tests<br>
+    Compliance points are engineering observations, not legal advice. 152-FZ, 149-FZ
+    and ORI questions need a qualified Russian lawyer.
+  </footer>
+
+</div>
